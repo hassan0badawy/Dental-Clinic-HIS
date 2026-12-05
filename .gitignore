@@ -1,1 +1,19 @@
-# OWNER: P1 - bymna3 rf3 el passwords (appsettings.Development.json) w el sowar el marfou3a w bin/obj
+
+# Visual Studio
+.vs/
+*.suo
+*.user
+
+# Build files
+**/bin/
+**/obj/
+
+# Local secrets
+.env
+.env.*
+!.env.example
+**/appsettings.Development.json
+
+# Uploaded patient files
+**/uploads/patients/
+**/storage/
