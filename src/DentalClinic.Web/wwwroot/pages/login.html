@@ -1,1 +1,56 @@
 <!-- OWNER: P2 - sfhet el login -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Staff Login — Dental Clinic HIS</title>
+    <link rel="stylesheet" href="/css/login.css" />
+</head>
+<body>
+<main class="login-container">
+    <div class="login-card">
+        <header class="login-header">
+            <span class="clinic-badge">Dental Clinic HIS</span>
+            <h1>Staff Login</h1>
+            <p>Sign in to manage patient records</p>
+        </header>
+
+        <div id="error-box" class="error-message" hidden></div>
+
+        <form id="login-form" novalidate>
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="staff@example.test"
+                        required
+                        autocomplete="email"
+                />
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="••••••••"
+                        required
+                        autocomplete="current-password"
+                />
+            </div>
+
+            <button type="submit" id="submit-btn" class="btn-primary">
+                Log in
+            </button>
+        </form>
+    </div>
+</main>
+
+<script src="/js/login.js"></script>
+</body>
+</html>
