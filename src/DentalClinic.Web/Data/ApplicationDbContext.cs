@@ -7,8 +7,8 @@ namespace DentalClinic.Web.Data
     public class ApplicationDbContext : DbContext
     {
         public ApplicationDbContext(
-            DbContextOptions<ApplicationDbContext> options) 
-            : base(options) {}
+            DbContextOptions<ApplicationDbContext> options)
+            : base(options) { }
 
         public DbSet<Patient> Patients => Set<Patient>();
         public DbSet<User> Users => Set<User>();
@@ -46,7 +46,7 @@ namespace DentalClinic.Web.Data
 
 
             modelBuilder.Entity<Patient>(e =>
-               {
+            {
                    e.ToTable("Patient");
 
                    e.HasKey(p => p.PatientId);
@@ -54,13 +54,16 @@ namespace DentalClinic.Web.Data
 
                    e.Property(p => p.FullName).HasMaxLength(100).IsRequired();
                    e.Property(p => p.DateOfBirth).IsRequired();
-                   e.Property(p => p.Gender).HasMaxLength(100);
-                   e.Property(p => p.Phone).HasMaxLength(20);
+                   e.Property(p => p.Gender).HasMaxLength(10);
+                   e.Property(p => p.Phone).HasMaxLength(20).IsRequired();
                    e.Property(p => p.Email).HasMaxLength(100);
+                   e.HasIndex(p => p.Email).IsUnique();
                    e.Property(p => p.Address).HasMaxLength(255);
                    e.Property(p => p.PhotoPath).HasMaxLength(255);
 
-                   e.Property(p => p.CreatedAt).HasDefaultValueSql("NOW()");
 
-               });
+
+            });
         }
+    }
+}

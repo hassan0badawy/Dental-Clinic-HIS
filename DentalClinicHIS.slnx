@@ -1,0 +1,5 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DentalClinic.Web/DentalClinic.Web.csproj" />
+  </Folder>
+</Solution>
