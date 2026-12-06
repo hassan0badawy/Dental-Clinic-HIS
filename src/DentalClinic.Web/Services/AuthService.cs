@@ -1,1 +1,42 @@
 // OWNER: P2 - check el email w el password hash
+
+using DentalClinic.Web.Data;
+using DentalClinic.Web.Models;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+
+namespace DentalClinic.Web.Services;
+
+public class AuthService
+{
+    private readonly ApplicationDbContext _db;
+    private readonly IPasswordHasher<User> _passwordHasher;
+
+    public AuthService(ApplicationDbContext db, IPasswordHasher<User> passwordHasher)
+    {
+        _db = db;
+        _passwordHasher = passwordHasher;
+    }
+
+    public async Task<User?> ValidateCredentialsAsync(string email, string password)
+    {
+        var normalizedEmail = email.Trim().ToLower();
+
+        var user = await _db.Users
+            .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
+
+        if (user == null || !user.IsActive)
+            return null;
+
+        var verificationResult = _passwordHasher.VerifyHashedPassword(
+            user,
+            user.PasswordHash,
+            password
+        );
+
+        if (verificationResult == PasswordVerificationResult.Failed)
+            return null;
+
+        return user;
+    }
+}
