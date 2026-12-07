@@ -1,1 +1,85 @@
-<!-- OWNER: P4 - (Phase 2) sora + data + history el zyarat + files -->
+<!-- OWNER: P4 -  sora + data + history el zyarat + files -->
+
+<!DOCTYPE html>
+<html lang="en" class="auth-pending">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Patient details — Dental Clinic HIS</title>
+    <link rel="stylesheet" href="/css/layout.css?v=blue-dental-1" />
+    <link rel="stylesheet" href="/css/dashboard.css?v=blue-dental-1" />
+    <link rel="stylesheet" href="/css/patient-profile.css?v=phase1-view" />
+</head>
+<body>
+<div class="protected-content" hidden>
+    <header class="topbar">
+        <a class="brand" href="/pages/patients.html">
+            <img src="/img/tooth-logo.svg" alt="" />
+            <span class="brand__text">Dental clinic <small>/ Patients</small></span>
+        </a>
+        <div class="topbar__actions">
+            <span class="staff-greeting">Signed in as <strong data-user-name></strong></span>
+            <button class="button button--secondary" type="button" data-logout>Log out</button>
+        </div>
+    </header>
+
+    <main class="page-container">
+        <a class="back-link" id="back-to-patients" href="/pages/patients.html">← Back to patients</a>
+        <p id="patient-status" class="status-message" role="status" aria-live="polite">Loading patient details...</p>
+
+        <section id="patient-profile-card" class="panel patient-profile" aria-labelledby="patient-name" hidden>
+            <header class="patient-profile__header">
+                <div class="patient-profile__identity">
+                    <div class="patient-profile__photo">
+                        <img id="patient-photo" alt="" hidden />
+                        <div id="patient-photo-placeholder" class="patient-profile__photo-placeholder" aria-hidden="true">No photo</div>
+                    </div>
+                    <div>
+                        <p class="eyebrow">PATIENT PROFILE</p>
+                        <h1 id="patient-name"></h1>
+                        <p id="patient-id" class="patient-profile__id"></p>
+                    </div>
+                </div>
+                <a id="edit-patient" class="button button--primary" href="#">Edit patient</a>
+            </header>
+
+            <div class="patient-profile__details">
+                <section class="patient-profile__group" aria-labelledby="personal-details-heading">
+                    <h2 id="personal-details-heading">Personal details</h2>
+                    <dl>
+                        <div class="patient-profile__field">
+                            <dt>Date of birth</dt>
+                            <dd id="patient-date-of-birth"></dd>
+                        </div>
+                        <div class="patient-profile__field">
+                            <dt>Gender</dt>
+                            <dd id="patient-gender"></dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="patient-profile__group" aria-labelledby="contact-details-heading">
+                    <h2 id="contact-details-heading">Contact details</h2>
+                    <dl>
+                        <div class="patient-profile__field">
+                            <dt>Phone</dt>
+                            <dd id="patient-phone"></dd>
+                        </div>
+                        <div class="patient-profile__field">
+                            <dt>Email</dt>
+                            <dd id="patient-email"></dd>
+                        </div>
+                        <div class="patient-profile__field patient-profile__field--wide">
+                            <dt>Address</dt>
+                            <dd id="patient-address"></dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+        </section>
+    </main>
+</div>
+<script src="/js/common.js?v=phase1"></script>
+<script src="/js/patient-profile.js?v=phase1-view-2"></script>
+</body>
+</html>

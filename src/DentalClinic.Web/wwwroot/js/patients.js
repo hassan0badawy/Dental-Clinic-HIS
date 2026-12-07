@@ -100,6 +100,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             const actions = document.createElement('td');
             actions.className = 'row-actions';
+            const view = document.createElement('a');
+            view.className = 'button button--small button--secondary';
+            view.href = `/pages/patient-profile.html?id=${encodeURIComponent(patient.patientId)}&page=${page}`;
+            view.textContent = 'View';
             const edit = document.createElement('a');
             edit.className = 'button button--small button--secondary';
             edit.href = `/pages/register.html?id=${encodeURIComponent(patient.patientId)}&returnPage=${page}`;
@@ -109,7 +113,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             remove.type = 'button';
             remove.textContent = 'Delete';
             remove.addEventListener('click', () => deletePatient(patient));
-            actions.append(edit, remove);
+            actions.append(view, edit, remove);
             row.append(actions);
             body.append(row);
         }

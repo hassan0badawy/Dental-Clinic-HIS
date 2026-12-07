@@ -1,1 +1,81 @@
-// OWNER: P4 - (Phase 2)
+// OWNER: P4 - Patient Profile Page
+
+document.addEventListener('DOMContentLoaded', async () => {
+    const status = document.getElementById('patient-status');
+    const profileCard = document.getElementById('patient-profile-card');
+    const photo = document.getElementById('patient-photo');
+    const photoPlaceholder = document.getElementById('patient-photo-placeholder');
+    const search = new URLSearchParams(window.location.search);
+    const rawId = search.get('id') || '';
+    const patientId = /^[1-9]\d*$/.test(rawId) ? Number(rawId) : null;
+    const requestedPage = Number.parseInt(search.get('page'), 10);
+    const returnPage = Number.isSafeInteger(requestedPage) && requestedPage > 0
+        ? requestedPage
+        : 1;
+
+    document.getElementById('back-to-patients').href =
+        `/pages/patients.html?page=${returnPage}`;
+
+    try {
+        await window.requireLogin();
+        if (patientId === null || !Number.isSafeInteger(patientId)) {
+            showError('A valid patient ID is required.');
+            return;
+        }
+
+        const patient = await window.apiFetch(`/api/patients/${patientId}`);
+        document.title = `${patient.fullName || 'Patient details'} — Dental Clinic HIS`;
+        document.getElementById('patient-name').textContent = patient.fullName || 'Patient';
+        document.getElementById('patient-id').textContent = `Patient ID #${patient.patientId}`;
+        setField('patient-date-of-birth', formatDate(patient.dateOfBirth));
+        setField('patient-gender', patient.gender);
+        setField('patient-phone', patient.phone);
+        setField('patient-email', patient.email);
+        setField('patient-address', patient.address);
+        document.getElementById('edit-patient').href =
+            `/pages/register.html?id=${encodeURIComponent(patient.patientId)}&returnPage=${returnPage}`;
+
+        if (typeof patient.photoUrl === 'string' &&
+            patient.photoUrl.startsWith('/uploads/patients/')) {
+            photo.src = `${patient.photoUrl}?v=${Date.now()}`;
+            photo.alt = `Photo of ${patient.fullName || 'patient'}`;
+            photo.addEventListener('error', () => {
+                photo.hidden = true;
+                photoPlaceholder.hidden = false;
+            }, { once: true });
+            photo.hidden = false;
+            photoPlaceholder.hidden = true;
+        }
+
+        status.hidden = true;
+        profileCard.hidden = false;
+    } catch (error) {
+        showError(error.status === 404
+            ? 'This patient could not be found.'
+            : error.message || 'Unable to load patient details.');
+    }
+
+    function setField(id, value) {
+        document.getElementById(id).textContent = value || '—';
+    }
+
+    function formatDate(value) {
+        if (!value) {
+            return '—';
+        }
+
+        const date = new Date(`${value}T00:00:00`);
+        return Number.isNaN(date.getTime())
+            ? value
+            : new Intl.DateTimeFormat('en-GB', {
+                day: '2-digit',
+                month: 'long',
+                year: 'numeric'
+            }).format(date);
+    }
+
+    function showError(message) {
+        status.textContent = message;
+        status.classList.add('status-message--error');
+    }
+});
