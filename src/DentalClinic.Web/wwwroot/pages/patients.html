@@ -1,1 +1,75 @@
 <!-- OWNER: P4 - gadwal el patients + pagination + edit + delete -->
+
+<!DOCTYPE html>
+<html lang="en" class="auth-pending">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Patients — Dental Clinic HIS</title>
+    <link rel="stylesheet" href="/css/layout.css?v=blue-dental-1" />
+    <link rel="stylesheet" href="/css/dashboard.css?v=blue-dental-1" />
+    <link rel="stylesheet" href="/css/patients.css?v=blue-dental-1" />
+</head>
+<body>
+<div class="protected-content" hidden>
+    <header class="topbar">
+        <a class="brand" href="/pages/patients.html">
+            <img src="/img/tooth-logo.svg" alt="" />
+            <span class="brand__text">Dental clinic <small>/ Patients</small></span>
+        </a>
+        <div class="topbar__actions">
+            <span class="staff-greeting">Signed in as <strong data-user-name></strong></span>
+            <button class="button button--secondary" type="button" data-logout>Log out</button>
+        </div>
+    </header>
+
+    <main class="page-container">
+        <section class="page-heading">
+            <div>
+                <p class="eyebrow">PATIENT RECORDS</p>
+                <h1>Patients</h1>
+                <p class="muted">Register, review, and manage patient information.</p>
+            </div>
+            <a class="button button--primary" href="/pages/register.html">+ Register patient</a>
+        </section>
+
+        <section class="panel" aria-labelledby="patients-title">
+            <div class="panel__heading">
+                <div>
+                    <h2 id="patients-title">Patient list</h2>
+                    <p class="muted">Search by name, phone, or email.</p>
+                </div>
+                <label class="search-field">
+                    <span class="visually-hidden">Search patients</span>
+                    <input id="patient-search" type="search" placeholder="Search patients..." autocomplete="off" />
+                </label>
+            </div>
+            <p id="patients-status" class="status-message" role="status" aria-live="polite"></p>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">ID</th>
+                        <th scope="col">Photo</th>
+                        <th scope="col">Patient name</th>
+                        <th scope="col">Date of birth</th>
+                        <th scope="col">Contact</th>
+                        <th scope="col">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody id="patients-table-body"></tbody>
+                </table>
+            </div>
+            <div id="patients-empty" class="empty-state" hidden>
+                <span class="empty-state__icon" aria-hidden="true">⌕</span>
+                <h3>No patients found</h3>
+                <p>Register a patient or adjust your search.</p>
+            </div>
+            <nav id="pagination" class="pagination" aria-label="Patient list pages"></nav>
+        </section>
+    </main>
+</div>
+<script src="/js/common.js?v=phase1"></script>
+<script src="/js/patients.js?v=phase1"></script>
+</body>
+</html>

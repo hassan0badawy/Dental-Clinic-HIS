@@ -6,13 +6,22 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Staff Login — Dental Clinic HIS</title>
-    <link rel="stylesheet" href="/css/login.css" />
+    <meta name="theme-color" content="#c7edff" />
+    <link rel="stylesheet" href="/css/login.css?v=blue-dental-2" />
 </head>
 <body>
+<div class="login-orb login-orb--top" aria-hidden="true"></div>
+<div class="login-orb login-orb--bottom" aria-hidden="true"></div>
+<a class="login-brand" href="/" aria-label="Dental Clinic home">
+    <img src="/img/tooth-logo.svg" alt="" />
+    <span>Dental Clinic <small>HEALTH INFORMATION SYSTEM</small></span>
+</a>
 <main class="login-container">
     <div class="login-card">
+        <a class="login-back" href="/">← Back to home</a>
         <header class="login-header">
-            <span class="clinic-badge">Dental Clinic HIS</span>
+            <img class="login-tooth" src="/img/tooth-logo.svg" alt="" />
+            <span class="clinic-badge">STAFF PORTAL</span>
             <h1>Staff Login</h1>
             <p>Sign in to manage patient records</p>
         </header>
@@ -48,6 +57,7 @@
                 Log in
             </button>
         </form>
+        <p class="login-footnote">Secure access for authorized clinic staff.</p>
     </div>
 </main>
 

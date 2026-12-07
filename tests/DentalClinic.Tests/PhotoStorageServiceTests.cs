@@ -44,11 +44,12 @@ public class PhotoStorageServiceTests
     }
 
     [TestMethod]
-    public async Task SavePhotoAsync_ValidJpeg_SavesFileAndReturnsRelativePath()
+    public async Task SaveAsync_ValidJpeg_SavesFileAndReturnsRelativePath()
     {
         var file = CreateFormFile(ValidJpegBytes, "patient.jpg", "image/jpeg");
 
-        var relativePath = await _service.SavePhotoAsync(file);
+        var relativePath = await _service.SaveAsync(file)
+            ?? throw new InvalidOperationException("A supplied photo should produce a stored path.");
 
         Assert.IsTrue(relativePath.StartsWith("/uploads/patients/"));
         Assert.IsTrue(relativePath.EndsWith(".jpg"));
@@ -57,11 +58,12 @@ public class PhotoStorageServiceTests
     }
 
     [TestMethod]
-    public async Task SavePhotoAsync_ValidPng_SavesFileAndReturnsRelativePath()
+    public async Task SaveAsync_ValidPng_SavesFileAndReturnsRelativePath()
     {
         var file = CreateFormFile(ValidPngBytes, "avatar.PNG", "image/png");
 
-        var relativePath = await _service.SavePhotoAsync(file);
+        var relativePath = await _service.SaveAsync(file)
+            ?? throw new InvalidOperationException("A supplied photo should produce a stored path.");
 
         Assert.IsTrue(relativePath.StartsWith("/uploads/patients/"));
         Assert.IsTrue(relativePath.EndsWith(".png"));
@@ -70,11 +72,12 @@ public class PhotoStorageServiceTests
     }
 
     [TestMethod]
-    public async Task SavePhotoAsync_ValidWebp_SavesFileAndReturnsRelativePath()
+    public async Task SaveAsync_ValidWebp_SavesFileAndReturnsRelativePath()
     {
         var file = CreateFormFile(ValidWebpBytes, "scan.webp", "image/webp");
 
-        var relativePath = await _service.SavePhotoAsync(file);
+        var relativePath = await _service.SaveAsync(file)
+            ?? throw new InvalidOperationException("A supplied photo should produce a stored path.");
 
         Assert.IsTrue(relativePath.StartsWith("/uploads/patients/"));
         Assert.IsTrue(relativePath.EndsWith(".webp"));
@@ -83,57 +86,58 @@ public class PhotoStorageServiceTests
     }
 
     [TestMethod]
-    public async Task SavePhotoAsync_EmptyFile_ThrowsArgumentException()
+    public async Task SaveAsync_EmptyFile_ThrowsValidationException()
     {
         var file = CreateFormFile([], "empty.jpg", "image/jpeg");
 
-        await Assert.ThrowsExceptionAsync<ArgumentException>(() => _service.SavePhotoAsync(file));
+        await Assert.ThrowsExceptionAsync<PatientValidationException>(() => _service.SaveAsync(file));
     }
 
     [TestMethod]
-    public async Task SavePhotoAsync_Exceeds5MB_ThrowsArgumentException()
+    public async Task SaveAsync_Exceeds2MB_ThrowsValidationException()
     {
-        var oversized = new byte[PhotoStorageService.MaxFileSizeBytes + 1];
+        var oversized = new byte[PhotoStorageService.MaxFileSize + 1];
         ValidJpegBytes.CopyTo(oversized, 0);
         var file = CreateFormFile(oversized, "huge.jpg", "image/jpeg");
 
-        await Assert.ThrowsExceptionAsync<ArgumentException>(() => _service.SavePhotoAsync(file));
+        await Assert.ThrowsExceptionAsync<PatientValidationException>(() => _service.SaveAsync(file));
     }
 
     [TestMethod]
-    public async Task SavePhotoAsync_DisallowedExtension_ThrowsArgumentException()
+    public async Task SaveAsync_DisallowedExtension_ThrowsValidationException()
     {
         var file = CreateFormFile(ValidJpegBytes, "script.exe", "image/jpeg");
 
-        await Assert.ThrowsExceptionAsync<ArgumentException>(() => _service.SavePhotoAsync(file));
+        await Assert.ThrowsExceptionAsync<PatientValidationException>(() => _service.SaveAsync(file));
     }
 
     [TestMethod]
-    public async Task SavePhotoAsync_DisallowedContentType_ThrowsArgumentException()
+    public async Task SaveAsync_DisallowedContentType_ThrowsValidationException()
     {
         var file = CreateFormFile(ValidJpegBytes, "photo.jpg", "text/plain");
 
-        await Assert.ThrowsExceptionAsync<ArgumentException>(() => _service.SavePhotoAsync(file));
+        await Assert.ThrowsExceptionAsync<PatientValidationException>(() => _service.SaveAsync(file));
     }
 
     [TestMethod]
-    public async Task SavePhotoAsync_FakeImageMagicBytes_ThrowsArgumentException()
+    public async Task SaveAsync_FakeImageMagicBytes_ThrowsValidationException()
     {
         var fakeBytes = "This is not a real JPEG file!"u8.ToArray();
         var file = CreateFormFile(fakeBytes, "fake.jpg", "image/jpeg");
 
-        await Assert.ThrowsExceptionAsync<ArgumentException>(() => _service.SavePhotoAsync(file));
+        await Assert.ThrowsExceptionAsync<PatientValidationException>(() => _service.SaveAsync(file));
     }
 
     [TestMethod]
     public async Task DeletePhoto_ExistingFile_DeletesFileFromDisk()
     {
         var file = CreateFormFile(ValidPngBytes, "delete-me.png", "image/png");
-        var relativePath = await _service.SavePhotoAsync(file);
+        var relativePath = await _service.SaveAsync(file)
+            ?? throw new InvalidOperationException("A supplied photo should produce a stored path.");
         var savedFile = Path.Combine(_tempWebRoot, "uploads", "patients", Path.GetFileName(relativePath));
         Assert.IsTrue(File.Exists(savedFile));
 
-        _service.DeletePhoto(relativePath);
+        _service.Delete(relativePath);
 
         Assert.IsFalse(File.Exists(savedFile));
     }
@@ -144,8 +148,8 @@ public class PhotoStorageServiceTests
         var outsideFile = Path.Combine(_tempWebRoot, "secret.txt");
         File.WriteAllText(outsideFile, "keep me safe");
 
-        _service.DeletePhoto("/uploads/patients/../../secret.txt");
-        _service.DeletePhoto("/secret.txt");
+        _service.Delete("/uploads/patients/../../secret.txt");
+        _service.Delete("/secret.txt");
 
         Assert.IsTrue(File.Exists(outsideFile));
     }

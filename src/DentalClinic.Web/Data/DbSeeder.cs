@@ -14,11 +14,20 @@ public static class DbSeeder
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>();
+        var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
 
         await db.Database.MigrateAsync();
 
         if (!await db.Users.AnyAsync())
         {
+            var staffPassword = configuration["SeedAccounts:StaffPassword"];
+            var adminPassword = configuration["SeedAccounts:AdminPassword"];
+            if (string.IsNullOrWhiteSpace(staffPassword) || string.IsNullOrWhiteSpace(adminPassword))
+            {
+                throw new InvalidOperationException(
+                    "Configure SeedAccounts:StaffPassword and SeedAccounts:AdminPassword in .NET User Secrets before initializing an empty database.");
+            }
+
             var staffUser = new User
             {
                 FullName = "Clinic Receptionist",
@@ -26,7 +35,7 @@ public static class DbSeeder
                 Role = Role.Staff,
                 IsActive = true
             };
-            staffUser.PasswordHash = hasher.HashPassword(staffUser, "Staff@123");
+            staffUser.PasswordHash = hasher.HashPassword(staffUser, staffPassword);
 
             var adminUser = new User
             {
@@ -35,7 +44,7 @@ public static class DbSeeder
                 Role = Role.Admin,
                 IsActive = true
             };
-            adminUser.PasswordHash = hasher.HashPassword(adminUser, "Admin@123");
+            adminUser.PasswordHash = hasher.HashPassword(adminUser, adminPassword);
 
             db.Users.AddRange(staffUser, adminUser);
             await db.SaveChangesAsync();

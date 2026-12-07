@@ -7,26 +7,26 @@ namespace DentalClinic.Web.DTOs;
 
 public class CreatePatientRequest
 {
-    [Required(ErrorMessage = "Full name is required.")]
-    [StringLength(100, MinimumLength = 2, ErrorMessage = "Full name must be between 2 and 100 characters.")]
+    [Required]
+    [StringLength(100, MinimumLength = 2)]
     public string FullName { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Date of birth is required.")]
-    public DateOnly? DateOfBirth { get; set; }
+    [ValidPatientDateOfBirth]
+    public DateOnly DateOfBirth { get; set; }
 
-    [StringLength(10, ErrorMessage = "Gender cannot exceed 10 characters.")]
-    public string? Gender { get; set; }
-
-    [Required(ErrorMessage = "Phone number is required.")]
-    [StringLength(20, ErrorMessage = "Phone number cannot exceed 20 characters.")]
-    [Phone(ErrorMessage = "Invalid phone number format.")]
+    [Required]
+    [StringLength(20)]
+    [RegularExpression(@"^[0-9+() -]+$", ErrorMessage = "Phone may contain only digits, spaces, +, -, ( and ).")]
     public string Phone { get; set; } = string.Empty;
 
-    [EmailAddress(ErrorMessage = "Invalid email format.")]
-    [StringLength(100, ErrorMessage = "Email cannot exceed 100 characters.")]
+    [StringLength(100)]
+    [EmailAddress]
     public string? Email { get; set; }
 
-    [StringLength(255, ErrorMessage = "Address cannot exceed 255 characters.")]
+    [StringLength(10)]
+    public string? Gender { get; set; }
+
+    [StringLength(255)]
     public string? Address { get; set; }
 
     public IFormFile? Photo { get; set; }

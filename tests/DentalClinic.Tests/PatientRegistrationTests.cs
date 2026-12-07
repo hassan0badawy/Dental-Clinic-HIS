@@ -85,7 +85,7 @@ public class PatientRegistrationTests
         var dto = new CreatePatientRequest
         {
             FullName = "Ahmed Hassan",
-            DateOfBirth = null,
+            DateOfBirth = default,
             Phone = "01012345678"
         };
 
@@ -123,93 +123,83 @@ public class PatientRegistrationTests
     }
 
     [TestMethod]
-    public async Task RegisterAsync_ShortFullName_Returns400()
+    public async Task RegisterAsync_ShortFullName_ThrowsValidationException()
     {
         using var db = CreateUnusedDbContext();
         var service = new PatientRegistrationService(db, _photoStorage);
 
-        var result = await service.RegisterAsync(new CreatePatientRequest
-        {
-            FullName = "A",
-            DateOfBirth = new DateOnly(1998, 5, 14),
-            Phone = "01012345678"
-        });
-
-        Assert.IsFalse(result.Success);
-        Assert.AreEqual(StatusCodes.Status400BadRequest, result.StatusCode);
+        await Assert.ThrowsExceptionAsync<PatientValidationException>(() =>
+            service.RegisterAsync(new CreatePatientRequest
+            {
+                FullName = "A",
+                DateOfBirth = new DateOnly(1998, 5, 14),
+                Phone = "01012345678"
+            }));
     }
 
     [TestMethod]
-    public async Task RegisterAsync_NullDateOfBirth_Returns400()
+    public async Task RegisterAsync_MissingDateOfBirth_ThrowsValidationException()
     {
         using var db = CreateUnusedDbContext();
         var service = new PatientRegistrationService(db, _photoStorage);
 
-        var result = await service.RegisterAsync(new CreatePatientRequest
-        {
-            FullName = "Ahmed Hassan",
-            DateOfBirth = null,
-            Phone = "01012345678"
-        });
-
-        Assert.IsFalse(result.Success);
-        Assert.AreEqual(StatusCodes.Status400BadRequest, result.StatusCode);
+        await Assert.ThrowsExceptionAsync<PatientValidationException>(() =>
+            service.RegisterAsync(new CreatePatientRequest
+            {
+                FullName = "Ahmed Hassan",
+                DateOfBirth = default,
+                Phone = "01012345678"
+            }));
     }
 
     [TestMethod]
-    public async Task RegisterAsync_FutureDateOfBirth_Returns400()
+    public async Task RegisterAsync_FutureDateOfBirth_ThrowsValidationException()
     {
         using var db = CreateUnusedDbContext();
         var service = new PatientRegistrationService(db, _photoStorage);
 
-        var result = await service.RegisterAsync(new CreatePatientRequest
-        {
-            FullName = "Ahmed Hassan",
-            DateOfBirth = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(5)),
-            Phone = "01012345678"
-        });
-
-        Assert.IsFalse(result.Success);
-        Assert.AreEqual(StatusCodes.Status400BadRequest, result.StatusCode);
+        await Assert.ThrowsExceptionAsync<PatientValidationException>(() =>
+            service.RegisterAsync(new CreatePatientRequest
+            {
+                FullName = "Ahmed Hassan",
+                DateOfBirth = DateOnly.FromDateTime(DateTime.Today.AddDays(5)),
+                Phone = "01012345678"
+            }));
     }
 
     [TestMethod]
-    public async Task RegisterAsync_DateOfBirthBefore1900_Returns400()
+    public async Task RegisterAsync_DateOfBirthBefore1900_ThrowsValidationException()
     {
         using var db = CreateUnusedDbContext();
         var service = new PatientRegistrationService(db, _photoStorage);
 
-        var result = await service.RegisterAsync(new CreatePatientRequest
-        {
-            FullName = "Ahmed Hassan",
-            DateOfBirth = new DateOnly(1899, 12, 31),
-            Phone = "01012345678"
-        });
-
-        Assert.IsFalse(result.Success);
-        Assert.AreEqual(StatusCodes.Status400BadRequest, result.StatusCode);
+        await Assert.ThrowsExceptionAsync<PatientValidationException>(() =>
+            service.RegisterAsync(new CreatePatientRequest
+            {
+                FullName = "Ahmed Hassan",
+                DateOfBirth = new DateOnly(1899, 12, 31),
+                Phone = "01012345678"
+            }));
     }
 
     [TestMethod]
-    public async Task RegisterAsync_GenderExceeding10Chars_Returns400()
+    public async Task RegisterAsync_GenderExceeding10Chars_ThrowsValidationException()
     {
         using var db = CreateUnusedDbContext();
         var service = new PatientRegistrationService(db, _photoStorage);
 
-        var result = await service.RegisterAsync(new CreatePatientRequest
-        {
-            FullName = "Ahmed Hassan",
-            DateOfBirth = new DateOnly(1998, 5, 14),
-            Phone = "01012345678",
-            Gender = "PreferNotToSay"
-        });
-
-        Assert.IsFalse(result.Success);
-        Assert.AreEqual(StatusCodes.Status400BadRequest, result.StatusCode);
+        await Assert.ThrowsExceptionAsync<PatientValidationException>(() =>
+            service.RegisterAsync(new CreatePatientRequest
+            {
+                FullName = "Ahmed Hassan",
+                DateOfBirth = new DateOnly(1998, 5, 14),
+                Phone = "01012345678",
+                Gender = "PreferNotToSay"
+            }));
     }
 
     [TestMethod]
-    public async Task RegisterAsync_InvalidPhoto_Returns400AndSavesNoFile()
+    public async Task RegisterAsync_InvalidPhoto_ThrowsValidationExceptionAndSavesNoFile()
     {
         using var db = CreateUnusedDbContext();
         var service = new PatientRegistrationService(db, _photoStorage);
@@ -220,17 +210,15 @@ public class PatientRegistrationTests
             ContentType = "image/png"
         };
 
-        var result = await service.RegisterAsync(new CreatePatientRequest
-        {
-            FullName = "Ahmed Hassan",
-            DateOfBirth = new DateOnly(1998, 5, 14),
-            Phone = "01012345678",
-            Email = null,
-            Photo = fakePhoto
-        });
-
-        Assert.IsFalse(result.Success);
-        Assert.AreEqual(StatusCodes.Status400BadRequest, result.StatusCode);
+        await Assert.ThrowsExceptionAsync<PatientValidationException>(() =>
+            service.RegisterAsync(new CreatePatientRequest
+            {
+                FullName = "Ahmed Hassan",
+                DateOfBirth = new DateOnly(1998, 5, 14),
+                Phone = "01012345678",
+                Email = null,
+                Photo = fakePhoto
+            }));
         var uploadsDir = Path.Combine(_tempWebRoot, "uploads", "patients");
         Assert.IsFalse(Directory.Exists(uploadsDir) && Directory.GetFiles(uploadsDir).Length > 0);
     }

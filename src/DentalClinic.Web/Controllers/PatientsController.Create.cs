@@ -2,8 +2,6 @@
 
 using DentalClinic.Web.DTOs;
 using DentalClinic.Web.Services;
-using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DentalClinic.Web.Controllers;
@@ -11,41 +9,26 @@ namespace DentalClinic.Web.Controllers;
 public partial class PatientsController
 {
     [HttpPost]
-    [Authorize(Roles = "Admin,Staff,Doctor")]
     [Consumes("multipart/form-data")]
-    [RequestSizeLimit(10 * 1024 * 1024)]
-    public async Task<IActionResult> Create(
+    [RequestSizeLimit(5 * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 5 * 1024 * 1024)]
+    public async Task<ActionResult<PatientResponse>> Create(
         [FromForm] CreatePatientRequest request,
-        [FromServices] PatientRegistrationService registrationService,
         CancellationToken cancellationToken)
     {
-        var result = await registrationService.RegisterAsync(request, cancellationToken);
-
-        if (!result.Success || result.Patient is null)
+        try
         {
-            return StatusCode(result.StatusCode, new
-            {
-                message = result.ErrorMessage ?? "Unable to register patient."
-            });
+            var patient = await _registrationService.RegisterAsync(request, cancellationToken);
+            var response = PatientResponse.FromPatient(patient);
+            return CreatedAtAction(nameof(GetById), new { id = patient.PatientId }, response);
         }
-
-        var patient = result.Patient;
-
-        return StatusCode(StatusCodes.Status201Created, new
+        catch (PatientValidationException exception)
         {
-            message = "Patient registered successfully.",
-            patient = new
-            {
-                patient.PatientId,
-                patient.FullName,
-                patient.DateOfBirth,
-                patient.Gender,
-                patient.Phone,
-                patient.Email,
-                patient.Address,
-                photoPath = patient.PhotoPath,
-                photoUrl = patient.PhotoPath
-            }
-        });
+            return BadRequest(new { message = exception.Message, errors = exception.Errors });
+        }
+        catch (PatientEmailConflictException exception)
+        {
+            return Conflict(new { message = exception.Message, errors = new { email = new[] { exception.Message } } });
+        }
     }
 }

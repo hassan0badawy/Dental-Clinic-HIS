@@ -1,1 +1,148 @@
 // OWNER: P4 - list b pagination + get + edit + delete
+
+using DentalClinic.Web.Data;
+using DentalClinic.Web.DTOs;
+using DentalClinic.Web.Models;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace DentalClinic.Web.Services;
+
+public sealed class PatientManagementService
+{
+    private readonly ApplicationDbContext _db;
+    private readonly PhotoStorageService _photoStorage;
+
+    public PatientManagementService(ApplicationDbContext db, PhotoStorageService photoStorage)
+    {
+        _db = db;
+        _photoStorage = photoStorage;
+    }
+
+    public async Task<PagedResult<PatientResponse>> GetPagedAsync(
+        int page,
+        int pageSize,
+        string? search,
+        CancellationToken cancellationToken = default)
+    {
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, 50);
+        var query = _db.Patients.AsNoTracking().AsQueryable();
+        var term = search?.Trim();
+        if (!string.IsNullOrEmpty(term))
+        {
+            var pattern = $"%{EscapeLikePattern(term)}%";
+            query = query.Where(patient =>
+                EF.Functions.ILike(patient.FullName, pattern) ||
+                patient.Phone.Contains(term) ||
+                (patient.Email != null && EF.Functions.ILike(patient.Email, pattern)));
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+        var offset = (int)Math.Min((long)(page - 1) * pageSize, int.MaxValue);
+        var patients = await query
+            .OrderBy(patient => patient.PatientId)
+            .Skip(offset)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+        var items = patients.Select(PatientResponse.FromPatient).ToList();
+        var totalPages = totalCount == 0 ? 0 : (int)Math.Ceiling(totalCount / (double)pageSize);
+
+        return new PagedResult<PatientResponse>(items, page, pageSize, totalCount, totalPages);
+    }
+
+    public async Task<PatientResponse?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var patient = await _db.Patients
+            .AsNoTracking()
+            .FirstOrDefaultAsync(item => item.PatientId == id, cancellationToken);
+        return patient is null ? null : PatientResponse.FromPatient(patient);
+    }
+
+    public async Task<PatientResponse?> UpdateAsync(
+        int id,
+        UpdatePatientRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var patient = await _db.Patients.FirstOrDefaultAsync(item => item.PatientId == id, cancellationToken);
+        if (patient is null)
+        {
+            return null;
+        }
+
+        PatientRequestValidation.Validate(request);
+        PatientRequestValidation.ValidateNormalizedFields(
+            request.FullName,
+            request.Phone,
+            request.Gender,
+            request.Address);
+
+        var email = PatientRequestValidation.NormalizeEmail(request.Email);
+        if (email is not null && await _db.Patients.AnyAsync(
+                item => item.PatientId != id && item.Email != null && item.Email.ToLower() == email,
+                cancellationToken))
+        {
+            throw new PatientEmailConflictException();
+        }
+
+        var oldPhotoPath = patient.PhotoPath;
+        string? newPhotoPath = null;
+        try
+        {
+            newPhotoPath = await _photoStorage.SaveAsync(request.Photo, cancellationToken);
+            patient.FullName = request.FullName.Trim();
+            patient.DateOfBirth = request.DateOfBirth;
+            patient.Phone = request.Phone.Trim();
+            patient.Email = email;
+            patient.Gender = PatientRequestValidation.NormalizeOptional(request.Gender);
+            patient.Address = PatientRequestValidation.NormalizeOptional(request.Address);
+            if (newPhotoPath is not null)
+            {
+                patient.PhotoPath = newPhotoPath;
+            }
+
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+        {
+            _photoStorage.Delete(newPhotoPath);
+            throw new PatientEmailConflictException();
+        }
+        catch
+        {
+            _photoStorage.Delete(newPhotoPath);
+            throw;
+        }
+
+        if (newPhotoPath is not null && !string.Equals(oldPhotoPath, newPhotoPath, StringComparison.Ordinal))
+        {
+            _photoStorage.Delete(oldPhotoPath);
+        }
+
+        return PatientResponse.FromPatient(patient);
+    }
+
+    public async Task<bool> DeleteAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var patient = await _db.Patients.FirstOrDefaultAsync(item => item.PatientId == id, cancellationToken);
+        if (patient is null)
+        {
+            return false;
+        }
+
+        var oldPhotoPath = patient.PhotoPath;
+        _db.Patients.Remove(patient);
+        await _db.SaveChangesAsync(cancellationToken);
+        _photoStorage.Delete(oldPhotoPath);
+        return true;
+    }
+
+    private static string EscapeLikePattern(string value) =>
+        value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+
+    private static bool IsUniqueViolation(DbUpdateException exception) =>
+        exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation
+        };
+}

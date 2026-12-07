@@ -1,272 +1,250 @@
 // OWNER: P3 - validation + preview el sora + byb3t FormData
 
-document.addEventListener('DOMContentLoaded', () => {
-    const MAX_PHOTO_BYTES = 5 * 1024 * 1024; // 5 MB
-    const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-    const ALLOWED_EXTENSIONS = ['.jpg', '.jpeg', '.png', '.webp'];
-
-    const form = document.getElementById('register-form');
-    const errorBox = document.getElementById('error-box');
-    const successBox = document.getElementById('success-box');
-    const submitBtn = document.getElementById('submit-btn');
-    const resetBtn = document.getElementById('reset-btn');
-    const logoutBtn = document.getElementById('logout-btn');
-    const userInfo = document.getElementById('user-info');
-
-    const fullNameInput = document.getElementById('fullName');
-    const dobInput = document.getElementById('dateOfBirth');
-    const phoneInput = document.getElementById('phone');
-    const genderSelect = document.getElementById('gender');
-    const emailInput = document.getElementById('email');
-    const addressInput = document.getElementById('address');
-
+document.addEventListener('DOMContentLoaded', async () => {
+    const form = document.getElementById('patient-form');
+    const submitButton = document.getElementById('submit-patient');
+    const message = document.getElementById('form-message');
+    const title = document.getElementById('form-title');
+    const description = document.getElementById('form-description');
+    const eyebrow = document.getElementById('form-eyebrow');
     const photoInput = document.getElementById('photo');
     const photoPreview = document.getElementById('photo-preview');
     const photoPlaceholder = document.getElementById('photo-placeholder');
-    const photoFilename = document.getElementById('photo-filename');
-    const removePhotoBtn = document.getElementById('remove-photo-btn');
+    const dateInput = document.getElementById('date-of-birth');
+    const params = new URLSearchParams(window.location.search);
+    const patientId = Number.parseInt(params.get('id'), 10);
+    const editing = Number.isInteger(patientId) && patientId > 0;
+    let previewUrl = null;
 
-    let currentPreviewUrl = null;
+    const today = new Date();
+    dateInput.max = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
-    // Set max selectable Date of Birth to today (YYYY-MM-DD)
-    const todayIso = new Date().toISOString().split('T')[0];
-    dobInput.max = todayIso;
-
-    function showError(message) {
-        errorBox.textContent = message;
-        errorBox.hidden = false;
-        successBox.hidden = true;
-    }
-
-    function hideAlerts() {
-        errorBox.hidden = true;
-        errorBox.textContent = '';
-        successBox.hidden = true;
-        successBox.replaceChildren();
-    }
-
-    function showSuccess(patient) {
-        errorBox.hidden = true;
-        successBox.replaceChildren();
-
-        if (patient.photoUrl) {
-            const img = document.createElement('img');
-            img.src = patient.photoUrl;
-            img.alt = patient.fullName;
-            img.className = 'success-thumb';
-            successBox.appendChild(img);
+    try {
+        await window.requireLogin();
+        if (editing) {
+            await loadPatient();
         }
-
-        const textWrapper = document.createElement('div');
-        const title = document.createElement('strong');
-        title.textContent = 'Patient registered successfully!';
-        const details = document.createElement('div');
-        details.textContent = `ID #${patient.patientId} — ${patient.fullName} (${patient.phone})`;
-
-        textWrapper.appendChild(title);
-        textWrapper.appendChild(details);
-        successBox.appendChild(textWrapper);
-        successBox.hidden = false;
-    }
-
-    function clearPhotoPreview() {
-        if (currentPreviewUrl) {
-            URL.revokeObjectURL(currentPreviewUrl);
-            currentPreviewUrl = null;
-        }
-        photoInput.value = '';
-        photoPreview.src = '';
-        photoPreview.hidden = true;
-        photoPlaceholder.hidden = false;
-        photoFilename.textContent = '';
-        removePhotoBtn.hidden = true;
-    }
-
-    function validatePhotoFile(file) {
-        if (file.size === 0) {
-            return 'The selected photo is empty.';
-        }
-        if (file.size > MAX_PHOTO_BYTES) {
-            return 'Photo size must not exceed 5 MB.';
-        }
-        const lowerName = file.name.toLowerCase();
-        const hasValidExt = ALLOWED_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
-        if (!hasValidExt || !ALLOWED_TYPES.includes(file.type)) {
-            return 'Only JPG, JPEG, PNG, and WEBP images are allowed.';
-        }
-        return null;
-    }
-
-    async function checkAuth() {
-        try {
-            const response = await fetch('/api/auth/me', {
-                method: 'GET',
-                credentials: 'include'
-            });
-
-            if (response.status === 401) {
-                window.location.href = '/pages/login.html';
-                return;
-            }
-
-            if (response.ok) {
-                const user = await response.json();
-                userInfo.textContent = `${user.fullName} (${user.role})`;
-            }
-        } catch {
-            userInfo.textContent = 'Offline';
-        }
+    } catch (error) {
+        showMessage(error.message || 'Unable to load the patient form.', 'error');
     }
 
     photoInput.addEventListener('change', () => {
-        hideAlerts();
-        const file = photoInput.files?.[0];
+        clearFieldError('Photo');
+        const file = photoInput.files[0];
         if (!file) {
-            clearPhotoPreview();
+            if (!editing) {
+                clearPreview();
+            }
             return;
         }
 
-        const photoError = validatePhotoFile(file);
+        const photoError = validatePhoto(file);
         if (photoError) {
-            clearPhotoPreview();
-            showError(photoError);
+            setFieldError('Photo', photoError);
+            photoInput.value = '';
             return;
         }
 
-        if (currentPreviewUrl) {
-            URL.revokeObjectURL(currentPreviewUrl);
+        if (previewUrl) {
+            URL.revokeObjectURL(previewUrl);
+        }
+        previewUrl = URL.createObjectURL(file);
+        showPreview(previewUrl);
+    });
+
+    form.addEventListener('input', event => {
+        if (event.target.name) {
+            clearFieldError(event.target.name);
+        }
+        message.hidden = true;
+    });
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        clearErrors();
+        const errors = validateForm();
+        if (Object.keys(errors).length > 0) {
+            displayErrors(errors);
+            return;
         }
 
-        currentPreviewUrl = URL.createObjectURL(file);
-        photoPreview.src = currentPreviewUrl;
-        photoPreview.hidden = false;
-        photoPlaceholder.hidden = true;
-        photoFilename.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
-        removePhotoBtn.hidden = false;
-    });
+        const formData = new FormData(form);
+        if (!photoInput.files.length) {
+            formData.delete('Photo');
+        }
+        submitButton.disabled = true;
+        setSubmitLabel(editing ? 'Saving changes...' : 'Saving patient...');
 
-    removePhotoBtn.addEventListener('click', () => {
-        clearPhotoPreview();
-    });
-
-    resetBtn.addEventListener('click', () => {
-        form.reset();
-        clearPhotoPreview();
-        hideAlerts();
-    });
-
-    logoutBtn.addEventListener('click', async () => {
         try {
-            await fetch('/api/auth/logout', {
-                method: 'POST',
-                credentials: 'include'
-            });
+            const savedPatient = await window.apiFetch(
+                editing ? `/api/patients/${patientId}` : '/api/patients',
+                {
+                    method: editing ? 'PUT' : 'POST',
+                    body: formData
+                }
+            );
+            window.sessionStorage.setItem(
+                'clinicToast',
+                editing ? 'Patient details updated.' : 'Patient registered successfully.'
+            );
+
+            let returnPage = Number.parseInt(params.get('returnPage'), 10) || 1;
+            if (!editing) {
+                const pageResult = await window.apiFetch('/api/patients?page=1&pageSize=50');
+                returnPage = Math.max(pageResult.totalPages, 1);
+            }
+            const destination = `/pages/patients.html?page=${returnPage}`;
+            if (editing && savedPatient.photoUrl) {
+                window.sessionStorage.setItem('updatedPatientPhoto', `${savedPatient.patientId}`);
+            }
+            window.location.assign(destination);
+        } catch (error) {
+            if (error.data?.errors) {
+                displayErrors(error.data.errors);
+            }
+            showMessage(error.message || 'Unable to save the patient.', 'error');
         } finally {
-            window.location.href = '/pages/login.html';
+            submitButton.disabled = false;
+            setSubmitLabel(editing ? 'Save changes' : 'Save patient');
         }
     });
 
-    function extractApiError(data) {
-        if (!data) return 'Unable to register patient. Please check the form and try again.';
-        if (data.message) return data.message;
-        if (data.errors && typeof data.errors === 'object') {
-            const messages = Object.values(data.errors).flat().filter(Boolean);
-            if (messages.length > 0) return messages.join(' ');
+    async function loadPatient() {
+        title.textContent = 'Edit patient';
+        description.textContent = 'Review the patient details and save any updates.';
+        eyebrow.textContent = 'PATIENT RECORDS · EDIT PROFILE';
+        setSubmitLabel('Save changes');
+        document.title = 'Edit patient — Dental Clinic HIS';
+        try {
+            const patient = await window.apiFetch(`/api/patients/${patientId}`);
+            document.getElementById('full-name').value = patient.fullName || '';
+            dateInput.value = patient.dateOfBirth || '';
+            document.getElementById('phone').value = patient.phone || '';
+            document.getElementById('email').value = patient.email || '';
+            document.getElementById('gender').value = patient.gender || '';
+            document.getElementById('address').value = patient.address || '';
+            if (patient.photoUrl?.startsWith('/uploads/patients/')) {
+                showPreview(`${patient.photoUrl}?v=${Date.now()}`);
+            }
+        } catch (error) {
+            showMessage(error.message || 'Patient not found.', 'error');
+            form.querySelectorAll('input, select, textarea, button[type="submit"]').forEach(control => {
+                control.disabled = true;
+            });
         }
-        return data.title || 'Unable to register patient.';
     }
 
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        hideAlerts();
-
-        const fullName = fullNameInput.value.trim();
-        const dateOfBirth = dobInput.value;
-        const phone = phoneInput.value.trim();
-        const gender = genderSelect.value.trim();
-        const email = emailInput.value.trim();
-        const address = addressInput.value.trim();
-        const photoFile = photoInput.files?.[0] || null;
+    function validateForm() {
+        const errors = {};
+        const fullName = document.getElementById('full-name').value.trim();
+        const date = dateInput.value;
+        const phone = document.getElementById('phone').value.trim();
+        const email = document.getElementById('email').value.trim();
+        const gender = document.getElementById('gender').value.trim();
+        const address = document.getElementById('address').value.trim();
 
         if (fullName.length < 2 || fullName.length > 100) {
-            showError('Full name must be between 2 and 100 characters.');
-            fullNameInput.focus();
-            return;
+            errors.FullName = 'Full name must be between 2 and 100 characters.';
         }
-
-        if (!dateOfBirth) {
-            showError('Date of birth is required.');
-            dobInput.focus();
-            return;
+        if (!date || date < '1900-01-01' || date > dateInput.max) {
+            errors.DateOfBirth = 'Enter a date of birth between 1900-01-01 and today.';
         }
-
-        if (dateOfBirth > todayIso || dateOfBirth < '1900-01-01') {
-            showError('Please enter a valid date of birth (not in the future).');
-            dobInput.focus();
-            return;
+        if (!phone || phone.length > 20 || !/^[0-9+() -]+$/.test(phone)) {
+            errors.Phone = 'Enter a valid phone number (up to 20 characters).';
         }
-
-        if (!phone || phone.length > 20) {
-            showError('Phone number is required (max 20 characters).');
-            phoneInput.focus();
-            return;
+        if (email.length > 100 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+            errors.Email = 'Enter a valid email address (maximum 100 characters).';
         }
-
-        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            showError('Please enter a valid email address.');
-            emailInput.focus();
-            return;
+        if (gender.length > 10) {
+            errors.Gender = 'Gender must be 10 characters or fewer.';
         }
-
-        if (photoFile) {
-            const photoError = validatePhotoFile(photoFile);
+        if (address.length > 255) {
+            errors.Address = 'Address must be 255 characters or fewer.';
+        }
+        if (photoInput.files.length) {
+            const photoError = validatePhoto(photoInput.files[0]);
             if (photoError) {
-                showError(photoError);
-                return;
+                errors.Photo = photoError;
             }
         }
+        return errors;
+    }
 
-        const formData = new FormData();
-        formData.append('fullName', fullName);
-        formData.append('dateOfBirth', dateOfBirth);
-        formData.append('phone', phone);
-        if (gender) formData.append('gender', gender);
-        if (email) formData.append('email', email);
-        if (address) formData.append('address', address);
-        if (photoFile) formData.append('photo', photoFile);
-
-        submitBtn.disabled = true;
-        submitBtn.textContent = 'Registering...';
-
-        try {
-            const response = await fetch('/api/patients', {
-                method: 'POST',
-                credentials: 'include',
-                body: formData
-            });
-
-            if (response.status === 401) {
-                window.location.href = '/pages/login.html';
-                return;
-            }
-
-            const data = await response.json().catch(() => null);
-
-            if (response.ok && data?.patient) {
-                form.reset();
-                clearPhotoPreview();
-                showSuccess(data.patient);
-                return;
-            }
-
-            showError(extractApiError(data));
-        } catch {
-            showError('Unable to connect to the server. Please make sure the app is running.');
-        } finally {
-            submitBtn.disabled = false;
-            submitBtn.textContent = 'Register Patient';
+    function validatePhoto(file) {
+        const extension = file.name.split('.').pop().toLowerCase();
+        const typeByExtension = {
+            jpg: 'image/jpeg',
+            jpeg: 'image/jpeg',
+            png: 'image/png',
+            webp: 'image/webp'
+        };
+        if (!typeByExtension[extension] || file.type !== typeByExtension[extension]) {
+            return 'Choose a JPG, PNG, or WebP image.';
         }
-    });
+        if (file.size === 0 || file.size > 2 * 1024 * 1024) {
+            return 'The photo must be between 1 byte and 2 MB.';
+        }
+        return '';
+    }
 
-    checkAuth();
+    function displayErrors(errors) {
+        for (const [field, messages] of Object.entries(errors)) {
+            const text = Array.isArray(messages) ? messages.join(' ') : String(messages);
+            const knownField = document.querySelector(`[data-error-for="${CSS.escape(field)}"]`);
+            if (knownField) {
+                setFieldError(field, text);
+            } else {
+                showMessage(text, 'error');
+            }
+        }
+    }
+
+    function setFieldError(field, text) {
+        const element = document.querySelector(`[data-error-for="${CSS.escape(field)}"]`);
+        if (element) {
+            element.textContent = text;
+        }
+    }
+
+    function clearFieldError(field) {
+        const element = document.querySelector(`[data-error-for="${CSS.escape(field)}"]`);
+        if (element) {
+            element.textContent = '';
+        }
+    }
+
+    function clearErrors() {
+        document.querySelectorAll('.field-error').forEach(element => {
+            element.textContent = '';
+        });
+        message.hidden = true;
+        message.textContent = '';
+    }
+
+    function showMessage(text, type) {
+        message.textContent = text;
+        message.className = `form-message form-message--${type}`;
+        message.hidden = false;
+    }
+
+    function showPreview(source) {
+        photoPreview.src = source;
+        photoPreview.hidden = false;
+        photoPlaceholder.hidden = true;
+    }
+
+    function clearPreview() {
+        photoPreview.removeAttribute('src');
+        photoPreview.hidden = true;
+        photoPlaceholder.hidden = false;
+    }
+
+    function setSubmitLabel(text) {
+        const label = submitButton.querySelector('span');
+        if (label) {
+            label.textContent = text;
+        } else {
+            submitButton.textContent = text;
+        }
+    }
 });
