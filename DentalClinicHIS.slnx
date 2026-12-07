@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/DentalClinic.Web/DentalClinic.Web.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DentalClinic.Tests/DentalClinic.Tests.csproj" />
+  </Folder>
 </Solution>
