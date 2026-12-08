@@ -71,14 +71,20 @@ public class AuthController : ControllerBase
 
     [Authorize]
     [HttpGet("me")]
-    public IActionResult Me()
+    public async Task<IActionResult> Me(CancellationToken cancellationToken)
     {
-        return Ok(new
+        var rawId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(rawId, out var userId))
         {
-            userId = User.FindFirstValue(ClaimTypes.NameIdentifier),
-            fullName = User.FindFirstValue(ClaimTypes.Name),
-            email = User.FindFirstValue(ClaimTypes.Email),
-            role = User.FindFirstValue(ClaimTypes.Role)
-        });
+            return Unauthorized(new { message = "Invalid authentication session." });
+        }
+
+        var profile = await _authService.GetProfileByIdAsync(userId, cancellationToken);
+        if (profile is null)
+        {
+            return Unauthorized(new { message = "User account not found." });
+        }
+
+        return Ok(profile);
     }
 }

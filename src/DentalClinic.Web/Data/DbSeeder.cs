@@ -18,35 +18,54 @@ public static class DbSeeder
 
         await db.Database.MigrateAsync();
 
-        if (!await db.Users.AnyAsync())
+        var staffEmail = "staff@example.test";
+        var adminEmail = "admin@example.test";
+
+        var hasStaff = await db.Users.AnyAsync(u => u.Email.ToLower() == staffEmail);
+        var hasAdmin = await db.Users.AnyAsync(u => u.Role == Role.Admin || u.Email.ToLower() == adminEmail);
+
+        if (!hasStaff)
         {
             var staffPassword = configuration["SeedAccounts:StaffPassword"];
-            var adminPassword = configuration["SeedAccounts:AdminPassword"];
-            if (string.IsNullOrWhiteSpace(staffPassword) || string.IsNullOrWhiteSpace(adminPassword))
+            if (string.IsNullOrWhiteSpace(staffPassword))
             {
                 throw new InvalidOperationException(
-                    "Configure SeedAccounts:StaffPassword and SeedAccounts:AdminPassword in .NET User Secrets before initializing an empty database.");
+                    "Configure SeedAccounts:StaffPassword in .NET User Secrets before seeding the initial staff account.");
             }
 
             var staffUser = new User
             {
                 FullName = "Clinic Receptionist",
-                Email = "staff@example.test",
+                Email = staffEmail,
                 Role = Role.Staff,
                 IsActive = true
             };
             staffUser.PasswordHash = hasher.HashPassword(staffUser, staffPassword);
+            db.Users.Add(staffUser);
+        }
+
+        if (!hasAdmin)
+        {
+            var adminPassword = configuration["SeedAccounts:AdminPassword"];
+            if (string.IsNullOrWhiteSpace(adminPassword))
+            {
+                throw new InvalidOperationException(
+                    "Configure SeedAccounts:AdminPassword in .NET User Secrets before seeding the initial admin account.");
+            }
 
             var adminUser = new User
             {
                 FullName = "Clinic Admin",
-                Email = "admin@example.test",
+                Email = adminEmail,
                 Role = Role.Admin,
                 IsActive = true
             };
             adminUser.PasswordHash = hasher.HashPassword(adminUser, adminPassword);
+            db.Users.Add(adminUser);
+        }
 
-            db.Users.AddRange(staffUser, adminUser);
+        if (!hasStaff || !hasAdmin)
+        {
             await db.SaveChangesAsync();
         }
     }

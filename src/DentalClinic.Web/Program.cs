@@ -45,6 +45,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<UserManagementService>();
 builder.Services.AddScoped<PhotoStorageService>();
 builder.Services.AddScoped<PatientRegistrationService>();
 builder.Services.AddScoped<PatientManagementService>();
@@ -65,6 +66,17 @@ builder.Services.AddAuthentication("CookieAuth")
                 return Task.CompletedTask;
             }
             context.Response.Redirect("/pages/login.html");
+            return Task.CompletedTask;
+        };
+
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            if (context.Request.Path.StartsWithSegments("/api"))
+            {
+                context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                return Task.CompletedTask;
+            }
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
             return Task.CompletedTask;
         };
     });

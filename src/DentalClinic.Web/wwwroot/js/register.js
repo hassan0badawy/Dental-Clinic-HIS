@@ -20,7 +20,28 @@ document.addEventListener('DOMContentLoaded', async () => {
     dateInput.max = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
     try {
-        await window.requireLogin();
+        const user = await window.requireRole(['Doctor', 'Staff', 'Admin']);
+        if (user.role === 'Admin') {
+            document.querySelectorAll('[data-admin-nav]').forEach(el => {
+                el.hidden = false;
+            });
+            document.querySelectorAll('[data-staff-only-nav]').forEach(el => {
+                el.hidden = true;
+                el.classList.remove('is-active');
+            });
+            const patientsLink = document.getElementById('nav-register-patients-link');
+            if (patientsLink) {
+                patientsLink.classList.add('is-active');
+            }
+            const brandLink = document.getElementById('register-brand-link');
+            const brandSub = document.getElementById('register-brand-subtitle');
+            if (brandLink) {
+                brandLink.href = '/pages/admin.html';
+            }
+            if (brandSub) {
+                brandSub.textContent = 'Admin Portal';
+            }
+        }
         if (editing) {
             await loadPatient();
         }

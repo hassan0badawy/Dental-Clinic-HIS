@@ -24,8 +24,35 @@ document.addEventListener('DOMContentLoaded', async () => {
         window.showToast(savedToast);
     }
 
+    const viewModal = document.getElementById('patient-view-modal');
+    const closeViewBtn = document.getElementById('close-patient-view');
+    if (closeViewBtn && viewModal) {
+        closeViewBtn.addEventListener('click', () => viewModal.close());
+    }
+
     try {
-        await window.requireLogin();
+        const user = await window.requireRole(['Doctor', 'Staff', 'Admin']);
+        if (user.role === 'Admin') {
+            document.querySelectorAll('[data-admin-nav]').forEach(el => {
+                el.hidden = false;
+            });
+            document.querySelectorAll('[data-staff-only-nav]').forEach(el => {
+                el.hidden = true;
+                el.classList.remove('is-active');
+            });
+            const patientsLink = document.getElementById('nav-patients-link');
+            if (patientsLink) {
+                patientsLink.classList.add('is-active');
+            }
+            const brandLink = document.getElementById('patients-brand-link');
+            const brandSub = document.getElementById('patients-brand-subtitle');
+            if (brandLink) {
+                brandLink.href = '/pages/admin.html';
+            }
+            if (brandSub) {
+                brandSub.textContent = 'Admin Portal';
+            }
+        }
         await loadPatients();
     } catch (error) {
         status.textContent = error.message || 'Unable to load the patient list.';
@@ -70,6 +97,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             sessionStorage.setItem('patientsPage', String(page));
             renderRows(result.items);
             renderPagination(result.totalPages);
+            const totalStat = document.getElementById('stat-total-patients');
+            const showingStat = document.getElementById('stat-showing-patients');
+            if (totalStat) {
+                totalStat.textContent = String(result.totalCount);
+            }
+            if (showingStat) {
+                showingStat.textContent = String(result.items.length);
+            }
             status.textContent = result.totalCount === 1
                 ? '1 patient'
                 : `${result.totalCount} patients`;
@@ -100,10 +135,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             const actions = document.createElement('td');
             actions.className = 'row-actions';
-            const view = document.createElement('a');
+            const view = document.createElement('button');
             view.className = 'button button--small button--secondary';
-            view.href = `/pages/patient-profile.html?id=${encodeURIComponent(patient.patientId)}&page=${page}`;
+            view.type = 'button';
             view.textContent = 'View';
+            view.addEventListener('click', () => openViewPatient(patient.patientId));
             const edit = document.createElement('a');
             edit.className = 'button button--small button--secondary';
             edit.href = `/pages/register.html?id=${encodeURIComponent(patient.patientId)}&returnPage=${page}`;
@@ -195,6 +231,25 @@ document.addEventListener('DOMContentLoaded', async () => {
             loadPatients();
         });
         return button;
+    }
+
+    async function openViewPatient(patientId) {
+        if (!viewModal) {
+            return;
+        }
+        try {
+            const patient = await window.apiFetch(`/api/patients/${patientId}`);
+            document.getElementById('view-patient-id').textContent = String(patient.patientId);
+            document.getElementById('view-patient-name').textContent = patient.fullName || '—';
+            document.getElementById('view-patient-dob').textContent = formatDate(patient.dateOfBirth);
+            document.getElementById('view-patient-gender').textContent = patient.gender || 'Not specified';
+            document.getElementById('view-patient-phone').textContent = patient.phone || '—';
+            document.getElementById('view-patient-email').textContent = patient.email || 'Not provided';
+            document.getElementById('view-patient-address').textContent = patient.address || 'Not provided';
+            viewModal.showModal();
+        } catch (error) {
+            window.showToast(error.message || 'Unable to load patient details.', 'error');
+        }
     }
 
     async function deletePatient(patient) {

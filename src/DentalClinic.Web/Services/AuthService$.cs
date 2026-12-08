@@ -39,4 +39,23 @@ public class AuthService
 
         return user;
     }
+
+    public async Task<object?> GetProfileByIdAsync(int userId, CancellationToken cancellationToken = default)
+    {
+        return await _db.Users
+            .AsNoTracking()
+            .Where(u => u.UserId == userId && u.IsActive)
+            .Select(u => new
+            {
+                userId = u.UserId,
+                fullName = u.FullName,
+                email = u.Email,
+                phone = u.Phone,
+                address = u.Address,
+                role = u.Role.ToString(),
+                isActive = u.IsActive,
+                createdAt = u.CreatedAt
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+    }
 }

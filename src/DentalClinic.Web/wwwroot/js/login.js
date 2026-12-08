@@ -39,7 +39,18 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             if (response.ok) {
-                window.location.href = '/pages/patients.html';
+                const data = await response.json().catch(() => null);
+                const role = data?.user?.role;
+                if (role === 'Admin') {
+                    window.location.href = '/pages/admin.html';
+                    return;
+                }
+                if (role === 'Doctor' || role === 'Staff') {
+                    window.location.href = '/pages/patients.html';
+                    return;
+                }
+
+                showError('Your account does not have access to the staff dashboard.');
                 return;
             }
 

@@ -5,101 +5,159 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Register patient — Dental Clinic HIS</title>
-    <link rel="stylesheet" href="/css/layout.css?v=blue-dental-1" />
-    <link rel="stylesheet" href="/css/dashboard.css?v=blue-dental-1" />
-    <link rel="stylesheet" href="/css/register.css?v=blue-dental-1" />
+    <title>Register patient — Denta Care HIS</title>
+    <link rel="stylesheet" href="/css/layout.css?v=phase1-dash" />
+    <link rel="stylesheet" href="/css/dashboard.css?v=phase1-dash" />
+    <link rel="stylesheet" href="/css/register.css?v=phase1-dash" />
 </head>
 <body>
 <div class="protected-content" hidden>
-    <header class="topbar">
-        <a class="brand" href="/pages/patients.html">
-            <img src="/img/tooth-logo.svg" alt="" />
-            <span class="brand__text">Dental clinic <small>/ Patients</small></span>
-        </a>
-        <div class="topbar__actions">
-            <span class="staff-greeting">Signed in as <strong data-user-name></strong></span>
-            <button class="button button--secondary" type="button" data-logout>Log out</button>
-        </div>
-    </header>
+    <div class="app-shell">
+        <aside class="sidebar" aria-label="Primary navigation">
+            <a class="sidebar__brand" id="register-brand-link" href="/pages/patients.html">
+                <img src="/img/tooth-logo.svg" alt="Denta Care logo" />
+                <div class="sidebar__brand-text">
+                    <strong>Denta Care</strong>
+                    <small id="register-brand-subtitle">Clinic Workspace</small>
+                </div>
+            </a>
 
-    <main class="page-container page-container--narrow">
-        <a class="back-link" href="/pages/patients.html">← Back to patient records</a>
-        <section class="panel form-panel">
-            <div class="page-heading page-heading--compact">
-                <div>
-                    <p class="eyebrow" id="form-eyebrow">PATIENT RECORDS <span>·</span> NEW PROFILE</p>
-                    <h1 id="form-title">Register patient</h1>
-                    <p class="muted" id="form-description">Create a new patient profile and add their contact details.</p>
+            <nav class="sidebar__nav">
+                <a class="sidebar__link" data-admin-nav href="/pages/admin.html" hidden>
+                    <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" /></svg>
+                    <span>Dashboard / Overview</span>
+                </a>
+                <a class="sidebar__link" data-admin-nav href="/pages/staff.html" hidden>
+                    <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+                    <span>Staff &amp; Doctors</span>
+                </a>
+
+                <a class="sidebar__link" data-staff-only-nav href="/pages/patients.html">
+                    <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" /></svg>
+                    <span>Dashboard / Overview</span>
+                </a>
+                <a class="sidebar__link" id="nav-register-patients-link" href="/pages/patients.html">
+                    <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+                    <span>Patients</span>
+                </a>
+                <a class="sidebar__link is-active" data-staff-only-nav href="/pages/register.html">
+                    <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="8.5" cy="7" r="4" /><line x1="20" y1="8" x2="20" y2="14" /><line x1="23" y1="11" x2="17" y2="11" /></svg>
+                    <span>Register Patient</span>
+                </a>
+                <a class="sidebar__link" href="/pages/profile.html">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+                    <span>My Profile</span>
+                </a>
+            </nav>
+
+            <div class="sidebar__footer">
+                <div class="sidebar__user">
+                    <strong data-user-name>Staff</strong>
+                    <span data-user-role>Staff</span>
                 </div>
+                <button class="sidebar__link sidebar__logout" type="button" data-logout>
+                    <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
+                    <span>Logout</span>
+                </button>
             </div>
-            <div id="form-message" class="form-message" role="alert" hidden></div>
-            <form id="patient-form" novalidate>
-                <div class="form-grid">
-                    <div class="form-field">
-                        <label for="full-name">Full name <span aria-hidden="true">*</span></label>
-                        <input id="full-name" name="FullName" type="text" maxlength="100" autocomplete="name" placeholder="Enter patient's full name" required />
-                        <small class="field-error" data-error-for="FullName"></small>
-                    </div>
-                    <div class="form-field">
-                        <label for="date-of-birth">Date of birth <span aria-hidden="true">*</span></label>
-                        <input id="date-of-birth" name="DateOfBirth" type="date" min="1900-01-01" required />
-                        <small class="field-error" data-error-for="DateOfBirth"></small>
-                    </div>
-                    <div class="form-field">
-                        <label for="phone">Phone <span aria-hidden="true">*</span></label>
-                        <input id="phone" name="Phone" type="tel" maxlength="20" autocomplete="tel" placeholder="+1 (555) 000-0000" required />
-                        <small class="field-error" data-error-for="Phone"></small>
-                    </div>
-                    <div class="form-field">
-                        <label for="email">Email <span class="muted">(optional)</span></label>
-                        <input id="email" name="Email" type="email" maxlength="100" autocomplete="email" placeholder="name@example.com" />
-                        <small class="field-error" data-error-for="Email"></small>
-                    </div>
-                    <div class="form-field">
-                        <label for="gender">Gender <span class="muted">(optional)</span></label>
-                        <select id="gender" name="Gender">
-                            <option value="">Select gender</option>
-                            <option value="Female">Female</option>
-                            <option value="Male">Male</option>
-                            <option value="Other">Other</option>
-                        </select>
-                        <small class="field-error" data-error-for="Gender"></small>
-                    </div>
-                    <div class="form-field form-field--wide">
-                        <label for="address">Address <span class="muted">(optional)</span></label>
-                        <textarea id="address" name="Address" rows="3" maxlength="255" autocomplete="street-address" placeholder="Street, city, and any helpful directions"></textarea>
-                        <small class="field-error" data-error-for="Address"></small>
-                    </div>
-                    <div class="form-field form-field--wide photo-field">
-                        <div>
-                            <label for="photo">Patient photo <span class="muted">(optional)</span></label>
-                            <p class="field-hint">Add a clear face photo to help identify this patient.</p>
-                            <label class="photo-upload" for="photo">
-                                <span class="photo-upload__icon" aria-hidden="true">↑</span>
-                                <span><strong>Choose a photo</strong><small>JPG, PNG, or WebP · up to 2 MB</small></span>
-                            </label>
-                            <input class="photo-input" id="photo" name="Photo" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" />
-                            <small class="field-error" data-error-for="Photo"></small>
-                        </div>
-                        <div class="photo-preview-wrap">
-                            <img id="photo-preview" class="photo-preview" alt="Patient photo preview" hidden />
-                            <div id="photo-placeholder" class="photo-preview photo-preview--placeholder" aria-hidden="true">Photo</div>
-                        </div>
-                    </div>
-                </div>
-                <div class="form-actions">
-                    <a class="button button--secondary" href="/pages/patients.html">Cancel</a>
-                    <button id="submit-patient" class="button button--primary" type="submit">
-                        <span>Save patient</span>
-                        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </aside>
+        <div class="sidebar-backdrop" data-sidebar-close></div>
+
+        <div class="app-main">
+            <header class="topbar">
+                <div class="topbar__left">
+                    <button class="sidebar-toggle" type="button" data-sidebar-toggle aria-label="Toggle navigation menu">
+                        <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" /></svg>
                     </button>
+                    <span class="topbar__title">Patient Registration</span>
                 </div>
-            </form>
-        </section>
-    </main>
+                <div class="topbar__actions">
+                    <span class="staff-greeting">
+                        Signed in as <strong data-user-name></strong>
+                        <span class="role-pill" data-user-role></span>
+                    </span>
+                </div>
+            </header>
+
+            <main class="page-container page-container--narrow">
+                <a class="back-link" href="/pages/patients.html">← Back to patient records</a>
+                <section class="panel form-panel">
+                    <div class="page-heading page-heading--compact">
+                        <div>
+                            <p class="eyebrow" id="form-eyebrow">PATIENT RECORDS <span>·</span> NEW PROFILE</p>
+                            <h1 id="form-title">Register patient</h1>
+                            <p class="muted" id="form-description">Create a new patient profile and add their contact details.</p>
+                        </div>
+                    </div>
+                    <div id="form-message" class="form-message" role="alert" hidden></div>
+                    <form id="patient-form" novalidate>
+                        <div class="form-grid">
+                            <div class="form-field">
+                                <label for="full-name">Full name <span aria-hidden="true">*</span></label>
+                                <input id="full-name" name="FullName" type="text" maxlength="100" autocomplete="name" placeholder="Enter patient's full name" required />
+                                <small class="field-error" data-error-for="FullName"></small>
+                            </div>
+                            <div class="form-field">
+                                <label for="date-of-birth">Date of birth <span aria-hidden="true">*</span></label>
+                                <input id="date-of-birth" name="DateOfBirth" type="date" min="1900-01-01" required />
+                                <small class="field-error" data-error-for="DateOfBirth"></small>
+                            </div>
+                            <div class="form-field">
+                                <label for="phone">Phone <span aria-hidden="true">*</span></label>
+                                <input id="phone" name="Phone" type="tel" maxlength="20" autocomplete="tel" placeholder="+1 (555) 000-0000" required />
+                                <small class="field-error" data-error-for="Phone"></small>
+                            </div>
+                            <div class="form-field">
+                                <label for="email">Email <span class="muted">(optional)</span></label>
+                                <input id="email" name="Email" type="email" maxlength="100" autocomplete="email" placeholder="name@example.com" />
+                                <small class="field-error" data-error-for="Email"></small>
+                            </div>
+                            <div class="form-field">
+                                <label for="gender">Gender <span class="muted">(optional)</span></label>
+                                <select id="gender" name="Gender">
+                                    <option value="">Select gender</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                                <small class="field-error" data-error-for="Gender"></small>
+                            </div>
+                            <div class="form-field form-field--wide">
+                                <label for="address">Address <span class="muted">(optional)</span></label>
+                                <textarea id="address" name="Address" rows="3" maxlength="255" autocomplete="street-address" placeholder="Street, city, and any helpful directions"></textarea>
+                                <small class="field-error" data-error-for="Address"></small>
+                            </div>
+                            <div class="form-field form-field--wide photo-field">
+                                <div>
+                                    <label for="photo">Patient photo <span class="muted">(optional)</span></label>
+                                    <p class="field-hint">Add a clear face photo to help identify this patient.</p>
+                                    <label class="photo-upload" for="photo">
+                                        <span class="photo-upload__icon" aria-hidden="true">↑</span>
+                                        <span><strong>Choose a photo</strong><small>JPG, PNG, or WebP · up to 2 MB</small></span>
+                                    </label>
+                                    <input class="photo-input" id="photo" name="Photo" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" />
+                                    <small class="field-error" data-error-for="Photo"></small>
+                                </div>
+                                <div class="photo-preview-wrap">
+                                    <img id="photo-preview" class="photo-preview" alt="Patient photo preview" hidden />
+                                    <div id="photo-placeholder" class="photo-preview photo-preview--placeholder" aria-hidden="true">Photo</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <a class="button button--secondary" href="/pages/patients.html">Cancel</a>
+                            <button id="submit-patient" class="button button--primary" type="submit">
+                                <span>Save patient</span>
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                            </button>
+                        </div>
+                    </form>
+                </section>
+            </main>
+        </div>
+    </div>
 </div>
-<script src="/js/common.js?v=phase1"></script>
-<script src="/js/register.js?v=phase1"></script>
+<script src="/js/common.js?v=phase1-dash"></script>
+<script src="/js/register.js?v=phase1-dash"></script>
 </body>
 </html>

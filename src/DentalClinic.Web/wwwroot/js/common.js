@@ -48,11 +48,24 @@
         return data;
     }
 
+    function getDashboardUrlForRole(role) {
+        if (role === 'Admin') {
+            return '/pages/admin.html';
+        }
+        if (role === 'Doctor' || role === 'Staff') {
+            return '/pages/patients.html';
+        }
+        return '/pages/login.html';
+    }
+
     async function requireLogin() {
         try {
             const user = await apiFetch('/api/auth/me');
             document.querySelectorAll('[data-user-name]').forEach(element => {
                 element.textContent = user.fullName || user.email || 'Staff';
+            });
+            document.querySelectorAll('[data-user-role]').forEach(element => {
+                element.textContent = user.role || '';
             });
             document.querySelectorAll('.protected-content').forEach(element => {
                 element.hidden = false;
@@ -70,6 +83,15 @@
         }
     }
 
+    async function requireRole(allowedRoles) {
+        const user = await requireLogin();
+        if (!Array.isArray(allowedRoles) || !allowedRoles.includes(user.role)) {
+            window.location.replace(getDashboardUrlForRole(user.role));
+            throw new ApiError('You do not have permission to view this page.', 403, null);
+        }
+        return user;
+    }
+
     async function logout() {
         try {
             await apiFetch('/api/auth/logout', { method: 'POST' });
@@ -78,7 +100,7 @@
         }
     }
 
-    function confirmDialog(message) {
+    function confirmDialog(message, confirmLabel = 'Delete', confirmVariant = 'danger') {
         return new Promise(resolve => {
             const dialog = document.createElement('dialog');
             dialog.className = 'confirm-dialog';
@@ -95,8 +117,8 @@
             cancel.addEventListener('click', () => dialog.close('cancel'));
             const confirm = document.createElement('button');
             confirm.type = 'button';
-            confirm.className = 'button button--danger';
-            confirm.textContent = 'Delete';
+            confirm.className = `button button--${confirmVariant}`;
+            confirm.textContent = confirmLabel;
             confirm.addEventListener('click', () => dialog.close('confirm'));
 
             actions.append(cancel, confirm);
@@ -130,15 +152,28 @@
     }
 
     document.addEventListener('click', event => {
-        const button = event.target.closest('[data-logout]');
-        if (button) {
-            button.disabled = true;
+        const logoutBtn = event.target.closest('[data-logout]');
+        if (logoutBtn) {
+            logoutBtn.disabled = true;
             logout().catch(() => window.location.assign('/pages/login.html'));
+            return;
+        }
+
+        const toggleBtn = event.target.closest('[data-sidebar-toggle]');
+        if (toggleBtn) {
+            document.body.classList.toggle('sidebar-open');
+            return;
+        }
+
+        if (event.target.closest('[data-sidebar-close]') || event.target.classList.contains('sidebar-backdrop')) {
+            document.body.classList.remove('sidebar-open');
         }
     });
 
     window.apiFetch = apiFetch;
     window.requireLogin = requireLogin;
+    window.requireRole = requireRole;
+    window.getDashboardUrlForRole = getDashboardUrlForRole;
     window.logout = logout;
     window.confirmDialog = confirmDialog;
     window.showToast = showToast;
