@@ -100,6 +100,10 @@ public sealed class PatientManagementService
             {
                 patient.PhotoPath = newPhotoPath;
             }
+            else if (request.RemovePhoto)
+            {
+                patient.PhotoPath = null;
+            }
 
             await _db.SaveChangesAsync(cancellationToken);
         }
@@ -114,7 +118,8 @@ public sealed class PatientManagementService
             throw;
         }
 
-        if (newPhotoPath is not null && !string.Equals(oldPhotoPath, newPhotoPath, StringComparison.Ordinal))
+        if ((newPhotoPath is not null && !string.Equals(oldPhotoPath, newPhotoPath, StringComparison.Ordinal)) ||
+            (newPhotoPath is null && request.RemovePhoto && oldPhotoPath is not null))
         {
             _photoStorage.Delete(oldPhotoPath);
         }

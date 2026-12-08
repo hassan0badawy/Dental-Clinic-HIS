@@ -10,11 +10,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     const photoInput = document.getElementById('photo');
     const photoPreview = document.getElementById('photo-preview');
     const photoPlaceholder = document.getElementById('photo-placeholder');
+    const removePhotoBtn = document.getElementById('remove-photo-btn');
     const dateInput = document.getElementById('date-of-birth');
     const params = new URLSearchParams(window.location.search);
     const patientId = Number.parseInt(params.get('id'), 10);
     const editing = Number.isInteger(patientId) && patientId > 0;
     let previewUrl = null;
+    let removePhoto = false;
 
     const today = new Date();
     dateInput.max = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -70,8 +72,24 @@ document.addEventListener('DOMContentLoaded', async () => {
             URL.revokeObjectURL(previewUrl);
         }
         previewUrl = URL.createObjectURL(file);
+        removePhoto = false;
         showPreview(previewUrl);
     });
+
+    if (removePhotoBtn) {
+        removePhotoBtn.addEventListener('click', () => {
+            photoInput.value = '';
+            clearFieldError('Photo');
+            if (previewUrl) {
+                URL.revokeObjectURL(previewUrl);
+                previewUrl = null;
+            }
+            if (editing) {
+                removePhoto = true;
+            }
+            clearPreview();
+        });
+    }
 
     form.addEventListener('input', event => {
         if (event.target.name) {
@@ -92,6 +110,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         const formData = new FormData(form);
         if (!photoInput.files.length) {
             formData.delete('Photo');
+        }
+        if (editing && removePhoto && !photoInput.files.length) {
+            formData.set('RemovePhoto', 'true');
+        } else {
+            formData.delete('RemovePhoto');
         }
         submitButton.disabled = true;
         setSubmitLabel(editing ? 'Saving changes...' : 'Saving patient...');
@@ -252,12 +275,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         photoPreview.src = source;
         photoPreview.hidden = false;
         photoPlaceholder.hidden = true;
+        if (removePhotoBtn) {
+            removePhotoBtn.hidden = false;
+        }
     }
 
     function clearPreview() {
         photoPreview.removeAttribute('src');
         photoPreview.hidden = true;
         photoPlaceholder.hidden = false;
+        if (removePhotoBtn) {
+            removePhotoBtn.hidden = true;
+        }
     }
 
     function setSubmitLabel(text) {
