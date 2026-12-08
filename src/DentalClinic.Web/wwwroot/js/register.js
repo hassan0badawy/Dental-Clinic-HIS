@@ -199,7 +199,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (email.length > 100 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
             errors.Email = 'Enter a valid email address (maximum 100 characters).';
         }
-        if (gender.length > 10) {
+        if (!gender) {
+            errors.Gender = 'Please select a gender.';
+        } else if (gender.length > 10) {
             errors.Gender = 'Gender must be 10 characters or fewer.';
         }
         if (address.length > 255) {

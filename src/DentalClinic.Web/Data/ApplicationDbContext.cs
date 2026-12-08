@@ -54,7 +54,7 @@ namespace DentalClinic.Web.Data
 
                    e.Property(p => p.FullName).HasMaxLength(100).IsRequired();
                    e.Property(p => p.DateOfBirth).IsRequired();
-                   e.Property(p => p.Gender).HasMaxLength(10);
+                   e.Property(p => p.Gender).HasMaxLength(10).IsRequired();
                    e.Property(p => p.Phone).HasMaxLength(20).IsRequired();
                    e.Property(p => p.Email).HasMaxLength(100);
                    e.HasIndex(p => p.Email).IsUnique();

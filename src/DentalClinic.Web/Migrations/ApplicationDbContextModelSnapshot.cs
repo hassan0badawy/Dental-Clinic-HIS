@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205234211_IntialCreate";
+    public override string LastMigrationId => "20261208033340_UpdateGenderConstrain";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -53,6 +53,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(100)");
 
                 b.Property<string>("Gender")
+                    .IsRequired()
                     .HasMaxLength(10)
                     .HasColumnType("character varying(10)");
 

@@ -42,6 +42,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
             const patientsLink = document.getElementById('nav-patients-link');
             if (patientsLink) {
+                patientsLink.href = '/pages/patients.html';
                 patientsLink.classList.add('is-active');
             }
             const brandLink = document.getElementById('patients-brand-link');
@@ -52,11 +53,39 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (brandSub) {
                 brandSub.textContent = 'Admin Portal';
             }
+        } else {
+            setupStaffSectionNav();
         }
         await loadPatients();
     } catch (error) {
         status.textContent = error.message || 'Unable to load the patient list.';
         status.classList.add('status-message--error');
+    }
+
+    function setupStaffSectionNav() {
+        const overviewLink = document.querySelector('[data-nav="overview"]');
+        const patientsLink = document.querySelector('[data-nav="patients"]');
+        if (!overviewLink || !patientsLink) {
+            return;
+        }
+
+        const syncActive = () => {
+            const onPatients = window.location.hash === '#patients-section';
+            overviewLink.classList.toggle('is-active', !onPatients);
+            patientsLink.classList.toggle('is-active', onPatients);
+        };
+
+        syncActive();
+        window.addEventListener('hashchange', syncActive);
+
+        [overviewLink, patientsLink].forEach(link => {
+            link.addEventListener('click', () => {
+                document.body.classList.remove('sidebar-open');
+                const targetNav = link.getAttribute('data-nav');
+                overviewLink.classList.toggle('is-active', targetNav === 'overview');
+                patientsLink.classList.toggle('is-active', targetNav === 'patients');
+            });
+        });
     }
 
     searchInput.addEventListener('input', () => {
