@@ -41,7 +41,15 @@ public sealed class VisitService
             .ToListAsync(ct);
 
         var names = await GetDoctorNamesAsync(visits.Select(v => v.DoctorId), ct);
-        return visits.Select(v => ToResponse(v, names)).ToList();
+
+        // previous version id -> the newer version that replaced it
+        var replacedBy = visits
+            .Where(v => v.PreviousVisitId != null)
+            .ToDictionary(v => v.PreviousVisitId!.Value, v => v.VisitId);
+
+        return visits
+            .Select(v => ToResponse(v, names, replacedBy.TryGetValue(v.VisitId, out var newer) ? newer : null))
+            .ToList();
     }
 
     // The signed-in doctor's own page: doctor info + all of the doctor's visits (newest first).
@@ -79,7 +87,12 @@ public sealed class VisitService
                 VisitDate = v.VisitDate,
                 Diagnosis = v.Diagnosis,
                 FollowUpDate = v.FollowUpDate,
-                ProcedureCount = v.Procedures.Count
+                ProcedureCount = v.Procedures.Count,
+                Version = v.Version,
+                SupersededByVisitId = _db.Visits
+                    .Where(x => x.PreviousVisitId == v.VisitId)
+                    .Select(x => (int?)x.VisitId)
+                    .FirstOrDefault()
             })
             .ToListAsync(ct);
 
@@ -121,7 +134,11 @@ public sealed class VisitService
 
         if (visit is null) return null;
         var names = await GetDoctorNamesAsync(new[] { visit.DoctorId }, ct);
-        return ToResponse(visit, names);
+        var supersededBy = await _db.Visits
+            .Where(v => v.PreviousVisitId == id)
+            .Select(v => (int?)v.VisitId)
+            .FirstOrDefaultAsync(ct);
+        return ToResponse(visit, names, supersededBy);
     }
 
     // ---------- Writing ----------
@@ -168,6 +185,54 @@ public sealed class VisitService
         ApplyFields(visit, request);
         await _db.SaveChangesAsync(ct);
         return ToResponse(visit, await GetDoctorNamesAsync(new[] { visit.DoctorId }, ct));
+    }
+
+    // Amend a Completed/Cancelled visit: the old version is NOT changed. A new InProgress visit (Version + 1)
+    // is created from the request and linked to it, so the history keeps both.
+    // Returns null if the visit does not exist.
+    public async Task<VisitResponse?> AmendAsync(int id, AmendVisitRequest request, CancellationToken ct = default)
+    {
+        var original = await _db.Visits.AsNoTracking().FirstOrDefaultAsync(v => v.VisitId == id, ct);
+        if (original is null) return null;
+
+        if (original.Status == VisitStatus.InProgress)
+            throw new VisitLockedException("This visit is still in progress. Edit it directly instead of amending it.");
+
+        if (await _db.Visits.AnyAsync(v => v.PreviousVisitId == id, ct))
+            throw new VisitLockedException("This visit has already been amended. Amend its latest version instead.");
+
+        var reason = Clean(request.AmendmentReason);
+        if (reason is null || reason.Length < 5)
+            throw Invalid("AmendmentReason", "Please explain why this visit is being amended (at least 5 characters).");
+        if (reason.Length > 500)
+            throw Invalid("AmendmentReason", "The reason can be at most 500 characters.");
+
+        await EnsureDoctorExistsAsync(request.DoctorId, ct);
+
+        var amended = new Visit
+        {
+            PatientId = original.PatientId,
+            AppointmentId = original.AppointmentId,
+            PreviousVisitId = original.VisitId,
+            Version = original.Version + 1,
+            AmendmentReason = reason,
+            Status = VisitStatus.InProgress
+        };
+
+        ApplyFields(amended, request);
+        _db.Visits.Add(amended);
+
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException)
+        {
+            // two people amended the same visit at the same moment (unique index on PreviousVisitID)
+            throw new VisitLockedException("This visit has already been amended. Amend its latest version instead.");
+        }
+
+        return ToResponse(amended, await GetDoctorNamesAsync(new[] { amended.DoctorId }, ct));
     }
 
     // Only InProgress -> Completed or Cancelled is allowed. After that the visit is locked.
@@ -271,6 +336,6 @@ public sealed class VisitService
             .ToDictionaryAsync(x => x.DoctorId, x => x.Name, ct);
     }
 
-    private static VisitResponse ToResponse(Visit visit, Dictionary<int, string> doctorNames) =>
-        VisitResponse.FromVisit(visit, doctorNames.TryGetValue(visit.DoctorId, out var name) ? name : null);
+    private static VisitResponse ToResponse(Visit visit, Dictionary<int, string> doctorNames, int? supersededByVisitId = null) =>
+        VisitResponse.FromVisit(visit, doctorNames.TryGetValue(visit.DoctorId, out var name) ? name : null, supersededByVisitId);
 }

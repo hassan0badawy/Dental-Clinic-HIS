@@ -23,4 +23,6 @@ public sealed class DoctorVisitItem
     public string? Diagnosis { get; init; }
     public DateOnly? FollowUpDate { get; init; }
     public int ProcedureCount { get; init; }
+    public int Version { get; init; } = 1;
+    public int? SupersededByVisitId { get; init; }
 }

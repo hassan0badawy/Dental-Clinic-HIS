@@ -33,6 +33,13 @@ namespace DentalClinic.Web.Models
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
+        // Amendments: a completed/cancelled visit is never edited. Instead a NEW visit is created from it
+        // (PreviousVisitId points to the older version, Version counts 1, 2, 3...). Both stay in the history.
+        public int? PreviousVisitId { get; set; }
+        public Visit? PreviousVisit { get; set; }
+        public int Version { get; set; } = 1;
+        public string? AmendmentReason { get; set; }
+
         public List<Procedure> Procedures { get; set; } = new();
     }
 }

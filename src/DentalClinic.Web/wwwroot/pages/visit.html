@@ -7,7 +7,7 @@
     <title>Visit — Denta Care HIS</title>
     <link rel="stylesheet" href="/css/layout.css?v=phase2-2" />
     <link rel="stylesheet" href="/css/dashboard.css?v=phase2-2" />
-    <link rel="stylesheet" href="/css/visits.css?v=phase2-3" />
+    <link rel="stylesheet" href="/css/visits.css?v=phase2-5" />
 </head>
 <body>
 <div class="protected-content" hidden>
@@ -85,10 +85,21 @@
                     </div>
 
                     <div id="visit-lock-note" class="visit-lock-note" hidden></div>
+                    <div id="amend-banner" class="visit-amend-note" hidden></div>
+                    <div class="visit-lock-actions">
+                        <a class="button button--primary" id="amend-link" href="#" hidden>Amend this visit</a>
+                        <a class="button button--secondary" id="newer-link" href="#" hidden>Open the newer version</a>
+                        <a class="button button--secondary" id="older-link" href="#" hidden>Open the previous version</a>
+                    </div>
                     <div id="form-message" class="form-message" role="alert" hidden></div>
 
                     <form id="visit-form" novalidate>
                         <div class="form-grid-2">
+                            <div class="form-field form-field--wide" id="amend-reason-field" hidden>
+                                <label for="amend-reason">Reason for amendment <span aria-hidden="true">*</span></label>
+                                <textarea id="amend-reason" name="AmendmentReason" rows="2" maxlength="500" placeholder="e.g. Wrong tooth number recorded"></textarea>
+                                <small class="field-error" data-error-for="AmendmentReason"></small>
+                            </div>
                             <div class="form-field" id="doctor-field">
                                 <label for="doctor">Doctor <span aria-hidden="true">*</span></label>
                                 <select id="doctor" name="DoctorId" required>
@@ -158,7 +169,7 @@
         </div>
     </div>
 </div>
-<script src="/js/common.js?v=phase2-3"></script>
-<script src="/js/visit-form.js?v=phase2-3"></script>
+<script src="/js/common.js?v=phase2-5"></script>
+<script src="/js/visit-form.js?v=phase2-5"></script>
 </body>
 </html>

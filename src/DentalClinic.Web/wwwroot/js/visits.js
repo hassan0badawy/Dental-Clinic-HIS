@@ -83,8 +83,8 @@
             body.replaceChildren(el('p', 'status-message', 'Loading visits...'));
             try {
                 const visits = await window.apiFetch(`/api/patients/${patientId}/visits`);
-                render(visits);
-                document.dispatchEvent(new CustomEvent('visits:loaded', { detail: { count: visits.length } }));
+                const latest = render(visits);
+                document.dispatchEvent(new CustomEvent('visits:loaded', { detail: { count: latest } }));
             } catch (error) {
                 const message = el('p', 'status-message status-message--error', error.message || 'Unable to load visits.');
                 body.replaceChildren(message);
@@ -103,19 +103,33 @@
                     empty.append(start);
                 }
                 body.replaceChildren(empty);
-                return;
+                return 0;
             }
+            // Every visit appears once (its latest version). Older, replaced versions are folded under it.
+            const byId = new Map(visits.map(v => [v.visitId, v]));
+            const olderVersions = head => {
+                const older = [];
+                let current = head;
+                while (current.previousVisitId && byId.has(current.previousVisitId)) {
+                    current = byId.get(current.previousVisitId);
+                    older.push(current);
+                }
+                return older;
+            };
+            const heads = visits.filter(v => !v.supersededByVisitId);
+
             const list = el('ul', 'visit-list');
-            visits.forEach(visit => list.append(renderVisit(visit)));
+            heads.forEach(visit => list.append(renderVisit(visit, olderVersions(visit))));
             body.replaceChildren(list);
             const fresh = highlightId && list.querySelector(`[data-visit-id="${highlightId}"]`);
             if (fresh) {
                 fresh.classList.add('is-new');
                 fresh.scrollIntoView({ block: 'center', behavior: 'smooth' });
             }
+            return heads.length;
         }
 
-        function renderVisit(visit) {
+        function renderVisit(visit, older = []) {
             const status = String(visit.status || '');
             const item = el('li', `visit-card visit-card--${status.toLowerCase()}`);
             item.dataset.visitId = visit.visitId;
@@ -131,10 +145,12 @@
             badges.append(
                 el('span', 'badge badge--type', TYPE_LABELS[visit.visitType] || visit.visitType),
                 el('span', `badge badge--${status.toLowerCase()}`, STATUS_LABELS[status] || status));
+            if (visit.version > 1) badges.append(el('span', 'badge badge--amended', `Amended · v${visit.version}`));
             top.append(left, badges);
             item.append(top);
 
             const details = el('dl');
+            if (visit.version > 1) addDetail(details, 'Amendment reason', visit.amendmentReason);
             addDetail(details, 'Diagnosis', visit.diagnosis);
             addDetail(details, 'Clinical notes', visit.clinicalNotes);
             if (visit.followUpDate) {
@@ -170,8 +186,48 @@
                 cancel.addEventListener('click', () => changeStatus(visit, 'Cancelled', 'Cancel this visit? It will be locked for editing.', 'Cancel visit', 'danger', cancel));
                 actions.append(complete, cancel);
             }
+            // a locked visit is corrected by creating a new version (the old one stays in the history)
+            if (canEditVisit(visit) && status !== 'InProgress') {
+                const amend = el('a', 'button button--secondary button--small', 'Amend');
+                amend.href = `/pages/visit.html?amendId=${visit.visitId}`;
+                amend.title = 'Create a corrected version. The current one is kept in the history.';
+                actions.append(amend);
+            }
             item.append(actions);
+
+            if (older.length) {
+                const versions = el('details', 'visit-versions');
+                versions.append(el('summary', null, `Previous version${older.length > 1 ? 's' : ''} (${older.length})`));
+                older.forEach(old => versions.append(renderOlder(old)));
+                item.append(versions);
+            }
             return item;
+        }
+
+        // compact, read-only card for a replaced (older) version
+        function renderOlder(old) {
+            const box = el('div', 'visit-version');
+            const head = el('div', 'visit-version__head');
+            head.append(
+                el('strong', null, `Version ${old.version}`),
+                el('span', 'muted', ` · ${formatDateTime(old.visitDate)}`),
+                el('span', `badge badge--${String(old.status).toLowerCase()}`, STATUS_LABELS[old.status] || old.status),
+                el('span', 'badge badge--superseded', 'Replaced'));
+            box.append(head);
+
+            const dl = el('dl');
+            addDetail(dl, 'Diagnosis', old.diagnosis);
+            addDetail(dl, 'Clinical notes', old.clinicalNotes);
+            if (old.procedures && old.procedures.length) {
+                addDetail(dl, 'Procedures', old.procedures.map(p => p.toothNumber ? `${p.name} (tooth ${p.toothNumber})` : p.name).join(', '));
+            }
+            if (old.version > 1) addDetail(dl, 'Amendment reason', old.amendmentReason);
+            if (dl.children.length) box.append(dl);
+
+            const open = el('a', 'button button--secondary button--small', 'View');
+            open.href = `/pages/visit.html?id=${old.visitId}`;
+            box.append(open);
+            return box;
         }
 
         async function changeStatus(visit, status, message, label, variant, button) {

@@ -62,6 +62,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         badges.append(
             el('span', 'badge badge--type', TYPE_LABELS[visit.visitType] || visit.visitType),
             el('span', `badge badge--${status.toLowerCase()}`, STATUS_LABELS[status] || status));
+        if (visit.version > 1) badges.append(el('span', 'badge badge--amended', `Amended · v${visit.version}`));
         top.append(left, badges);
         item.append(top);
 
@@ -159,7 +160,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
         await window.requireRole(['Doctor']);
         const home = await window.apiFetch('/api/visits/mine');
-        visits = home.visits || [];
+        visits = (home.visits || []).filter(v => !v.supersededByVisitId);   // replaced versions stay in the patient history only
         if (home.fullName) {
             $('mv-subtitle').textContent = `Dr. ${home.fullName.replace(/^Dr\.?\s*/i, '')} — all your visits, newest first.`;
         }

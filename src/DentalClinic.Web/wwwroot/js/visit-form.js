@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const visitId = toId(params.get('id'));
     let patientId = toId(params.get('patientId'));
     const appointmentId = toId(params.get('appointmentId'));
+    const amendId = visitId ? null : toId(params.get('amendId'));   // ?amendId= -> create a new version of that visit
 
     const $ = id => document.getElementById(id);
     const statusMsg = $('visit-status-msg');
@@ -14,6 +15,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const formMessage = $('form-message');
     const rows = $('procedure-rows');
     let readOnly = false;
+    const amending = amendId !== null;
 
     function toId(raw) {
         return /^[1-9]\d*$/.test(raw || '') ? Number(raw) : null;
@@ -94,9 +96,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     try {
         let visit = null;
+        let source = null;   // the completed/cancelled visit that is being amended
         if (visitId) {
             visit = await window.apiFetch(`/api/visits/${visitId}`);
             patientId = visit.patientId;
+        } else if (amendId) {
+            source = await window.apiFetch(`/api/visits/${amendId}`);
+            patientId = source.patientId;
         }
         if (!patientId) {
             showError('A valid patient or visit is required.');
@@ -113,48 +119,102 @@ document.addEventListener('DOMContentLoaded', async () => {
         $('cancel-link').href = backUrl;
         $('visit-subtitle').textContent = `Patient: ${patient.fullName} (#${patient.patientId})`;
 
-        await loadDoctors(visit ? visit.doctorId : myDoctorId);
-        if (isDoctor && myDoctorId !== null && (!visit || visit.doctorId === myDoctorId)) {
+        const subject = visit || source;
+        await loadDoctors(subject ? subject.doctorId : myDoctorId);
+
+        // Admin can edit/amend any visit; a doctor only their own
+        const ownsSubject = !subject
+            ? canWrite
+            : user.role === 'Admin' || (isDoctor && myDoctorId !== null && subject.doctorId === myDoctorId);
+        if (isDoctor && myDoctorId !== null && ownsSubject) {
             // locked to the signed-in doctor (the server enforces this too)
             $('doctor').disabled = true;
             $('doctor-hint').textContent = 'Visits are recorded under your name.';
             $('doctor-hint').hidden = false;
         }
-        // Admin can edit any visit; a doctor only their own
-        const canEditThis = !visit
-            ? canWrite
-            : user.role === 'Admin' || (isDoctor && myDoctorId !== null && visit.doctorId === myDoctorId);
+
+        if (source) {
+            if (!ownsSubject) {
+                showError('Only the treating doctor can amend this visit.');
+                return;
+            }
+            if (source.status === 'InProgress') {
+                showError('This visit is still in progress. Edit it directly instead of amending it.');
+                return;
+            }
+            if (source.supersededByVisitId) {
+                showError(`This visit was already amended (newer version: visit #${source.supersededByVisitId}). Amend the latest version instead.`);
+                return;
+            }
+        }
+
+        // values shown in the form: the visit itself, or (when amending) a copy of the visit being amended
+        const base = visit || source;
+        if (base) {
+            $('visit-type').value = base.visitType;
+            $('visit-date').value = toLocalInput(new Date(base.visitDate));
+            $('diagnosis').value = base.diagnosis || '';
+            $('clinical-notes').value = base.clinicalNotes || '';
+            $('follow-up-date').value = base.followUpDate || '';
+            $('follow-up-notes').value = base.followUpNotes || '';
+            (base.procedures || []).forEach(addRow);
+            if (base.appointmentId) {
+                $('appointment-field').hidden = false;
+                $('appointment-id').value = `#${base.appointmentId}`;
+            }
+        }
 
         if (visit) {
-            $('visit-title').textContent = `Visit #${visit.visitId}`;
-            $('visit-type').value = visit.visitType;
-            $('visit-date').value = toLocalInput(new Date(visit.visitDate));
-            $('diagnosis').value = visit.diagnosis || '';
-            $('clinical-notes').value = visit.clinicalNotes || '';
-            $('follow-up-date').value = visit.followUpDate || '';
-            $('follow-up-notes').value = visit.followUpNotes || '';
-            (visit.procedures || []).forEach(addRow);
-            if (visit.appointmentId) {
-                $('appointment-field').hidden = false;
-                $('appointment-id').value = `#${visit.appointmentId}`;
-            }
+            $('visit-title').textContent = visit.version > 1 ? `Visit #${visit.visitId} · version ${visit.version}` : `Visit #${visit.visitId}`;
             const badges = $('visit-badges');
             const status = String(visit.status);
             const badge = document.createElement('span');
             badge.className = `badge badge--${status.toLowerCase()}`;
             badge.textContent = status === 'InProgress' ? 'In progress' : status;
             badges.append(badge);
+            if (visit.version > 1) {
+                const v = document.createElement('span');
+                v.className = 'badge badge--amended';
+                v.textContent = `Amended · v${visit.version}`;
+                badges.append(v);
+            }
 
-            readOnly = !canEditThis || status !== 'InProgress';
+            readOnly = !ownsSubject || status !== 'InProgress';
             if (readOnly) {
                 const note = $('visit-lock-note');
                 note.textContent = status !== 'InProgress'
-                    ? `This visit is ${status.toLowerCase()} and can no longer be edited.`
+                    ? `This visit is ${status.toLowerCase()} and cannot be edited. To correct it, amend it: a new version is created and this one stays in the history.`
                     : isDoctor
                         ? 'This visit belongs to another doctor. You can read it, but only the treating doctor can edit it.'
                         : 'You have read-only access to visits.';
                 note.hidden = false;
             }
+            if (visit.previousVisitId) {
+                $('amend-banner').textContent = `This version replaces visit #${visit.previousVisitId}.${visit.amendmentReason ? ` Reason: ${visit.amendmentReason}` : ''}`;
+                $('amend-banner').hidden = false;
+                $('older-link').href = `/pages/visit.html?id=${visit.previousVisitId}`;
+                $('older-link').hidden = false;
+            }
+            if (visit.supersededByVisitId) {
+                $('visit-lock-note').textContent = `This version was replaced by a newer one (visit #${visit.supersededByVisitId}). It is kept for the record and cannot be changed.`;
+                $('visit-lock-note').hidden = false;
+                $('newer-link').href = `/pages/visit.html?id=${visit.supersededByVisitId}`;
+                $('newer-link').hidden = false;
+            } else if (status !== 'InProgress' && ownsSubject) {
+                $('amend-link').href = `/pages/visit.html?amendId=${visit.visitId}`;
+                $('amend-link').hidden = false;
+            }
+        } else if (source) {
+            $('visit-title').textContent = `Amend visit #${source.visitId}`;
+            $('visit-eyebrow').textContent = `NEW VERSION ${source.version + 1}`;
+            const badge = document.createElement('span');
+            badge.className = 'badge badge--amended';
+            badge.textContent = `Amended · v${source.version + 1}`;
+            $('visit-badges').append(badge);
+            $('amend-banner').textContent = `You are creating version ${source.version + 1} of visit #${source.visitId}. The original stays exactly as it is, and both remain in the patient's history.`;
+            $('amend-banner').hidden = false;
+            $('amend-reason-field').hidden = false;
+            if ($('procedure-rows').children.length === 0) addRow();
         } else {
             $('visit-date').value = toLocalInput(new Date());
             if (appointmentId) {
@@ -173,6 +233,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             $('cancel-link').textContent = 'Back';
         }
 
+        $('save-btn').textContent = amending ? 'Save new version' : 'Save visit';
+        $('complete-btn').textContent = amending ? 'Save version & complete' : 'Save & complete';
         $('visit-flow-hint').hidden = readOnly;
         statusMsg.hidden = true;
         panel.hidden = false;
@@ -244,6 +306,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const clientErrors = {};
         if (!$('doctor').value) clientErrors.DoctorId = ['Please choose a doctor.'];
         if (!$('visit-date').value) clientErrors.VisitDate = ['Please choose the visit date.'];
+        if (amending && $('amend-reason').value.trim().length < 5) clientErrors.AmendmentReason = ['Please explain why this visit is being amended (at least 5 characters).'];
         if (procedures.some(p => p.name.length < 2)) clientErrors.Procedures = ['Every procedure needs a name (at least 2 characters).'];
         if (procedures.some(p => p.toothNumber !== null && (!Number.isInteger(p.toothNumber) || p.toothNumber < 1 || p.toothNumber > 85))) {
             clientErrors.Procedures = [...(clientErrors.Procedures || []), 'Tooth number must be between 1 and 85.'];
@@ -270,7 +333,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             followUpNotes: $('follow-up-notes').value.trim() || null,
             procedures
         };
-        if (!visitId) {
+        if (amending) {
+            payload.amendmentReason = $('amend-reason').value.trim();
+        } else if (!visitId) {
             payload.patientId = patientId;
             payload.appointmentId = appointmentId;
         }
@@ -278,7 +343,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const buttons = [$('save-btn'), $('complete-btn')];
         buttons.forEach(b => { b.disabled = true; });
         try {
-            const saved = await window.apiFetch(visitId ? `/api/visits/${visitId}` : '/api/visits', {
+            const saveUrl = amending ? `/api/visits/${amendId}/amend` : visitId ? `/api/visits/${visitId}` : '/api/visits';
+            const saved = await window.apiFetch(saveUrl, {
                 method: visitId ? 'PUT' : 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
@@ -297,7 +363,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     window.showToast(error.message || 'Visit saved, but it could not be completed.', 'error');
                 }
             } else {
-                window.showToast(visitId ? 'Visit updated.' : 'Visit created.');
+                window.showToast(amending ? 'New version saved. The previous version is kept in the history.' : visitId ? 'Visit updated.' : 'Visit created.');
             }
             // Back to the patient's Visit history tab, with the visit highlighted
             window.setTimeout(() => window.location.assign(

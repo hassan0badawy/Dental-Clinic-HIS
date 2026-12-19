@@ -121,6 +121,35 @@ public class VisitsController : ControllerBase
         }
     }
 
+    // POST /api/visits/7/amend  -> creates a NEW version of a completed/cancelled visit (the old one stays as it was)
+    [HttpPost("api/visits/{id:int}/amend")]
+    [Authorize(Roles = "Admin,Doctor")]
+    public async Task<IActionResult> Amend(int id, [FromBody] AmendVisitRequest request, CancellationToken ct)
+    {
+        if (User.IsInRole("Doctor"))
+        {
+            var denied = await EnsureOwnVisitAsync(id, ct);
+            if (denied is not null) return denied;
+            request.DoctorId = (await CurrentDoctorIdAsync(ct))!.Value;
+        }
+
+        try
+        {
+            var visit = await _visitService.AmendAsync(id, request, ct);
+            return visit is null
+                ? NotFound(new { message = "Visit not found." })
+                : CreatedAtAction(nameof(GetById), new { id = visit.VisitId }, visit);
+        }
+        catch (VisitValidationException ex)
+        {
+            return BadRequest(new { message = ex.Message, errors = ex.Errors });
+        }
+        catch (VisitLockedException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+    }
+
     // PATCH /api/visits/7/status   body: { "status": "Completed" }
     [HttpPatch("api/visits/{id:int}/status")]
     [Authorize(Roles = "Admin,Doctor")]

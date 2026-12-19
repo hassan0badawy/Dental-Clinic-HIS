@@ -125,10 +125,15 @@ namespace DentalClinic.Web.Data
                 e.Property(v => v.ClinicalNotes).HasMaxLength(2000);
                 e.Property(v => v.FollowUpNotes).HasMaxLength(500);
                 e.Property(v => v.CreatedAt).HasDefaultValueSql("NOW()");
+                e.Property(v => v.PreviousVisitId).HasColumnName("PreviousVisitID");
+                e.Property(v => v.Version).HasDefaultValue(1);
+                e.Property(v => v.AmendmentReason).HasMaxLength(500);
 
                 e.HasOne(v => v.Patient).WithMany().HasForeignKey(v => v.PatientId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne(v => v.Doctor).WithMany().HasForeignKey(v => v.DoctorId).OnDelete(DeleteBehavior.Restrict);
                 e.HasOne(v => v.Appointment).WithMany().HasForeignKey(v => v.AppointmentId).OnDelete(DeleteBehavior.SetNull);
+                e.HasOne(v => v.PreviousVisit).WithMany().HasForeignKey(v => v.PreviousVisitId).OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(v => v.PreviousVisitId).IsUnique();   // a visit can be amended only once (amend its latest version instead)
                 e.HasIndex(v => new { v.PatientId, v.VisitDate });
             });
 

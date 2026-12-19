@@ -421,3 +421,79 @@
         align-items: stretch;
     }
 }
+
+/* ---------- amended visits (versions) ---------- */
+.badge--amended {
+    background: #ece9fd;
+    color: #4a3fa5;
+}
+
+.badge--superseded {
+    background: #eef1f4;
+    color: #5b6773;
+}
+
+.visit-versions {
+    margin-top: 14px;
+    border-top: 1px dashed var(--color-border);
+    padding-top: 10px;
+}
+
+.visit-versions summary {
+    color: var(--color-primary-dark);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.visit-version {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--color-border);
+    border-left: 3px solid #b9c3cc;
+    border-radius: 10px;
+    background: var(--color-background);
+}
+
+.visit-version__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.visit-version dl {
+    margin: 0;
+}
+
+.visit-version .button {
+    justify-self: start;
+}
+
+.visit-amend-note {
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    border-radius: 10px;
+    background: #ece9fd;
+    color: #3b3290;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.visit-amend-note[hidden] {
+    display: none;
+}
+
+.visit-lock-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.visit-lock-actions:not(:has(:not([hidden]))) {
+    display: none;
+}
