@@ -1,1 +1,11 @@
-// OWNER: P1 - (Phase 2) Booked / Completed / Cancelled / NoShow
+// STAND-IN for P2's work (local testing only)
+namespace DentalClinic.Web.Models.Enums
+{
+    public enum AppointmentStatus
+    {
+        Booked,
+        Completed,
+        Cancelled,
+        NoShow
+    }
+}

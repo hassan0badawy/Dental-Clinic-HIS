@@ -59,6 +59,11 @@ public class UserManagementService
         user.PasswordHash = _passwordHasher.HashPassword(user, request.Password);
 
         _db.Users.Add(user);
+        if (role == Role.Doctor)
+        {
+            // A Doctor account needs a Doctor record, otherwise it has no page and cannot be picked for visits.
+            _db.Doctors.Add(new Doctor { User = user });
+        }
         await _db.SaveChangesAsync(cancellationToken);
 
         return StaffUserResponse.FromUser(user);
@@ -135,6 +140,11 @@ public class UserManagementService
         user.Phone = NormalizeOptionalText(request.Phone);
         user.Address = NormalizeOptionalText(request.Address);
         user.Role = role;
+
+        if (role == Role.Doctor && !await _db.Doctors.AnyAsync(d => d.UserId == user.UserId, cancellationToken))
+        {
+            _db.Doctors.Add(new Doctor { UserId = user.UserId });
+        }
 
         await _db.SaveChangesAsync(cancellationToken);
 

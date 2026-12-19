@@ -69,9 +69,9 @@
     box-shadow: var(--shadow-panel);
 }
 
-.panel + .panel {
-    margin-top: 22px;
-}
+    .panel + .panel {
+        margin-top: 22px;
+    }
 
 .panel__heading {
     display: flex;
@@ -81,15 +81,15 @@
     margin-bottom: 20px;
 }
 
-.panel__heading h2 {
-    margin: 0 0 4px;
-    font-size: 18px;
-    letter-spacing: -0.02em;
-}
+    .panel__heading h2 {
+        margin: 0 0 4px;
+        font-size: 18px;
+        letter-spacing: -0.02em;
+    }
 
-.panel__heading .muted {
-    font-size: 13px;
-}
+    .panel__heading .muted {
+        font-size: 13px;
+    }
 
 .button {
     display: inline-flex;
@@ -107,32 +107,32 @@
     transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
 }
 
-.button:hover:not(:disabled) {
-    transform: translateY(-1px);
-}
+    .button:hover:not(:disabled) {
+        transform: translateY(-1px);
+    }
 
-.button:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-    outline: 3px solid rgba(15, 118, 110, 0.22);
-    outline-offset: 2px;
-}
+    .button:focus-visible,
+    input:focus-visible,
+    select:focus-visible,
+    textarea:focus-visible {
+        outline: 3px solid rgba(8, 123, 193, 0.22);
+        outline-offset: 2px;
+    }
 
-.button:disabled {
-    cursor: not-allowed;
-    opacity: 0.55;
-}
+    .button:disabled {
+        cursor: not-allowed;
+        opacity: 0.55;
+    }
 
 .button--primary {
     color: #fff;
-    background: linear-gradient(135deg, #0f766e, #0d5c56);
-    box-shadow: 0 6px 16px rgba(15, 118, 110, 0.18);
+    background: linear-gradient(135deg, #087bc1, #055f99);
+    box-shadow: 0 6px 16px rgba(8, 123, 193, 0.18);
 }
 
-.button--primary:hover:not(:disabled) {
-    background: var(--color-primary-dark);
-}
+    .button--primary:hover:not(:disabled) {
+        background: var(--color-primary-dark);
+    }
 
 .button--secondary {
     border-color: var(--color-border);
@@ -140,19 +140,19 @@ textarea:focus-visible {
     background: var(--color-surface);
 }
 
-.button--secondary:hover:not(:disabled) {
-    border-color: #b5cecc;
-    background: #f7fbfb;
-}
+    .button--secondary:hover:not(:disabled) {
+        border-color: #b5cecc;
+        background: #f7fbfb;
+    }
 
 .button--danger {
     color: #fff;
     background: var(--color-danger);
 }
 
-.button--danger:hover:not(:disabled) {
-    background: #9e3434;
-}
+    .button--danger:hover:not(:disabled) {
+        background: #9e3434;
+    }
 
 .button--small {
     min-height: 32px;
@@ -172,7 +172,7 @@ textarea:focus-visible {
 
 .badge--active {
     background: #e6f7f0;
-    color: #0f766e;
+    color: #087bc1;
 }
 
 .badge--inactive {
@@ -203,27 +203,27 @@ textarea:focus-visible {
     resize: vertical;
 }
 
-.search-field input::placeholder,
-.form-field input::placeholder,
-.form-field textarea::placeholder {
-    color: #91a8aa;
-}
+    .search-field input::placeholder,
+    .form-field input::placeholder,
+    .form-field textarea::placeholder {
+        color: #91a8aa;
+    }
 
-.form-field input:hover,
-.form-field select:hover,
-.form-field textarea:hover,
-.search-field input:hover {
-    border-color: #9fd0ce;
-}
+    .form-field input:hover,
+    .form-field select:hover,
+    .form-field textarea:hover,
+    .search-field input:hover {
+        border-color: #9fd0ce;
+    }
 
-.form-field input:focus,
-.form-field select:focus,
-.form-field textarea:focus,
-.search-field input:focus {
-    border-color: var(--color-primary);
-    box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.1);
-    outline: none;
-}
+    .form-field input:focus,
+    .form-field select:focus,
+    .form-field textarea:focus,
+    .search-field input:focus {
+        border-color: var(--color-primary);
+        box-shadow: 0 0 0 4px rgba(8, 123, 193, 0.1);
+        outline: none;
+    }
 
 .status-message {
     min-height: 20px;
@@ -272,22 +272,22 @@ textarea:focus-visible {
     border: 0;
     border-radius: 14px;
     color: var(--color-ink);
-    box-shadow: 0 24px 80px rgba(14, 43, 48, 0.25);
+    box-shadow: 0 24px 80px rgba(11, 58, 96, 0.25);
 }
 
-.confirm-dialog::backdrop {
-    background: rgba(15, 40, 44, 0.42);
-    backdrop-filter: blur(2px);
-}
+    .confirm-dialog::backdrop {
+        background: rgba(11, 40, 70, 0.42);
+        backdrop-filter: blur(2px);
+    }
 
 .confirm-dialog__content {
     padding: 25px;
 }
 
-.confirm-dialog__content p {
-    margin: 0 0 24px;
-    line-height: 1.55;
-}
+    .confirm-dialog__content p {
+        margin: 0 0 24px;
+        line-height: 1.55;
+    }
 
 .confirm-dialog__actions {
     display: flex;
@@ -309,7 +309,7 @@ textarea:focus-visible {
     padding: 13px 17px;
     border: 1px solid #b8e4da;
     border-radius: 10px;
-    color: #0d5c56;
+    color: #055f99;
     background: #effaf7;
     box-shadow: var(--shadow-panel);
     font-size: 13px;
@@ -338,7 +338,7 @@ textarea:focus-visible {
     width: 64px;
     height: 64px;
     border-radius: 18px;
-    background: linear-gradient(135deg, #0f766e, #0891b2);
+    background: linear-gradient(135deg, #087bc1, #0ea5e9);
     color: #ffffff;
     font-size: 24px;
     font-weight: 800;
@@ -367,26 +367,26 @@ textarea:focus-visible {
 .profile-field {
     padding: 14px 16px;
     border-radius: 12px;
-    background: #f8fbfb;
+    background: #f6fafe;
     border: 1px solid var(--color-border);
 }
 
-.profile-field span {
-    display: block;
-    font-size: 11px;
-    font-weight: 750;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--color-muted);
-    margin-bottom: 4px;
-}
+    .profile-field span {
+        display: block;
+        font-size: 11px;
+        font-weight: 750;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--color-muted);
+        margin-bottom: 4px;
+    }
 
-.profile-field strong {
-    display: block;
-    font-size: 15px;
-    color: var(--color-ink);
-    overflow-wrap: anywhere;
-}
+    .profile-field strong {
+        display: block;
+        font-size: 15px;
+        color: var(--color-ink);
+        overflow-wrap: anywhere;
+    }
 
 /* Staff Form Modal / Drawer */
 .staff-modal {
@@ -395,13 +395,13 @@ textarea:focus-visible {
     border: 0;
     border-radius: 18px;
     color: var(--color-ink);
-    box-shadow: 0 24px 80px rgba(14, 43, 48, 0.25);
+    box-shadow: 0 24px 80px rgba(11, 58, 96, 0.25);
 }
 
-.staff-modal::backdrop {
-    background: rgba(15, 40, 44, 0.45);
-    backdrop-filter: blur(2px);
-}
+    .staff-modal::backdrop {
+        background: rgba(11, 40, 70, 0.45);
+        backdrop-filter: blur(2px);
+    }
 
 .staff-modal__body {
     padding: 26px;
@@ -414,10 +414,10 @@ textarea:focus-visible {
     margin-bottom: 18px;
 }
 
-.staff-modal__header h2 {
-    margin: 0;
-    font-size: 20px;
-}
+    .staff-modal__header h2 {
+        margin: 0;
+        font-size: 20px;
+    }
 
 .form-grid-2 {
     display: grid;

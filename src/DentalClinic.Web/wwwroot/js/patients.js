@@ -25,6 +25,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const viewModal = document.getElementById('patient-view-modal');
+    let currentRole = '';
     const closeViewBtn = document.getElementById('close-patient-view');
     if (closeViewBtn && viewModal) {
         closeViewBtn.addEventListener('click', () => viewModal.close());
@@ -32,6 +33,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     try {
         const user = await window.requireRole(['Doctor', 'Staff', 'Admin']);
+        currentRole = user.role;
         if (user.role === 'Admin') {
             document.querySelectorAll('[data-admin-nav]').forEach(el => {
                 el.hidden = false;
@@ -54,6 +56,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 brandSub.textContent = 'Admin Portal';
             }
         } else {
+            if (user.role === 'Doctor') {
+                const brandLink = document.getElementById('patients-brand-link');
+                if (brandLink) brandLink.href = window.getDashboardUrlForRole(user.role);
+            }
             setupStaffSectionNav();
         }
         await loadPatients();
@@ -178,7 +184,20 @@ document.addEventListener('DOMContentLoaded', async () => {
             remove.type = 'button';
             remove.textContent = 'Delete';
             remove.addEventListener('click', () => deletePatient(patient));
-            actions.append(view, edit, remove);
+            // Profile = photo, details and visit history (opens the page that has the visits)
+            const profile = document.createElement('a');
+            profile.className = 'button button--small button--primary';
+            profile.href = `/pages/patient-profile.html?id=${encodeURIComponent(patient.patientId)}&page=${page}`;
+            profile.textContent = 'Profile';
+            actions.append(profile, view, edit);
+            if (currentRole === 'Doctor' || currentRole === 'Admin') {
+                const newVisit = document.createElement('a');
+                newVisit.className = 'button button--small button--secondary';
+                newVisit.href = `/pages/visit.html?patientId=${encodeURIComponent(patient.patientId)}`;
+                newVisit.textContent = 'New visit';
+                actions.append(newVisit);
+            }
+            actions.append(remove);
             row.append(actions);
             body.append(row);
         }

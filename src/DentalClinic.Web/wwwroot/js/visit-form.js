@@ -1,0 +1,310 @@
+// OWNER: P3 - (Phase 2) visit form: create (?patientId=&appointmentId=) / edit or view (?id=)
+
+document.addEventListener('DOMContentLoaded', async () => {
+    const WRITE_ROLES = ['Admin', 'Doctor'];
+    const params = new URLSearchParams(window.location.search);
+    const visitId = toId(params.get('id'));
+    let patientId = toId(params.get('patientId'));
+    const appointmentId = toId(params.get('appointmentId'));
+
+    const $ = id => document.getElementById(id);
+    const statusMsg = $('visit-status-msg');
+    const panel = $('visit-panel');
+    const form = $('visit-form');
+    const formMessage = $('form-message');
+    const rows = $('procedure-rows');
+    let readOnly = false;
+
+    function toId(raw) {
+        return /^[1-9]\d*$/.test(raw || '') ? Number(raw) : null;
+    }
+
+    function showError(message) {
+        statusMsg.textContent = message;
+        statusMsg.classList.add('status-message--error');
+        statusMsg.hidden = false;
+    }
+
+    function toLocalInput(date) {
+        const pad = n => String(n).padStart(2, '0');
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    // ---------- procedures rows ----------
+    function addRow(procedure = {}) {
+        const row = document.createElement('div');
+        row.className = 'procedure-row';
+
+        const name = document.createElement('input');
+        name.type = 'text'; name.maxLength = 100; name.placeholder = 'Procedure (e.g. Filling)';
+        name.setAttribute('aria-label', 'Procedure name'); name.dataset.field = 'name';
+        name.value = procedure.name || '';
+
+        const tooth = document.createElement('input');
+        tooth.type = 'number'; tooth.min = 1; tooth.max = 85; tooth.placeholder = 'Tooth #';
+        tooth.setAttribute('aria-label', 'Tooth number'); tooth.dataset.field = 'toothNumber';
+        tooth.value = procedure.toothNumber ?? '';
+
+        const notes = document.createElement('input');
+        notes.type = 'text'; notes.maxLength = 500; notes.placeholder = 'Notes (optional)';
+        notes.setAttribute('aria-label', 'Procedure notes'); notes.dataset.field = 'notes';
+        notes.value = procedure.notes || '';
+
+        const remove = document.createElement('button');
+        remove.type = 'button'; remove.className = 'button button--secondary button--small';
+        remove.textContent = 'Remove';
+        remove.addEventListener('click', () => row.remove());
+
+        row.append(name, tooth, notes, remove);
+        rows.append(row);
+    }
+
+    function collectProcedures() {
+        return [...rows.querySelectorAll('.procedure-row')].map(row => {
+            const get = field => row.querySelector(`[data-field="${field}"]`).value.trim();
+            return {
+                name: get('name'),
+                toothNumber: get('toothNumber') === '' ? null : Number(get('toothNumber')),
+                notes: get('notes') || null
+            };
+        });
+    }
+
+    $('add-procedure').addEventListener('click', () => addRow());
+
+    // ---------- start ----------
+    let user;
+    try {
+        user = await window.requireLogin();
+    } catch {
+        return;
+    }
+    const canWrite = WRITE_ROLES.includes(user.role);
+    const isDoctor = user.role === 'Doctor';
+
+    // A doctor records visits under their own name only; an admin can choose any doctor.
+    let myDoctorId = null;
+    if (isDoctor) {
+        try {
+            myDoctorId = (await window.apiFetch('/api/doctors/me')).doctorId;
+        } catch {
+            myDoctorId = null;
+        }
+    }
+
+    try {
+        let visit = null;
+        if (visitId) {
+            visit = await window.apiFetch(`/api/visits/${visitId}`);
+            patientId = visit.patientId;
+        }
+        if (!patientId) {
+            showError('A valid patient or visit is required.');
+            return;
+        }
+        if (!visit && !canWrite) {
+            showError('You do not have permission to create visits.');
+            return;
+        }
+
+        const patient = await window.apiFetch(`/api/patients/${patientId}`);
+        const backUrl = `/pages/patient-profile.html?id=${patientId}#visits`;
+        $('back-link').href = backUrl;
+        $('cancel-link').href = backUrl;
+        $('visit-subtitle').textContent = `Patient: ${patient.fullName} (#${patient.patientId})`;
+
+        await loadDoctors(visit ? visit.doctorId : myDoctorId);
+        if (isDoctor && myDoctorId !== null && (!visit || visit.doctorId === myDoctorId)) {
+            // locked to the signed-in doctor (the server enforces this too)
+            $('doctor').disabled = true;
+            $('doctor-hint').textContent = 'Visits are recorded under your name.';
+            $('doctor-hint').hidden = false;
+        }
+        // Admin can edit any visit; a doctor only their own
+        const canEditThis = !visit
+            ? canWrite
+            : user.role === 'Admin' || (isDoctor && myDoctorId !== null && visit.doctorId === myDoctorId);
+
+        if (visit) {
+            $('visit-title').textContent = `Visit #${visit.visitId}`;
+            $('visit-type').value = visit.visitType;
+            $('visit-date').value = toLocalInput(new Date(visit.visitDate));
+            $('diagnosis').value = visit.diagnosis || '';
+            $('clinical-notes').value = visit.clinicalNotes || '';
+            $('follow-up-date').value = visit.followUpDate || '';
+            $('follow-up-notes').value = visit.followUpNotes || '';
+            (visit.procedures || []).forEach(addRow);
+            if (visit.appointmentId) {
+                $('appointment-field').hidden = false;
+                $('appointment-id').value = `#${visit.appointmentId}`;
+            }
+            const badges = $('visit-badges');
+            const status = String(visit.status);
+            const badge = document.createElement('span');
+            badge.className = `badge badge--${status.toLowerCase()}`;
+            badge.textContent = status === 'InProgress' ? 'In progress' : status;
+            badges.append(badge);
+
+            readOnly = !canEditThis || status !== 'InProgress';
+            if (readOnly) {
+                const note = $('visit-lock-note');
+                note.textContent = status !== 'InProgress'
+                    ? `This visit is ${status.toLowerCase()} and can no longer be edited.`
+                    : isDoctor
+                        ? 'This visit belongs to another doctor. You can read it, but only the treating doctor can edit it.'
+                        : 'You have read-only access to visits.';
+                note.hidden = false;
+            }
+        } else {
+            $('visit-date').value = toLocalInput(new Date());
+            if (appointmentId) {
+                $('appointment-field').hidden = false;
+                $('appointment-id').value = `#${appointmentId}`;
+            }
+            addRow();
+        }
+
+        if (readOnly) {
+            form.querySelectorAll('input, select, textarea, button').forEach(c => { c.disabled = true; });
+            $('add-procedure').hidden = true;
+            $('save-btn').hidden = true;
+            $('complete-btn').hidden = true;
+            rows.querySelectorAll('button').forEach(b => { b.hidden = true; });
+            $('cancel-link').textContent = 'Back';
+        }
+
+        $('visit-flow-hint').hidden = readOnly;
+        statusMsg.hidden = true;
+        panel.hidden = false;
+    } catch (error) {
+        showError(error.status === 404 ? 'This visit or patient could not be found.' : error.message || 'Unable to load the page.');
+        return;
+    }
+
+    async function loadDoctors(selectedId) {
+        const select = $('doctor');
+        try {
+            const data = await window.apiFetch('/api/doctors');
+            const doctors = Array.isArray(data) ? data : (data.items || []);
+            doctors.forEach(d => {
+                const option = document.createElement('option');
+                option.value = d.doctorId;
+                option.textContent = d.fullName || d.name || `Doctor #${d.doctorId}`;
+                select.append(option);
+            });
+        } catch {
+            // /api/doctors (Person 1) not ready yet: fall back to typing the doctor id
+            const input = document.createElement('input');
+            input.type = 'number'; input.min = 1; input.id = 'doctor'; input.name = 'DoctorId';
+            input.placeholder = 'Doctor ID'; input.required = true;
+            select.replaceWith(input);
+        }
+        if (selectedId) $('doctor').value = selectedId;
+    }
+
+    // ---------- submit ----------
+    function clearErrors() {
+        formMessage.hidden = true;
+        formMessage.textContent = '';
+        form.querySelectorAll('[data-error-for]').forEach(s => { s.textContent = ''; });
+    }
+
+    function showErrors(message, errors) {
+        const general = [];
+        Object.entries(errors || {}).forEach(([key, messages]) => {
+            const slotKey = key.startsWith('Procedures') ? 'Procedures' : key;   // e.g. "Procedures[0].Name"
+            const slot = form.querySelector(`[data-error-for="${slotKey}"]`);
+            if (slot) slot.textContent = [slot.textContent, ...messages].filter(Boolean).join(' ');
+            else general.push(`${key}: ${messages.join(' ')}`);
+        });
+        formMessage.textContent = [message, ...general].join(' ');
+        formMessage.hidden = false;
+        formMessage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        save(false);
+    });
+
+    $('complete-btn').addEventListener('click', async () => {
+        if (readOnly) return;
+        if (!validate()) return;
+        const ok = await window.confirmDialog(
+            'Save this visit and mark it as completed? It will be locked for editing.',
+            'Save & complete',
+            'primary');
+        if (ok) save(true);
+    });
+
+    // returns the cleaned procedures list, or null when the form has errors (they are shown on screen)
+    function validate() {
+        clearErrors();
+        const procedures = collectProcedures().filter(p => p.name || p.toothNumber !== null || p.notes);
+        const clientErrors = {};
+        if (!$('doctor').value) clientErrors.DoctorId = ['Please choose a doctor.'];
+        if (!$('visit-date').value) clientErrors.VisitDate = ['Please choose the visit date.'];
+        if (procedures.some(p => p.name.length < 2)) clientErrors.Procedures = ['Every procedure needs a name (at least 2 characters).'];
+        if (procedures.some(p => p.toothNumber !== null && (!Number.isInteger(p.toothNumber) || p.toothNumber < 1 || p.toothNumber > 85))) {
+            clientErrors.Procedures = [...(clientErrors.Procedures || []), 'Tooth number must be between 1 and 85.'];
+        }
+        if (Object.keys(clientErrors).length) {
+            showErrors('Please correct the highlighted fields.', clientErrors);
+            return null;
+        }
+        return procedures;
+    }
+
+    async function save(complete) {
+        if (readOnly) return;
+        const procedures = validate();
+        if (!procedures) return;
+
+        const payload = {
+            doctorId: Number($('doctor').value),
+            visitType: $('visit-type').value,
+            visitDate: new Date($('visit-date').value).toISOString(),
+            diagnosis: $('diagnosis').value.trim() || null,
+            clinicalNotes: $('clinical-notes').value.trim() || null,
+            followUpDate: $('follow-up-date').value || null,
+            followUpNotes: $('follow-up-notes').value.trim() || null,
+            procedures
+        };
+        if (!visitId) {
+            payload.patientId = patientId;
+            payload.appointmentId = appointmentId;
+        }
+
+        const buttons = [$('save-btn'), $('complete-btn')];
+        buttons.forEach(b => { b.disabled = true; });
+        try {
+            const saved = await window.apiFetch(visitId ? `/api/visits/${visitId}` : '/api/visits', {
+                method: visitId ? 'PUT' : 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const savedId = saved?.visitId || visitId;
+
+            if (complete) {
+                try {
+                    await window.apiFetch(`/api/visits/${savedId}/status`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ status: 'Completed' })
+                    });
+                    window.showToast('Visit saved and completed.');
+                } catch (error) {
+                    window.showToast(error.message || 'Visit saved, but it could not be completed.', 'error');
+                }
+            } else {
+                window.showToast(visitId ? 'Visit updated.' : 'Visit created.');
+            }
+            // Back to the patient's Visit history tab, with the visit highlighted
+            window.setTimeout(() => window.location.assign(
+                `/pages/patient-profile.html?id=${patientId}&highlight=${savedId}#visits`), 500);
+        } catch (error) {
+            showErrors(error.message || 'Unable to save the visit.', error.data?.errors);
+            buttons.forEach(b => { b.disabled = false; });
+        }
+    }
+});

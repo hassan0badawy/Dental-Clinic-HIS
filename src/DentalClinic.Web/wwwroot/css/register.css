@@ -7,20 +7,20 @@
     border-color: rgba(197, 222, 236, 0.86);
 }
 
-.form-panel::before {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 5px;
-    background: linear-gradient(90deg, #087bc1, #75c9f3 60%, #c4edff);
-    content: "";
-}
+    .form-panel::before {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 5px;
+        background: linear-gradient(90deg, #087bc1, #75c9f3 60%, #c4edff);
+        content: "";
+    }
 
-.form-panel .page-heading h1 {
-    font-family: Georgia, "Times New Roman", serif;
-    font-size: clamp(30px, 4vw, 38px);
-}
+    .form-panel .page-heading h1 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(30px, 4vw, 38px);
+    }
 
 .form-grid {
     display: grid;
@@ -45,17 +45,17 @@
     font-weight: 750;
 }
 
-.form-field label > span[aria-hidden="true"] {
-    color: #b94141;
-}
+    .form-field label > span[aria-hidden="true"] {
+        color: #b94141;
+    }
 
 .form-field input[type="file"] {
     width: 100%;
     padding: 9px 10px;
-    border: 1px dashed #b9cecc;
+    border: 1px dashed #b9cddc;
     border-radius: 8px;
     color: var(--color-muted);
-    background: #fbfdfd;
+    background: #fbfdff;
     font-size: 12px;
 }
 
@@ -71,9 +71,9 @@
     font-size: 12px;
 }
 
-.field-error:not(:empty) {
-    min-height: 16px;
-}
+    .field-error:not(:empty) {
+        min-height: 16px;
+    }
 
 .photo-field {
     display: grid;
@@ -86,12 +86,12 @@
     background: linear-gradient(125deg, #f8fcff, #f0f9ff);
 }
 
-.photo-field > div:first-child {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-    gap: 7px;
-}
+    .photo-field > div:first-child {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        gap: 7px;
+    }
 
 .photo-input {
     position: absolute;
@@ -117,10 +117,10 @@
     transition: border-color 150ms ease, background 150ms ease;
 }
 
-.photo-upload:hover {
-    border-color: #1687c6;
-    background: #fff;
-}
+    .photo-upload:hover {
+        border-color: #1687c6;
+        background: #fff;
+    }
 
 .photo-input:focus-visible + .field-error {
     outline: 3px solid rgba(8, 123, 193, 0.18);
@@ -173,7 +173,7 @@
 .photo-preview--placeholder {
     display: grid;
     place-items: center;
-    color: #8aa0a2;
+    color: #8aa0b2;
     font-size: 12px;
 }
 
@@ -186,21 +186,21 @@
     border-top: 1px solid #e8f0f4;
 }
 
-.form-actions .button {
-    min-width: 120px;
-}
+    .form-actions .button {
+        min-width: 120px;
+    }
 
-.form-actions .button--primary {
-    min-width: 160px;
-}
+    .form-actions .button--primary {
+        min-width: 160px;
+    }
 
-.form-actions .button--primary svg {
-    width: 17px;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 2;
-}
+        .form-actions .button--primary svg {
+            width: 17px;
+            stroke: currentColor;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-width: 2;
+        }
 
 .form-message {
     margin: 0 0 18px;
@@ -225,7 +225,7 @@
         grid-column: auto;
     }
 
-    .photo-field {
+    .photo-field {ش
         grid-template-columns: minmax(0, 1fr) 84px;
         gap: 12px;
         padding: 13px;

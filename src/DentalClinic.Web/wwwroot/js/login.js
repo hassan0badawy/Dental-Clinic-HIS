@@ -45,12 +45,18 @@ document.addEventListener('DOMContentLoaded', () => {
                     window.location.href = '/pages/admin.html';
                     return;
                 }
-                if (role === 'Doctor' || role === 'Staff') {
+                if (role === 'Doctor') {
+                    window.location.href = '/pages/doctor-home.html';
+                    return;
+                }
+                if (role === 'Staff') {
                     window.location.href = '/pages/patients.html';
                     return;
                 }
 
-                showError('Your account does not have access to the staff dashboard.');
+                showError(role === 'Patient'
+                    ? 'The patient portal is not available yet. Please contact the clinic.'
+                    : 'Your account does not have access to the staff dashboard.');
                 return;
             }
 

@@ -1,6 +1,7 @@
 // OWNER: P4 - Patient Profile Page
 
 document.addEventListener('DOMContentLoaded', async () => {
+    const WRITE_ROLES = ['Admin', 'Doctor'];
     const status = document.getElementById('patient-status');
     const profileCard = document.getElementById('patient-profile-card');
     const photo = document.getElementById('patient-photo');
@@ -16,8 +17,45 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('back-to-patients').href =
         `/pages/patients.html?page=${returnPage}`;
 
+    // ---------- tabs: Overview | Visit history (deep link: #visits) ----------
+    const tabs = [...document.querySelectorAll('.tabs__tab')];
+    function showTab(name, updateHash = true) {
+        tabs.forEach(tab => {
+            const active = tab.dataset.tab === name;
+            tab.classList.toggle('is-active', active);
+            tab.setAttribute('aria-selected', String(active));
+            tab.tabIndex = active ? 0 : -1;
+            document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+        });
+        if (updateHash) {
+            history.replaceState(null, '', name === 'visits'
+                ? `${location.pathname}${location.search}#visits`
+                : `${location.pathname}${location.search}`);
+        }
+    }
+    tabs.forEach((tab, index) => {
+        tab.addEventListener('click', () => showTab(tab.dataset.tab));
+        tab.addEventListener('keydown', event => {
+            if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+            const next = tabs[(index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+            next.focus();
+            showTab(next.dataset.tab);
+        });
+    });
+    window.addEventListener('hashchange', () => showTab(location.hash === '#visits' ? 'visits' : 'overview', false));
+    // visits.js tells us how many visits there are (shown as a small counter on the tab)
+    document.addEventListener('visits:loaded', event => {
+        const badge = document.getElementById('visit-count');
+        badge.textContent = event.detail.count;
+        badge.hidden = false;
+    });
+    if (location.hash === '#visits' || search.get('highlight')) {
+        showTab('visits', false);
+    }
+
+    let user;
     try {
-        await window.requireLogin();
+        user = await window.requireLogin();
         if (patientId === null || !Number.isSafeInteger(patientId)) {
             showError('A valid patient ID is required.');
             return;
@@ -32,6 +70,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         setField('patient-phone', patient.phone);
         setField('patient-email', patient.email);
         setField('patient-address', patient.address);
+        const newVisit = document.getElementById('new-visit');
+        if (WRITE_ROLES.includes(user.role)) {
+            newVisit.href = `/pages/visit.html?patientId=${encodeURIComponent(patient.patientId)}`;
+            newVisit.hidden = false;
+        }
         document.getElementById('edit-patient').href =
             `/pages/register.html?id=${encodeURIComponent(patient.patientId)}&returnPage=${returnPage}`;
 

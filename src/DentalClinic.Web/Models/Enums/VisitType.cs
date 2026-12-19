@@ -3,7 +3,7 @@
 
 using System.Text.Json.Serialization;
 
-namespaceDentalClinic.Web.Models.Enums
+namespace DentalClinic.Web.Models.Enums
 {
 
     // Converts the enum to its string name when serializing and deserializing JSON.

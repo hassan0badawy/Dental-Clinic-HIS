@@ -1,0 +1,423 @@
+/* OWNER: P3 - (Phase 2) visit history + visit form styles */
+
+.visit-history {
+    margin: 24px 0 0;
+}
+
+.visit-list {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.visit-card {
+    padding: 18px 20px;
+    border: 1px solid var(--color-border);
+    border-left: 4px solid var(--color-primary);
+    border-radius: 14px;
+    background: var(--color-surface);
+}
+
+.visit-card--cancelled {
+    border-left-color: var(--color-danger);
+    opacity: 0.8;
+}
+
+.visit-card--inprogress {
+    border-left-color: var(--color-accent);
+}
+
+.visit-card__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    justify-content: space-between;
+}
+
+.visit-card__date {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.visit-card__doctor {
+    margin: 2px 0 0;
+    color: var(--color-muted);
+    font-size: 13px;
+}
+
+.visit-card__badges {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.visit-card dl {
+    display: grid;
+    gap: 10px;
+    margin: 14px 0 0;
+}
+
+.visit-card dt {
+    color: var(--color-muted);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+}
+
+.visit-card dd {
+    margin: 2px 0 0;
+    font-size: 14px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.visit-procedures {
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+    .visit-procedures li {
+        padding: 5px 11px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 600;
+        background: var(--color-primary-soft);
+        color: var(--color-primary-dark);
+    }
+
+    .visit-procedures small {
+        font-weight: 500;
+        color: var(--color-muted);
+    }
+
+.visit-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.badge--type {
+    background: var(--color-accent-soft);
+    color: #0e6a80;
+}
+
+.badge--completed {
+    background: #e3f6ec;
+    color: #17673f;
+}
+
+.badge--inprogress {
+    background: #fff4d6;
+    color: #8a5a00;
+}
+
+.badge--cancelled {
+    background: #fdeaea;
+    color: #8d2d2d;
+}
+
+/* visit form */
+.procedure-rows {
+    display: grid;
+    gap: 10px;
+    margin: 8px 0 12px;
+}
+
+.procedure-row {
+    display: grid;
+    grid-template-columns: 2fr 110px 2fr auto;
+    gap: 10px;
+    align-items: start;
+    padding: 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: var(--color-background);
+}
+
+    .procedure-row input {
+        width: 100%;
+        min-height: 40px;
+        padding: 0 10px;
+        border: 1px solid var(--color-border);
+        border-radius: 8px;
+        background: #fff;
+    }
+
+.visit-section-title {
+    margin: 24px 0 4px;
+    font-size: 16px;
+}
+
+.visit-lock-note {
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    border-radius: 10px;
+    background: #fff4d6;
+    color: #6b4600;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.visit-header-badges {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+@media (max-width: 640px) {
+    .procedure-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ---------- doctor home page ---------- */
+.doctor-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+    margin: 0 0 20px;
+}
+
+.doctor-stat {
+    display: grid;
+    gap: 4px;
+    padding: 16px 18px;
+    background: #fff;
+    border: 1px solid #dbe7f0;
+    border-radius: 12px;
+}
+
+.doctor-stat strong {
+    font-size: 1.8rem;
+    line-height: 1;
+    color: #0b6fb5;
+}
+
+.doctor-stat span {
+    color: #5c6f80;
+    font-size: 0.9rem;
+}
+
+.visit-card__patient {
+    font-weight: 600;
+    color: #0b6fb5;
+    text-decoration: none;
+}
+
+.visit-card__patient:hover {
+    text-decoration: underline;
+}
+
+/* ---------- patient profile tabs ---------- */
+.patient-profile__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.tabs {
+    display: flex;
+    gap: 4px;
+    margin-top: 22px;
+    border-bottom: 1px solid var(--color-border);
+    overflow-x: auto;
+}
+
+.tabs__tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    margin-bottom: -1px;
+    background: none;
+    color: var(--color-muted);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.tabs__tab:hover {
+    color: var(--color-ink);
+}
+
+.tabs__tab.is-active {
+    border-bottom-color: var(--color-primary);
+    color: var(--color-primary-dark);
+}
+
+.tabs__tab:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: -2px;
+    border-radius: 6px;
+}
+
+.tabs__count {
+    min-width: 22px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--color-primary-soft);
+    color: var(--color-primary-dark);
+    font-size: 12px;
+    text-align: center;
+}
+
+.tab-panel {
+    padding-top: 24px;
+}
+
+.tab-panel[hidden] {
+    display: none;
+}
+
+.patient-profile .patient-profile__details {
+    padding-top: 0;
+}
+
+.visit-history {
+    margin: 0;
+}
+
+.visit-history__heading {
+    display: grid;
+    gap: 2px;
+    margin-bottom: 16px;
+}
+
+.visit-history__heading h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.empty-state .button {
+    margin-top: 14px;
+}
+
+.visit-card.is-new {
+    animation: visit-flash 2.4s ease-out;
+}
+
+@keyframes visit-flash {
+    0%, 35% { box-shadow: 0 0 0 3px var(--color-accent); background: var(--color-accent-soft); }
+    100% { box-shadow: 0 0 0 0 transparent; background: var(--color-surface); }
+}
+
+/* ---------- visit form ---------- */
+.field-hint {
+    display: block;
+    margin-top: 4px;
+    color: var(--color-muted);
+    font-size: 12px;
+}
+
+.field-hint[hidden] {
+    display: none;
+}
+
+.visit-flow-hint {
+    margin: 6px 0 0;
+    font-size: 13px;
+}
+
+.form-actions--sticky {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: 24px calc(-1 * clamp(20px, 3vw, 28px)) calc(-1 * clamp(20px, 3vw, 28px));
+    padding: 14px clamp(20px, 3vw, 28px);
+    border-top: 1px solid var(--color-border);
+    border-radius: 0 0 16px 16px;
+    background: var(--color-surface);
+}
+
+@media (max-width: 640px) {
+    .patient-profile__actions {
+        width: 100%;
+    }
+
+    .patient-profile__actions .button {
+        flex: 1 1 140px;
+    }
+
+    .tabs__tab {
+        flex: 1;
+        justify-content: center;
+        padding: 0 10px;
+    }
+
+    .form-actions--sticky {
+        flex-direction: column-reverse;
+        margin: 24px -14px -18px;
+        padding: 12px 14px;
+    }
+
+    .form-actions--sticky .button {
+        width: 100%;
+    }
+}
+
+/* ---------- My visits page ---------- */
+.mv-filters {
+    align-items: flex-end;
+}
+
+.mv-filters > div:first-child {
+    flex: 0 0 auto;
+}
+
+/* search + status + type always sit side by side on one row (they stack only on phones) */
+.mv-filters__controls {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
+}
+
+.mv-filters__controls .search-field {
+    flex: 1 1 220px;
+    width: auto;
+    min-width: 0;
+    max-width: 420px;
+}
+
+.mv-filters__controls select {
+    flex: 0 0 auto;
+    width: auto;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: var(--color-surface);
+    font: inherit;
+    font-size: 14px;
+}
+
+.mv-more {
+    display: flex;
+    justify-content: center;
+    margin-top: 16px;
+}
+
+@media (max-width: 640px) {
+    .mv-filters__controls {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
