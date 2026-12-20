@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="CMakeProjectFlavorService">
+    <option name="flavorId" value="CMakePlainProjectFlavor" />
+  </component>
+  <component name="CMakeSettings">
+    <configurations />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="b4b01517-eb40-412e-8d91-afc2d8272fdd" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/src/DentalClinic.Web/Controllers/FilesController$.cs" beforeDir="false" afterPath="$PROJECT_DIR$/src/DentalClinic.Web/Controllers/FilesController.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/DentalClinic.Web/Data/ApplicationDbContext.cs" beforeDir="false" afterPath="$PROJECT_DIR$/src/DentalClinic.Web/Data/ApplicationDbContext.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/DentalClinic.Web/Models/PatientFile.cs" beforeDir="false" afterPath="$PROJECT_DIR$/src/DentalClinic.Web/Models/PatientFile.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/DentalClinic.Web/Services/FileService$.cs" beforeDir="false" afterPath="$PROJECT_DIR$/src/DentalClinic.Web/Services/FileService.cs" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="EmbeddingIndexingInfo">
+    <option name="cachedIndexableFilesCount" value="1" />
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="HighlightingSettingsPerFile">
+    <setting file="file://$PROJECT_DIR$/src/DentalClinic.Web/Data/ApplicationDbContext.cs" root0="FORCE_HIGHLIGHTING" />
+    <setting file="file://$PROJECT_DIR$/src/DentalClinic.Web/Data/DbSeeder.cs" root0="FORCE_HIGHLIGHTING" />
+    <setting file="file://$PROJECT_DIR$/src/DentalClinic.Web/Migrations/ApplicationDbContextModelSnapshot.cs" root0="FORCE_HIGHLIGHTING" />
+    <setting file="file://$PROJECT_DIR$/src/DentalClinic.Web/Program.cs" root0="FORCE_HIGHLIGHTING" />
+    <setting file="file://$PROJECT_DIR$/src/DentalClinic.Web/Services/AuthService$.cs" root0="FORCE_HIGHLIGHTING" />
+    <setting file="file://$PROJECT_DIR$/src/DentalClinic.Web/appsettings.Development.json" root0="FORCE_HIGHLIGHTING" />
+    <setting file="file://$PROJECT_DIR$/src/DentalClinic.Web/appsettings.json" root0="FORCE_HIGHLIGHTING" />
+  </component>
+  <component name="McpProjectServerCommands">
+    <commands />
+    <urls />
+  </component>
+  <component name="NextEditCompletionFeaturesState">
+    <decayedCancelled>
+      <entry key="MS100" value="1.186827027239418" />
+      <entry key="MS500" value="2.881474156971842" />
+      <entry key="S2" value="4.2811322962083835" />
+      <entry key="S5" value="4.69238206322173" />
+      <entry key="S10" value="4.842613833029503" />
+      <entry key="S30" value="4.946720145190367" />
+      <entry key="S60" value="4.97325638285351" />
+      <entry key="M2" value="4.9866021577597985" />
+      <entry key="M5" value="4.994634603603397" />
+      <entry key="M10" value="4.997556048376965" />
+      <entry key="M15" value="5.008687509651552" />
+      <entry key="M30" value="5.456857844983035" />
+      <entry key="H1" value="8.025287651771606" />
+      <entry key="H2" value="12.805344423834788" />
+      <entry key="H4" value="19.58939496318932" />
+      <entry key="D1" value="106.03878888643781" />
+      <entry key="W1" value="179.64891185118438" />
+    </decayedCancelled>
+    <decayedSelected>
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="0.0" />
+      <entry key="S5" value="0.0" />
+      <entry key="S10" value="0.0" />
+      <entry key="S30" value="0.0" />
+      <entry key="S60" value="0.0" />
+      <entry key="M2" value="0.0" />
+      <entry key="M5" value="0.0" />
+      <entry key="M10" value="0.0" />
+      <entry key="M15" value="0.0" />
+      <entry key="M30" value="0.0" />
+      <entry key="H1" value="0.0" />
+      <entry key="H2" value="0.0" />
+      <entry key="H4" value="0.0" />
+      <entry key="D1" value="0.0" />
+      <entry key="W1" value="0.0" />
+    </decayedSelected>
+    <decayedShown>
+      <entry key="MS100" value="1.08248672162797" />
+      <entry key="MS500" value="2.7790179670337047" />
+      <entry key="S2" value="4.2418133942813805" />
+      <entry key="S5" value="4.675167567592189" />
+      <entry key="S10" value="4.83374035972193" />
+      <entry key="S30" value="4.943701344937049" />
+      <entry key="S60" value="4.971739244468146" />
+      <entry key="M2" value="4.985841645171337" />
+      <entry key="M5" value="4.994329931017863" />
+      <entry key="M10" value="4.997403628973239" />
+      <entry key="M15" value="5.008585734412001" />
+      <entry key="M30" value="5.456803780716012" />
+      <entry key="H1" value="8.025251521020278" />
+      <entry key="H2" value="12.805317452299144" />
+      <entry key="H4" value="19.589360043688696" />
+      <entry key="D1" value="106.03868135065808" />
+      <entry key="W1" value="179.648883933732" />
+    </decayedShown>
+  </component>
+  <component name="ProblemsViewState">
+    <option name="selectedTabId" value="Toolset" />
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;customColor&quot;: &quot;&quot;,
+  &quot;associatedIndex&quot;: 2
+}</component>
+  <component name="ProjectId" id="3NAchMv5kk48Dr9UCBbHFzR9uFD" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.MCP Project settings loaded": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.cidr.known.project.marker": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.readMode.enableVisualFormatting": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "cidr.known.project.marker": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "git-widget-placeholder": "feat/patient-files",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm"
+  }
+}]]></component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="b4b01517-eb40-412e-8d91-afc2d8272fdd" name="Changes" comment="" />
+      <created>1796693435610</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1796693435610</updated>
+    </task>
+    <servers />
+  </component>
+  <component name="TypeScriptGeneratedFilesManager">
+    <option name="version" value="3" />
+  </component>
+  <component name="UnityProjectConfiguration" hasMinimizedUI="false" />
+  <component name="VcsManagerConfiguration">
+    <option name="CLEAR_INITIAL_COMMIT_MESSAGE" value="true" />
+  </component>
+  <component name="XDebuggerManager">
+    <breakpoint-manager>
+      <breakpoints>
+        <breakpoint enabled="true" type="DotNet_Exception_Breakpoints">
+          <properties exception="System.OperationCanceledException" breakIfHandledByOtherCode="false" displayValue="System.OperationCanceledException" />
+          <option name="timeStamp" value="1" />
+        </breakpoint>
+        <breakpoint enabled="true" type="DotNet_Exception_Breakpoints">
+          <properties exception="System.Threading.Tasks.TaskCanceledException" breakIfHandledByOtherCode="false" displayValue="System.Threading.Tasks.TaskCanceledException" />
+          <option name="timeStamp" value="2" />
+        </breakpoint>
+        <breakpoint enabled="true" type="DotNet_Exception_Breakpoints">
+          <properties exception="System.Threading.ThreadAbortException" breakIfHandledByOtherCode="false" displayValue="System.Threading.ThreadAbortException" />
+          <option name="timeStamp" value="3" />
+        </breakpoint>
+      </breakpoints>
+    </breakpoint-manager>
+  </component>
+</project>

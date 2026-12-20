@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220031807_ReconcileDoctorProfileForP1";
+    public override string LastMigrationId => "20261220183259_AddPatientFiles";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -204,6 +204,76 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("Patient");
+            });
+
+        modelBuilder.Entity("DentalClinic.Web.Models.PatientFile", b =>
+            {
+                b.Property<int>("PatientFileId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("PatientFileID");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("PatientFileId"));
+
+                b.Property<string>("Category")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<string>("ContentType")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<string>("OriginalFileName")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
+                b.Property<int>("PatientId")
+                    .HasColumnType("integer")
+                    .HasColumnName("PatientID");
+
+                b.Property<long>("SizeBytes")
+                    .HasColumnType("bigint");
+
+                b.Property<string>("StoredFileName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<DateTime>("UploadedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasDefaultValueSql("NOW()");
+
+                b.Property<int?>("UploadedByUserId")
+                    .HasColumnType("integer")
+                    .HasColumnName("UploadedByUserID");
+
+                b.Property<int?>("VisitId")
+                    .HasColumnType("integer")
+                    .HasColumnName("VisitID");
+
+                b.HasKey("PatientFileId");
+
+                b.HasIndex("StoredFileName")
+                    .IsUnique();
+
+                b.HasIndex("UploadedByUserId");
+
+                b.HasIndex("VisitId");
+
+                b.HasIndex("PatientId", "UploadedAt");
+
+                b.ToTable("PatientFile", t =>
+                    {
+                        t.HasCheckConstraint("CK_PatientFile_Category", "\"Category\" IN ('Scan','Report','Referral','Other')");
+                    });
             });
 
         modelBuilder.Entity("DentalClinic.Web.Models.Procedure", b =>
@@ -413,6 +483,31 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("DentalClinic.Web.Models.PatientFile", b =>
+            {
+                b.HasOne("DentalClinic.Web.Models.Patient", "Patient")
+                    .WithMany()
+                    .HasForeignKey("PatientId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("DentalClinic.Web.Models.User", "UploadedBy")
+                    .WithMany()
+                    .HasForeignKey("UploadedByUserId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("DentalClinic.Web.Models.Visit", "Visit")
+                    .WithMany()
+                    .HasForeignKey("VisitId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.Navigation("Patient");
+
+                b.Navigation("UploadedBy");
+
+                b.Navigation("Visit");
             });
 
         modelBuilder.Entity("DentalClinic.Web.Models.Procedure", b =>

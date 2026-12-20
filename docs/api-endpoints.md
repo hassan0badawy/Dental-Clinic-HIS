@@ -94,6 +94,20 @@ Patient form fields: `FullName`, `DateOfBirth` (`yyyy-MM-dd`), `Phone`, `Email`,
 | `POST` | `/api/visits/{id}/amend` | Admin, Doctor (own) | Create a new version of a `Completed`/`Cancelled` visit (preserves history) |
 | `PATCH` | `/api/visits/{id}/status` | Admin, Doctor (own) | Transition visit status (`{ "status": "Completed" \| "Cancelled" }`) |
 
+## Patient files and profile
+
+All endpoints require an Admin, Doctor, or Staff account. Files are stored outside `wwwroot` and served through the API.
+
+| Method | Route | Access | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/patients/{id}/profile` | Clinic staff | Patient details, visit history, and file metadata in one response |
+| `GET` | `/api/patients/{id}/files` | Clinic staff | List the patient's files, newest first |
+| `POST` | `/api/patients/{id}/files` | Clinic staff | Upload multipart form data with `File`, optional `Category`, `VisitId`, and `Description` |
+| `GET` | `/api/files/{id}/download` | Clinic staff | Download a file; add `?inline=true` to view it in the browser |
+| `DELETE` | `/api/files/{id}` | Admin or uploader | Delete the file record and its stored content |
+
+Uploads accept PDF, JPG/JPEG, PNG, and WebP up to 10 MB. Categories are `Scan`, `Report`, `Referral`, and `Other`. A supplied visit must belong to the same patient. An upload returns `201`, invalid input returns `400`, and an unauthorized deletion returns `403`.
+
 ## Public Contact Form (`/api/contact`)
 
 | Method | Route | Access | Description |

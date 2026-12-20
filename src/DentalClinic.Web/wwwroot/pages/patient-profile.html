@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/css/layout.css?v=phase2-2" />
     <link rel="stylesheet" href="/css/dashboard.css?v=phase2-2" />
     <link rel="stylesheet" href="/css/patient-profile.css?v=phase2-3" />
+    <link rel="stylesheet" href="/css/patient-files.css?v=1" />
     <link rel="stylesheet" href="/css/visits.css?v=phase2-5" />
 </head>
 <body>
@@ -98,6 +99,9 @@
                     <button class="tabs__tab" type="button" role="tab" id="tab-visits" aria-controls="panel-visits" aria-selected="false" data-tab="visits" tabindex="-1">
                         Visit history <span class="tabs__count" id="visit-count" hidden></span>
                     </button>
+                    <button class="tabs__tab" type="button" role="tab" id="tab-files" aria-controls="panel-files" aria-selected="false" data-tab="files" tabindex="-1">
+                        Files <span class="tabs__count" id="file-count" hidden></span>
+                    </button>
                 </div>
 
                 <div id="panel-overview" class="tab-panel" role="tabpanel" aria-labelledby="tab-overview">
@@ -140,6 +144,20 @@
                     <!-- P3: visit history (rendered by /js/visits.js, patient id comes from ?id=) -->
                     <section id="visit-history" class="visit-history"></section>
                 </div>
+                <div id="panel-files" class="tab-panel patient-files" role="tabpanel" aria-labelledby="tab-files" hidden>
+                    <h2>Patient files</h2>
+                    <form id="patient-file-form" enctype="multipart/form-data" class="patient-files__form">
+                        <label>File <input id="patient-file-input" name="File" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" required /></label>
+                        <label>Category
+                            <select name="Category"><option>Scan</option><option>Report</option><option>Referral</option><option selected>Other</option></select>
+                        </label>
+                        <label>Visit (optional) <select name="VisitId" id="file-visit"><option value="">No visit</option></select></label>
+                        <label>Description <input name="Description" maxlength="500" /></label>
+                        <button class="button button--primary" type="submit">Upload file</button>
+                    </form>
+                    <p id="patient-file-status" role="status" aria-live="polite"></p>
+                    <div id="patient-file-list" class="patient-files__list"></div>
+                </div>
             </section>
         </main>
         </div>
@@ -148,5 +166,6 @@
 <script src="/js/common.js?v=phase2-3"></script>
 <script src="/js/patient-profile.js?v=phase2-3"></script>
 <script src="/js/visits.js?v=phase2-5"></script>
+<script src="/js/patient-files.js?v=1"></script>
 </body>
 </html>

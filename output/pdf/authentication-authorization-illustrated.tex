@@ -1,0 +1,596 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=21mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,xcolor,booktabs,tabularx,array,listings,fancyhdr,needspace}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+\definecolor{navy}{HTML}{18344B}
+\definecolor{teal}{HTML}{087F82}
+\definecolor{pale}{HTML}{E9F4F3}
+\definecolor{mist}{HTML}{EFF3F6}
+\definecolor{amber}{HTML}{A35B16}
+\definecolor{warm}{HTML}{FFF1DE}
+\definecolor{grayink}{HTML}{506474}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\sffamily\color{grayink}Authentication and authorization}
+\rhead{\small\sffamily\color{grayink}Illustrated revision guide}
+\cfoot{\color{grayink}\thepage}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{3em}
+\newcommand{\cde}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\lesson}[2]{\par\Needspace{7\baselineskip}\section{#1}{\small\sffamily\color{grayink}#2}\par}
+\newcommand{\tip}[1]{\par\textcolor{teal}{\textbf{Revision note.}} #1\par}
+\newcounter{figref}
+\newcommand{\diagram}[2]{\par\begin{center}
+ \begin{minipage}{\linewidth}\centering
+ \begin{tikzpicture}#2\end{tikzpicture}
+ \par\smallskip\stepcounter{figref}
+ {\small\sffamily\color{grayink}Figure \thefigref. #1}\par
+ \end{minipage}
+ \end{center}}
+\tikzset{
+ box/.style={draw=teal,rounded corners=3pt,fill=pale,thick,align=center,font=\sffamily\small,inner sep=6pt},
+ neutral/.style={box,draw=grayink,fill=mist},
+ warn/.style={box,draw=amber,fill=warm},
+ flow/.style={-{Latex[length=2.2mm]},thick,draw=teal},
+ link/.style={-{Latex[length=2mm]},draw=grayink,thick},
+ lab/.style={font=\sffamily\scriptsize,text=grayink,align=center},
+ life/.style={draw=grayink,dashed}
+}
+\lstset{basicstyle=\ttfamily\small,backgroundcolor=\color{mist},
+ frame=single,rulecolor=\color{mist},framesep=6pt,breaklines=true,
+ columns=fullflexible,keepspaces=true,showstringspaces=false,
+ upquote=true,aboveskip=8pt,belowskip=8pt}
+\begin{document}
+\begin{titlepage}
+\thispagestyle{empty}
+\vspace*{24mm}
+{\sffamily\color{teal}\large COURSE REFERENCE}\par
+\vspace{5mm}
+{\Huge\bfseries\color{navy}Authentication and Authorization}\par
+\vspace{3mm}
+{\LARGE\color{navy}Illustrated Revision Guide}\par
+\vspace{7mm}
+Identity, sessions, tokens, delegated access and permissions
+\vspace{12mm}
+\diagram{Identity is established first. Access is decided for each action.}{
+ \node[box] (a) at (-3,0) {Authenticate};
+ \node[neutral] (b) at (0,0) {Identity};
+ \node[box] (c) at (3,0) {Authorize};
+ \draw[flow](a)--(b); \draw[flow](b)--(c);
+}
+\vfill
+Based on the supplied backend course transcript. Chapters follow the lecture sequence with timestamps, diagrams, examples and practical security notes. Protocol details and historical simplifications are clarified where needed.
+\end{titlepage}
+\setcounter{figref}{0}
+\pagenumbering{roman}
+\begingroup\small\setlength{\parskip}{0pt}\tableofcontents\endgroup
+\clearpage
+\pagenumbering{arabic}
+\part{Foundations and history}
+\lesson{Authentication and authorization}{Transcript 00:00--01:59}
+Authentication establishes who a subject is in a context. Authorization determines what that subject is allowed to do in that context. A subject may be a person, application or service. Signing up creates an account, while logging in usually proves control of an authenticator associated with it.
+\diagram{A valid identity does not automatically grant every permission.}{
+ \node[box] (a) at (-3,0) {Credentials};
+ \node[neutral] (b) at (0,0) {Verified identity};
+ \node[box] (c) at (3,0) {Policy check};
+ \node[warn] (d) at (3,-1.4) {Allow / deny};
+ \draw[flow](a)--(b); \draw[flow](b)--(c); \draw[flow](c)--(d);
+}
+For example, a note-taking service can authenticate a user and then check whether that user may delete a particular note. A successful login alone cannot establish ownership or an administrator role.
+
+\lesson{Historical context}{Transcript 02:00--08:44}
+The instructor traces a move from personal recognition to portable proofs. In a small community, an elder could vouch for someone and a handshake could signal mutual agreement. This contextual trust becomes hard to scale when people encounter strangers in other communities.
+\diagram{A trusted person can vouch locally. A portable mark can travel with a document.}{
+ \node[box] (a) at (-3,0) {Person};
+ \node[neutral] (b) at (0,0) {Trusted elder};
+ \node[box] (c) at (3,0) {Community};
+ \draw[flow](a)--(b); \draw[flow](b)--(c);
+ \node[warn] (seal) at (0,-1.5) {Sealed document};
+ \draw[link,dashed](b)--(seal);
+}
+Medieval wax seals carried distinctive impressions on letters and agreements. A seal could act as a physical representation of authority, resembling a signature or possession-based token. Seals could be forged. Watermarks and coded trade documents illustrate attempts to make documents harder to imitate.
+
+During industrialization, telegraph operators used pre-agreed phrases to validate messages. The shared phrase resembles a static password, based on something the parties know. A copied or overheard secret loses its value as proof.
+\tip{The historical sequence is a teaching analogy. Seals and shared phrases were not modern cryptographic tokens, and possession or knowledge alone does not guarantee greater security.}
+
+\lesson{The digital era}{Transcript 08:45--13:07}
+The lecture describes early multi-user computing and the 1961 Compatible Time-Sharing System at MIT. A widely recounted incident involved printing a password file stored in plaintext. It illustrates why storing readable passwords is dangerous. Historical accounts of early systems vary in detail.
+
+Hashing computes a fixed-length digest for a given algorithm. The same input produces the same digest under the same settings. A hash is not reversible encryption, but weak passwords can still be guessed. Password storage needs a purpose-built, salted, slow password hashing function.
+\diagram{Password verification uses a stored salt and parameters with a password hashing function.}{
+ \node[box] (p) at (-3,0) {Password};
+ \node[neutral] (h) at (0,0) {Password KDF};
+ \node[warn] (s) at (3,0) {Stored verifier};
+ \node[neutral] (salt) at (0,-1.4) {Salt + parameters};
+ \draw[flow](p)--(h); \draw[flow](h)--(s); \draw[flow](salt)--(h);
+}
+Modern practice includes Argon2id or another appropriate password hashing scheme with unique random salts and tuned cost. During login a library verifies the supplied password against the stored verifier. Confidentiality, integrity and availability form the CIA security triad.
+
+The instructor also discusses 1970s public-key research, including Diffie and Hellman. Key agreement can establish a shared secret over an untrusted channel when appropriately authenticated. Public-key infrastructure binds keys to identities using certificates. Kerberos uses a trusted ticket-issuing service and service tickets, offering a historical connection to ticket-based access.
+\tip{Public-key cryptography and PKI are related concepts with different roles. Kerberos primarily uses symmetric cryptography. Modern authentication protocols use a mix of cryptographic techniques.}
+
+\lesson{Multifactor authentication}{Transcript 13:08--15:06}
+As internet services grew, password guessing and dictionary attacks made a single password insufficient for many applications. MFA combines distinct categories of evidence.
+\diagram{Different factor categories can be combined in an authentication ceremony.}{
+ \node[box] (know) at (-3,0) {Know\\password or PIN};
+ \node[box] (have) at (0,0) {Have\\security key};
+ \node[box] (are) at (3,0) {Are\\biometric trait};
+ \node[warn] (m) at (0,-1.7) {Combine distinct factors};
+ \draw[flow](know)--(m); \draw[flow](have)--(m); \draw[flow](are)--(m);
+}
+Something you know includes passwords and PINs. Something you have includes smart cards and one-time-password authenticators. Something you are includes fingerprints and other biometrics. Two passwords are still one factor category.
+
+Biometric matching uses statistical models and pattern recognition. False acceptance and false rejection are possible, and stored templates need protection. A biometric often unlocks a device-held authenticator locally. Recovery and enrollment are important parts of the design.
+
+\lesson{Modern authentication}{Transcript 15:07--18:24}
+Cloud services, mobile devices and APIs created demand for flexible identity systems. The lecture introduces OAuth 2.0, JWTs, zero trust and passwordless WebAuthn. WebAuthn uses public-key credentials with private keys held by authenticators. Zero trust emphasizes explicit verification and least privilege across access decisions.
+
+\diagram{A WebAuthn authenticator signs a challenge with a credential's private key.}{
+ \node[box] (rp) at (-3,0) {Relying party};
+ \node[neutral] (browser) at (0,0) {Browser};
+ \node[warn] (key) at (3,0) {Authenticator};
+ \draw[flow](rp) to[bend left=18] node[lab,above]{challenge} (browser);
+ \draw[flow](browser) to[bend left=18] (key);
+ \draw[link](key) to[bend left=18] node[lab,below]{assertion} (browser);
+ \draw[link](browser) to[bend left=18] (rp);
+}
+The server verifies the assertion, including the challenge and expected origin. Passkeys are a WebAuthn-based credential experience and may be synced or device-bound. The instructor also identifies decentralized identity and behavioral biometrics as areas of experimentation.
+
+Post-quantum cryptography addresses threats from sufficiently capable quantum computers to certain current public-key schemes, including RSA and elliptic-curve systems. It does not imply all cryptography will break. Migration involves choosing standardized algorithms and inventorying dependencies.
+
+\part{Sessions, tokens and cookies}
+\lesson{Why sessions exist}{Transcript 18:32--21:44}
+HTTP requests are independent at the protocol level. Early sites often served static pages and images. Interactive applications need continuity, such as keeping a shopping cart or remaining logged in across pages. A session gives the application a way to associate later requests with earlier state.
+\diagram{A session links independent requests to a server-side record.}{
+ \node[box] (c) at (-3,0) {Browser};
+ \node[neutral] (s) at (0,0) {Web server};
+ \node[warn] (db) at (3,0) {Session store};
+ \draw[flow,<->](c)--(s); \draw[flow,<->](s)--(db);
+ \node[lab] at (-1.5,.65) {session ID};
+ \node[lab] at (1.5,-.7) {lookup};
+}
+The server creates temporary context and associates it with an unpredictable session identifier. The client holds the identifier and returns it on subsequent eligible requests. The server retrieves the record and checks its validity.
+
+\lesson{Session creation and expiry}{Transcript 21:45--25:38}
+After successful login, the server generates a unique session ID, stores relevant data or a user reference, and sends the ID to the browser in a cookie. Later requests include the cookie when its scope and browser rules allow it. The server checks the stored session and uses it to identify the user.
+\diagram{A stateful login and subsequent request.}{
+ \node[box] (c) at (-3,0) {Browser};
+ \node[box] (s) at (3,0) {Server};
+ \draw[life](-3,-.45)--(-3,-4.3); \draw[life](3,-.45)--(3,-4.3);
+ \draw[flow](-3,-1)--node[lab,above]{login over TLS}(3,-1);
+ \node[lab,anchor=west] at (3.15,-1.65) {store session};
+ \draw[link](3,-2)--node[lab,above]{Set-Cookie: sid=...}(-3,-2);
+ \draw[flow](-3,-3)--node[lab,above]{Cookie: sid=...}(3,-3);
+ \node[lab,anchor=west] at (3.15,-3.7) {lookup};
+ \draw[link](3,-4.2)--node[lab,above]{response}(-3,-4.2);
+}
+Sessions expire. The lecture uses 15 minutes as an example. Once expired, a session should be rejected or renewed only under the application's policy. A user may need to authenticate again. Set idle and absolute lifetimes, rotate identifiers after login or privilege changes, and invalidate sessions on logout.
+
+Early file-based sessions stored records on a server's filesystem. They can be awkward across multiple instances. Database-backed sessions support shared durable storage. Redis and Memcached can provide fast in-memory lookups. Redis persistence is configurable, while Memcached is generally ephemeral.
+\diagram{Multiple servers can share a session store.}{
+ \node[box] (c) at (-3,0) {Client};
+ \node[neutral] (lb) at (-.8,0) {Balancer};
+ \node[box] (a) at (1,1) {Server A};
+ \node[box] (b) at (1,-1) {Server B};
+ \node[warn] (db) at (3.5,0) {Shared store};
+ \draw[flow](c)--(lb); \draw[flow](lb)--(a); \draw[flow](lb)--(b);
+ \draw[flow,<->](a)--(db); \draw[flow,<->](b)--(db);
+}
+Shared storage allows requests to reach different servers. It introduces a dependency on store availability and network latency. Protect session records, set expiration, and plan for failure or eviction.
+
+\lesson{Understanding JWTs}{Transcript 25:46--34:48}
+Distributed applications can incur storage and replication costs when maintaining sessions for many users. A JSON Web Token can carry claims in a compact representation. A signed token can be verified without a per-request session lookup when the design permits it.
+\diagram{A typical signed compact JWT has three base64url-encoded parts.}{
+ \node[box] (h) at (-3,0) {Header};
+ \node[warn] (p) at (0,0) {Payload};
+ \node[neutral] (s) at (3,0) {Signature};
+ \node[lab] at (-1.5,0) {.};
+ \node[lab] at (1.5,0) {.};
+ \node[lab] at (-3,-.8) {algorithm, key ID};
+ \node[lab] at (0,-.8) {claims};
+ \node[lab] at (3,-.8) {integrity check};
+}
+The header contains metadata such as the signing algorithm. The payload contains claims. The signature or MAC protects integrity and helps verify the issuer using an appropriate trusted key. Base64url encoding is reversible and does not hide claims. Encrypted JWTs have a different compact structure.
+\par\begin{minipage}{\linewidth}
+\begin{lstlisting}
+// Example decoded claims (illustrative)
+{
+  "sub": "user-123",
+  "iat": 1735689600,
+  "exp": 1735690500,
+  "iss": "https://identity.example",
+  "aud": "notes-api",
+  "role": "member"
+}
+\end{lstlisting}
+\end{minipage}\par
+\cde{sub} identifies the subject, often a user ID. \cde{iat} is issued-at time. The lecture also uses name and role as example application claims. \cde{exp} sets expiry, \cde{iss} identifies the issuer and \cde{aud} identifies the intended audience. Use minimal claims and avoid sensitive plaintext data.
+
+On each request, verify the signature using trusted keys and an allowed algorithm, then validate issuer, audience, expiry and other required claims. Do not trust a decoded payload before verification. Symmetric MACs require a shared secret. With asymmetric signatures, verifiers can use public keys while the issuer protects the private key.
+\diagram{A token must pass verification before claims are used.}{
+ \node[neutral] (t) at (-3,0) {Token};
+ \node[box] (v) at (0,0) {Verify signature\\and claims};
+ \node[box] (a) at (3,0) {Identity};
+ \node[warn] (d) at (0,-1.5) {Reject};
+ \draw[flow](t)--(v); \draw[flow](v)--node[lab,above]{valid}(a);
+ \draw[link](v)--node[lab,right]{invalid}(d);
+}
+Benefits include portable claims, local verification and reduced session-store dependence. Services can validate tokens if they trust the issuer and are intended audiences. Risks include replay of stolen bearer tokens, stale permissions and difficult immediate revocation. A JWT is a format and can also be used in stateful designs.
+
+The lecture mentions storage and transport flexibility. Avoid placing bearer tokens in URLs, where logs and referrers may expose them. Browser local storage is accessible to script. Choose browser storage and transport based on the threat model.
+
+\lesson{Hybrid authentication}{Transcript 34:49--38:20}
+A hybrid design combines locally verifiable tokens with server-side state. For example, a service can check a revocation list after validating a token. A token identifier such as \cde{jti}, a session ID or a user version can support targeted invalidation.
+\diagram{A hybrid check adds a state lookup after token validation.}{
+ \node[neutral] (t) at (-3,0) {JWT};
+ \node[box] (v) at (0,0) {Verify};
+ \node[warn] (r) at (3,0) {Revocation\\check};
+ \node[box] (a) at (3,-1.5) {Allow / deny};
+ \draw[flow](t)--(v); \draw[flow](v)--(r); \draw[flow](r)--(a);
+}
+Revocation checks can block a compromised account or token before expiry. Retain entries only as long as needed and consider availability, caching and propagation. Rotating a shared signing key can invalidate many tokens, depending on key rollover policy. Short-lived access tokens and controlled refresh are another way to limit exposure.
+
+The instructor asks why not simply use sessions if every token requires a lookup. The answer depends on where state is needed and what operational tradeoffs matter. For production, the instructor recommends considering an identity provider such as Auth0 or Clerk for complex systems. Learning the components remains useful. Providers still require secure integration and authorization decisions.
+
+\lesson{The role of cookies}{Transcript 38:21--41:06}
+A cookie is browser-managed data scoped to a host or domain and path. A server can set it with a response header. The browser attaches matching cookies to later requests according to cookie attributes and browser policy. Cookies can hold a session ID or a token.
+\par\begin{minipage}{\linewidth}
+\begin{lstlisting}
+Set-Cookie: sid=opaque-value; Path=/; Secure; HttpOnly; SameSite=Lax
+
+Cookie: sid=opaque-value
+\end{lstlisting}
+\end{minipage}\par
+\diagram{The browser stores a cookie and returns it on eligible requests.}{
+ \node[box] (c) at (-3,0) {Browser};
+ \node[box] (s) at (3,0) {Server};
+ \draw[life](-3,-.45)--(-3,-2.8); \draw[life](3,-.45)--(3,-2.8);
+ \draw[link](3,-1)--node[lab,above]{Set-Cookie}( -3,-1);
+ \draw[flow](-3,-2.2)--node[lab,above]{Cookie} (3,-2.2);
+}
+HttpOnly prevents JavaScript from reading the cookie directly. Secure restricts transmission to secure contexts under browser rules. SameSite helps reduce cross-site request forgery. Use appropriate CSRF protection for cookie-authenticated state-changing requests and limit domain and path scope. A cookie is a transport and storage mechanism, not an authentication scheme by itself.
+
+\part{Authentication strategies}
+\lesson{Stateful authentication}{Transcript 41:15--44:34}
+The browser submits credentials over TLS. The server verifies them, creates a session record in a shared store and returns an HttpOnly cookie containing an opaque session ID. For later requests, middleware retrieves the record, checks expiry and identifies the user. Authorization follows.
+\par\begin{minipage}{\linewidth}
+\begin{lstlisting}
+POST /login HTTP/1.1
+Content-Type: application/json
+
+{"email": "reader@example.test", "password": "<secret>"}
+\end{lstlisting}
+\end{minipage}\par
+\diagram{Stateful requests require a session lookup.}{
+ \node[box] (c) at (-3,0) {Cookie};
+ \node[neutral] (s) at (0,0) {Server};
+ \node[warn] (db) at (3,0) {Session store};
+ \node[box] (a) at (0,-1.5) {Request context};
+ \draw[flow](c)--(s); \draw[flow,<->](s)--(db);
+ \draw[flow](s)--(a);
+}
+Centralized session records make logout, revocation and active-session inspection straightforward. The store adds operational work and can introduce latency or availability dependencies. A scalable shared store can support many servers when designed for the workload.
+
+\lesson{Stateless authentication}{Transcript 44:35--47:08}
+After verifying credentials, an issuer signs a token containing a subject and relevant claims. A client may send it in an authorization header. A resource server verifies the token and evaluates permissions. In a fully stateless access check it need not retrieve a session record.
+\par\begin{minipage}{\linewidth}
+\begin{lstlisting}
+GET /notes HTTP/1.1
+Authorization: Bearer <access-token>
+\end{lstlisting}
+\end{minipage}\par
+\diagram{Local verification can reduce per-request store access.}{
+ \node[box] (c) at (-3,0) {Bearer token};
+ \node[neutral] (v) at (0,0) {Verify claims};
+ \node[box] (s) at (3,0) {Policy check};
+ \draw[flow](c)--(v); \draw[flow](v)--(s);
+ \node[warn] (r) at (0,-1.4) {Reject invalid token};
+ \draw[link](v)--(r);
+}
+The lecture contrasts the lower lookup dependency and distributed deployment benefits with the difficulty of revoking an already issued token. A stolen bearer token may be usable until expiry. Mobile clients can use tokens or cookies depending on the design. Use short lifetimes, secure storage and a refresh strategy where appropriate.
+
+\lesson{Comparing and combining strategies}{Transcript 47:09--50:30}
+The instructor favors server-side sessions for many web applications and considers tokens useful for distributed APIs. A hybrid can use a browser session for a web app and scoped tokens for APIs or external clients. Choose based on revocation needs, trust boundaries and operational constraints.
+\par\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{29mm}XX}
+\toprule
+Property & Server session & Locally verified token \\ \midrule
+State & Record in a store & Claims in token \\
+Revocation & Delete or invalidate record & Requires expiry or additional state \\
+Scaling & Shared store or routing & Shared trust and key management \\
+Main costs & Lookups and store operations & Key rotation, token size and stale claims \\
+\bottomrule
+\end{tabularx}\par
+\diagram{A hybrid architecture can use different credentials at different boundaries.}{
+ \node[box] (b) at (-3,0) {Browser};
+ \node[neutral] (web) at (0,0) {Web backend};
+ \node[warn] (api) at (3,0) {API service};
+ \node[neutral] (mob) at (0,-1.5) {Mobile client};
+ \draw[flow](b)--node[lab,above]{session}(web);
+ \draw[flow](web)--node[lab,above]{token}(api);
+ \draw[flow](mob)--node[lab,below]{token}(api);
+}
+These choices can overlap. For example, a token can reference a server-side session, and a browser can carry a token in a cookie. A session ID should be unguessable and need not contain user claims.
+
+\lesson{API key authentication}{Transcript 50:31--58:00}
+An API key is a credential issued for programmatic access. A user or administrator may generate one in a platform UI and configure its permissions, quota or expiry. A service stores the key securely and sends it with requests according to the provider's contract.
+\diagram{A human uses an application whose backend calls an external API.}{
+ \node[box] (u) at (-3,0) {User};
+ \node[neutral] (app) at (0,0) {App backend};
+ \node[warn] (ext) at (3,0) {External API};
+ \draw[flow,<->](u)--node[lab,above]{UI}(app);
+ \draw[flow,<->](app)--node[lab,above]{API key}(ext);
+}
+The instructor uses a model API as an example. A user asks an app to summarize text. The app's server calls the external service using its key and returns the result to the UI. The key identifies the calling application or account and may be associated with permissions and usage limits.
+\par\begin{minipage}{\linewidth}
+\begin{lstlisting}
+# Illustrative server-side request
+curl https://api.example.test/summary \
+  -H "Authorization: Bearer $API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"text":"A paragraph to summarize."}'
+\end{lstlisting}
+\end{minipage}\par
+Header conventions vary. Keep keys out of browser bundles, repositories and logs. Use a secret manager or protected environment configuration, rotate keys and limit privileges. An API key is often a bearer secret. For stronger machine identity, consider workload identity or OAuth client credentials.
+
+\part{Delegation and identity}
+\lesson{The delegation problem}{Transcript 58:01--1:03:00}
+Separate accounts create password management fatigue. Reused passwords can expose multiple accounts after one breach. A password manager can help users maintain unique credentials.
+
+The lecture describes a travel app wanting to read flight information from email, or a social app importing contacts. Early integrations might ask users to share passwords. That grants broad access and makes revocation difficult. Delegation lets a user authorize a client to access a limited resource without handing over the account password.
+\diagram{Delegation gives an application limited access through a token.}{
+ \node[box] (u) at (-4,0) {Resource owner};
+ \node[neutral] (as) at (0,0) {Authorization\\server};
+ \node[box] (c) at (4,0) {Client app};
+ \node[warn] (rs) at (4,-1.7) {Resource server};
+ \draw[flow](u)--node[lab,above]{consent}(as);
+ \draw[flow](as)--node[lab,above]{token}(c);
+ \draw[flow,<->](c)--node[lab,right]{access}(rs);
+}
+Scopes describe requested permissions, such as read-only contacts. The resource server must enforce the actual granted permissions. A token can be revoked or expire according to the system design.
+
+\lesson{OAuth roles and OAuth 1.0}{Transcript 1:03:01--1:07:50}
+OAuth distinguishes four roles. The resource owner controls the data. The client requests access. The authorization server issues tokens after appropriate authorization. The resource server hosts the protected data and validates access tokens.
+
+In the lecture's example, a social app requests access to a user's Google contacts. The user is the resource owner, the social app is the client, the identity platform operates the authorization server, and the contacts API is the resource server. These roles can be operated by the same organization.
+\diagram{Conceptual delegation flow, with roles separated.}{
+ \node[box] (c) at (-3,0) {Client};
+ \node[neutral] (a) at (1,0) {Auth server};
+ \node[box] (u) at (1,-1.5) {User};
+ \node[warn] (r) at (-3,-1.5) {Resource API};
+ \draw[flow](c) to[bend left=15] node[lab,above]{request access}(a);
+ \draw[link](a) to[bend left=15] node[lab,below]{token after approval}(c);
+ \draw[flow,<->](a)--node[lab,right]{consent}(u);
+ \draw[flow](c)--node[lab,left]{token}(r);
+}
+The instructor sketches a redirect, user authentication and consent, token issuance, and a resource request. OAuth 1.0 used signed requests and a more involved handshake. OAuth 2.0 simplified many client interactions and introduced different grant types. OAuth 1.0 and 2.0 have different protocols and are not wire-compatible.
+
+\lesson{OAuth 2.0 flows}{Transcript 1:07:51--1:10:50}
+OAuth 2.0 supports different client scenarios. Authorization code flow is used with a browser redirect and code exchange. Use PKCE to bind the exchange to the initiating client. Confidential clients also authenticate at the token endpoint when required.
+\diagram{Authorization code with PKCE, simplified.}{
+ \node[box] (c) at (-3,0) {Client};
+ \node[box] (a) at (3,0) {Auth server};
+ \draw[life](-3,-.45)--(-3,-4.5); \draw[life](3,-.45)--(3,-4.5);
+ \draw[flow](-3,-1)--node[lab,above]{authorize + code challenge}(3,-1);
+ \node[lab] at (3,-1.65) {User authenticates and approves};
+ \draw[link](3,-2.3)--node[lab,above]{redirect with code}(-3,-2.3);
+ \draw[flow](-3,-3.1)--node[lab,above]{code + verifier at token endpoint}(3,-3.1);
+ \draw[link](3,-4.1)--node[lab,above]{access token}(-3,-4.1);
+}
+The client verifies the response belongs to the initiating request using appropriate correlation protections. Redirect URIs must be registered and checked. Keep access tokens away from URLs.
+
+The lecture also names the implicit flow, client credentials flow and device code flow. Implicit returns tokens through the browser and is discouraged by current guidance. Client credentials is for a confidential machine client acting on its own behalf. Device authorization helps input-constrained devices such as TVs, with the user completing approval on another device.
+\tip{OAuth provides delegated authorization. A successful OAuth access token alone is not a standardized assertion of the user's identity. Current security guidance favors authorization code with PKCE over implicit and forbids the resource-owner password grant.}
+
+\lesson{OpenID Connect}{Transcript 1:10:51--1:17:19}
+OpenID Connect (OIDC) adds an identity layer to OAuth 2.0. A client can request authentication using the \cde{openid} scope. The ID token is a JWT containing claims about the authentication event and subject. Optional profile claims depend on scopes, consent and provider policy.
+\diagram{An OIDC login and an API call use different tokens.}{
+ \node[box] (c) at (-3,0) {Notes app};
+ \node[neutral] (op) at (3,0) {Identity provider};
+ \node[warn] (api) at (3,-2) {Resource API};
+ \draw[flow](c) to[bend left=15] node[lab,above]{login + consent}(op);
+ \draw[link](op) to[bend left=15] node[lab,below]{code, then tokens}(c);
+ \draw[flow](c)--node[lab,below,sloped]{access token}(api);
+}
+The instructor uses sign in with Google for a note-taking app. The user authenticates at the identity provider and may approve requested access. In a typical authorization code flow the browser returns a code to the client. The client exchanges it at the authorization server's token endpoint. The response includes an ID token and an access token.
+
+The ID token tells the client about the authenticated user. The access token is intended for a resource API. The lecture uses access to notes as a conceptual example. Actual access depends on the provider's available APIs and scopes. Never send an ID token to an API as a substitute for its access token.
+
+Validate ID token signature, issuer, audience, expiry and relevant nonce requirements using a vetted library. Use the issuer and subject together as the stable identity key. Email and profile fields may change. Request only the scopes needed.
+
+\lesson{Choosing a method}{Transcript 1:17:20--1:19:10}
+\par\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{35mm}X}
+\toprule
+Situation & Starting point \\ \midrule
+Browser web app & Server-side session with secure cookie, especially when immediate logout matters. \\
+Distributed APIs & Short-lived access tokens with explicit issuer and audience validation. \\
+Third-party access & OAuth 2.0 delegated scopes. Add OIDC for user sign-in. \\
+Service integration & Workload identity or client credentials. Scoped API keys may fit simpler integrations. \\
+\bottomrule
+\end{tabularx}\par
+These are starting points. The lecture contrasts web sessions, distributed token checks, external identity providers and API keys. The actual choice depends on threat model, infrastructure and operational needs. Authentication and authorization can use several of these mechanisms together.
+
+\part{Authorization and secure implementation}
+\lesson{Role-based access control}{Transcript 1:19:11--1:27:41}
+Authentication identifies a user. Authorization determines which actions that user can perform. In the note-taking example, users can create, update and delete their notes. Deleted notes may move to a trash area before permanent removal after 30 days. An administrator may have special access to that area.
+
+The instructor contrasts a shared privileged string with manageable permissions. A shared all-powerful credential creates a broad risk if exposed and makes individual access difficult to control. Role-based access control (RBAC) assigns permissions to roles and roles to users.
+\diagram{RBAC connects users to roles and roles to permissions.}{
+ \node[box] (u) at (-3,0) {User};
+ \node[neutral] (r) at (0,0) {Role};
+ \node[warn] (p) at (3,0) {Permissions};
+ \draw[flow](u)--node[lab,above]{assigned}(r);
+ \draw[flow](r)--node[lab,above]{granted}(p);
+}
+\par\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{31mm}XXX}
+\toprule
+Role & Read own notes & Edit own notes & Access trash admin view \\ \midrule
+Member & Yes & Yes & No \\
+Moderator & By policy & By policy & No \\
+Admin & By policy & By policy & Yes \\
+\bottomrule
+\end{tabularx}\par
+This illustrative matrix shows that roles can carry different permissions. The lecture also describes custom roles and multi-tenant organizations where an administrator assigns read or write access to members. Scope role assignments to the relevant organization.
+
+\diagram{Authentication middleware supplies identity. Authorization checks the requested action.}{
+ \node[box] (req) at (-3,0) {Request};
+ \node[neutral] (auth) at (0,0) {Authenticate};
+ \node[box] (policy) at (3,0) {Authorize};
+ \node[warn] (deny) at (3,-1.5) {403 denied};
+ \node[box] (h) at (0,-1.5) {Handler};
+ \draw[flow](req)--(auth); \draw[flow](auth)--(policy);
+ \draw[link](policy)--node[lab,right]{deny}(deny);
+ \draw[flow](policy)--node[lab,above,sloped]{allow}(h);
+}
+At signup, assign an appropriate default role. On later requests, middleware verifies the session or token, attaches a trusted identity and role, and passes context to the next handler. The handler checks permissions for the requested resource. A member attempting an admin-only operation receives 403 Forbidden.
+
+\par\begin{minipage}{\linewidth}
+\begin{lstlisting}
+// Illustrative authorization check after authentication
+function canReadTrash(principal, organizationId) {
+  return principal.rolesByOrg[organizationId]
+    ?.includes("admin") === true;
+}
+\end{lstlisting}
+\end{minipage}\par
+The example assumes the principal was established by trusted server code. Check resource ownership and tenant boundaries on the server. Deny by default. RBAC alone may need additional attribute or relationship checks.
+
+\lesson{Safe authentication messages}{Transcript 1:27:48--1:30:33}
+Specific messages such as "user not found" and "incorrect password" can disclose whether an account exists. A lockout message can also reveal account status. The instructor recommends a generic response during authentication failures.
+\diagram{Different internal failures can share a public response.}{
+ \node[warn] (a) at (-3,1) {Unknown user};
+ \node[warn] (b) at (-3,0) {Wrong password};
+ \node[warn] (c) at (-3,-1) {Account locked};
+ \node[box] (r) at (2,0) {Authentication failed};
+ \draw[flow](a)--(r); \draw[flow](b)--(r); \draw[flow](c)--(r);
+}
+Use a consistent public message such as \cde{Invalid credentials}. Log useful diagnostic details securely without recording passwords or tokens. Apply rate limiting and monitoring. Recovery flows can return a neutral message such as "If an account exists, we will send instructions."
+
+\lesson{Timing and password verification}{Transcript 1:30:34--1:35:55}
+A login path might look up the account, check its status and verify the password hash. If an unknown username exits before the expensive password check, response times may differ. Repeated observations can reveal account existence even when messages are generic.
+\diagram{Unequal work can create a timing difference.}{
+ \node[neutral] (a) at (-3,0) {Unknown user};
+ \node[warn] (b) at (0,0) {Lookup only};
+ \node[neutral] (c) at (-3,-1.4) {Known user};
+ \node[box] (d) at (0,-1.4) {Lookup + KDF};
+ \node[warn] (e) at (3,-.7) {Same message};
+ \draw[flow](a)--(b); \draw[flow](c)--(d);
+ \draw[flow](b)--(e); \draw[flow](d)--(e);
+}
+Use a maintained password hashing library to verify against a salted verifier. For unknown users, a comparable dummy verifier can keep expensive work on a similar path. Use constant-time comparison where appropriate. A constant-time comparison alone does not equalize the whole request.
+
+The instructor mentions simulated delays as another idea. Fixed sleeps can be noisy, bypassable by repeated measurement and costly under load. Prefer comparable processing paths, generic responses, rate limiting and testing. Avoid account lockout policies that enable easy denial of service.
+
+\diagram{A defensive verification path uses comparable password work.}{
+ \node[neutral] (a) at (0,0) {Find account};
+ \node[box] (b) at (-2,-1.3) {Stored verifier};
+ \node[warn] (c) at (2,-1.3) {Dummy verifier};
+ \node[box] (d) at (0,-2.7) {Verify password};
+ \draw[flow](a)--node[lab,above,sloped]{found}(b);
+ \draw[flow](a)--node[lab,above,sloped]{missing}(c);
+ \draw[flow](b)--(d); \draw[flow](c)--(d);
+}
+The server must still reject missing, disabled or locked accounts regardless of the dummy comparison result. Password hashing is not encryption. Store a salt and work parameters with the verifier, and never store the original password.
+
+\section*{Worked example: a protected notes endpoint}
+\addcontentsline{toc}{section}{Worked example: a protected notes endpoint}
+Consider \cde{GET /organizations/42/notes/456}. The server first establishes the caller's identity. It then checks the caller's membership in organization 42 and permission to read note 456. The note must belong to that organization.
+\diagram{Authentication and authorization protect different steps of a request.}{
+ \node[box] (r) at (-3,0) {Request};
+ \node[neutral] (a) at (0,0) {Verify identity};
+ \node[box] (p) at (3,0) {Check policy};
+ \node[warn] (d) at (3,-1.5) {Read note};
+ \draw[flow](r)--(a); \draw[flow](a)--(p); \draw[flow](p)--(d);
+}
+The following pseudocode shows the order of checks. The helpers stand for application-specific, tested implementations.
+\par\begin{minipage}{\linewidth}
+\begin{lstlisting}
+principal = authenticate(request)
+if not principal:
+    return 401
+note = find_note(request.org_id, request.note_id)
+if not note:
+    return 404
+if not can_read(principal, note):
+    return 403
+return 200, note
+\end{lstlisting}
+\end{minipage}\par
+The query must constrain the organization as well as the note ID. The policy checks membership and ownership or an explicit role permission. Some systems return 404 for inaccessible resources to avoid revealing their existence. Apply that policy consistently.
+
+\section*{Worked example: token and session lifecycle}
+\addcontentsline{toc}{section}{Worked example: token and session lifecycle}
+A browser session can be invalidated by deleting its server record. A short-lived access token can expire naturally while a refresh credential is revoked. Refresh credentials require secure storage and a rotation or replay-detection strategy appropriate to the client.
+\diagram{Logout effects depend on the credential being used.}{
+ \node[box] (l) at (0,0) {Logout};
+ \node[neutral] (s) at (-2,-1.4) {Invalidate session};
+ \node[warn] (t) at (2,-1.4) {Revoke refresh};
+ \draw[flow](l)--(s); \draw[flow](l)--(t);
+ \node[lab] at (2,-2.25) {Access token may remain valid};
+}
+For a signed access token, verify an allowed algorithm, trusted issuer, intended audience, time bounds and required claims. Enforce permissions for the requested resource. A valid signature alone does not establish that the token is intended for this API.
+
+For an OIDC code flow, use a maintained client library. Bind the response to the initiating browser session, use PKCE, validate the ID token and handle nonce checks when used. The client exchanges the code at the authorization server's token endpoint. An API receives the access token, and the client uses the ID token for the login result.
+
+\tip{Test expired credentials, revoked sessions, wrong audiences, missing tenant membership and attempts to read another user's note. Log decisions without recording raw credentials.}
+
+\section*{Revision exercises}
+\addcontentsline{toc}{section}{Revision exercises}
+\begin{enumerate}
+\setlength{\itemsep}{2pt}
+\item Explain the difference between authentication and authorization.
+\item Give one example of each MFA factor category. Are two passwords MFA?
+\item Trace login and a later request using an opaque session ID.
+\item What does a JWT signature establish? Is the payload confidential?
+\item Why can immediate token revocation require server-side state?
+\item Explain the purpose of HttpOnly, Secure and SameSite.
+\item When might a server use an API key or client credentials?
+\item Name the four OAuth roles in the contacts example.
+\item Distinguish an ID token from an access token.
+\item Why use authorization code with PKCE?
+\item Design roles for a multi-tenant notes app. Where are ownership checks made?
+\item How can generic error messages still leak account existence?
+\end{enumerate}
+\subsection*{Answer cues}
+Authentication establishes identity. Authorization checks permission for an action and resource. MFA combines distinct factor categories. A session ID points to server state, while a signed token carries verifiable claims. A signature does not encrypt a payload.
+
+Cookies have browser-enforced attributes. An API key commonly identifies a programmatic caller. OAuth delegates scoped access, while OIDC adds an identity assertion for the client. PKCE binds code redemption to the initiating client. Check tenant and ownership rules on every protected request.
+
+Timing can differ when one login path skips password verification. Use comparable work and test failure paths. Keep diagnostics private and rate-limit attempts.
+
+\clearpage
+\section*{Quick reference}
+\addcontentsline{toc}{section}{Quick reference}
+\par\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{32mm}X}
+\toprule
+Term & Meaning \\ \midrule
+Authenticator & Evidence or mechanism used to prove control of an identity. \\
+Session ID & An opaque reference to a server-side session record. \\
+JWT & A compact claims representation that can be signed or encrypted. \\
+Bearer token & A credential usable by whoever possesses it, subject to its limits. \\
+Scope & A named permission requested or granted in an OAuth context. \\
+ID token & An OIDC assertion about authentication for a client. \\
+Access token & A credential intended for a resource server. \\
+PKCE & A mechanism binding authorization code redemption to a verifier. \\
+RBAC & Access decisions based on roles and their permissions. \\
+CSRF & A forged cross-site request that can exploit automatically attached credentials. \\
+\bottomrule
+\end{tabularx}\par
+
+\section*{Further reading}
+\addcontentsline{toc}{section}{Further reading}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\item \href{https://www.rfc-editor.org/rfc/rfc7519.html}{RFC 7519, JSON Web Token}
+\item \href{https://www.rfc-editor.org/rfc/rfc8725.html}{RFC 8725, JWT Best Current Practices}
+\item \href{https://www.rfc-editor.org/rfc/rfc9700.html}{RFC 9700, OAuth 2.0 Security Best Current Practice}
+\item \href{https://openid.net/specs/openid-connect-core-1_0.html}{OpenID Connect Core}
+\item \href{https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html}{OWASP, Session Management}
+\item \href{https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html}{OWASP, Password Storage}
+\item \href{https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html}{OWASP, Authentication}
+\item \href{https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html}{OWASP, Authorization}
+\end{itemize}
+\end{document}

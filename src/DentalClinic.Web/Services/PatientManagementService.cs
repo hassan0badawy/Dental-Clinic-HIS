@@ -12,11 +12,13 @@ public sealed class PatientManagementService
 {
     private readonly ApplicationDbContext _db;
     private readonly PhotoStorageService _photoStorage;
+    private readonly FileService _files;
 
-    public PatientManagementService(ApplicationDbContext db, PhotoStorageService photoStorage)
+    public PatientManagementService(ApplicationDbContext db, PhotoStorageService photoStorage, FileService files)
     {
         _db = db;
         _photoStorage = photoStorage;
+        _files = files;
     }
 
     public async Task<PagedResult<PatientResponse>> GetPagedAsync(
@@ -136,9 +138,12 @@ public sealed class PatientManagementService
         }
 
         var oldPhotoPath = patient.PhotoPath;
+        // Capture names before the database cascades deletion of the file rows.
+        var storedFileNames = await _files.GetStoredFileNamesAsync(id, cancellationToken);
         _db.Patients.Remove(patient);
         await _db.SaveChangesAsync(cancellationToken);
         _photoStorage.Delete(oldPhotoPath);
+        _files.DeleteStoredFiles(storedFileNames);
         return true;
     }
 

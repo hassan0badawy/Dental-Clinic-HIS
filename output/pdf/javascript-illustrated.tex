@@ -1,0 +1,803 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=21mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor,booktabs,tabularx,array,listings,fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+\definecolor{navy}{HTML}{18344B}
+\definecolor{teal}{HTML}{087F82}
+\definecolor{pale}{HTML}{E9F4F3}
+\definecolor{mist}{HTML}{EFF3F6}
+\definecolor{amber}{HTML}{A35B16}
+\definecolor{warm}{HTML}{FFF1DE}
+\definecolor{grayink}{HTML}{506474}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\sffamily\color{grayink}JavaScript crash course}
+\rhead{\small\sffamily\color{grayink}JavaScript reference}
+\cfoot{\color{grayink}\thepage}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{3em}
+\newcommand{\cde}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\chap}[2]{\clearpage\section{#1}\textcolor{grayink}{\sffamily Video time #2}\par}
+\newcommand{\tip}[1]{\par\textcolor{teal}{\textbf{Revision note.}} #1\par}
+\newcommand{\figtext}[1]{\par\smallskip{\small\sffamily\color{grayink}#1}\par\medskip}
+\lstdefinestyle{base}{basicstyle=\ttfamily\small,backgroundcolor=\color{mist},
+ frame=single,rulecolor=\color{mist},framesep=6pt,breaklines=true,
+ columns=fullflexible,keepspaces=true,showstringspaces=false,upquote=true,
+ keywordstyle=\color{teal}\bfseries,stringstyle=\color{navy},
+ commentstyle=\color{grayink}\itshape,aboveskip=8pt,belowskip=8pt}
+\lstset{style=base,language=SQL}
+\tikzset{
+ box/.style={draw=teal,rounded corners=3pt,fill=pale,thick,
+   align=center,font=\sffamily\small,inner sep=6pt},
+ neutral/.style={box,draw=grayink,fill=mist},
+ warn/.style={box,draw=amber,fill=warm},
+ flow/.style={-{Latex[length=2.2mm]},thick,draw=teal},
+ link/.style={-{Latex[length=2mm]},draw=grayink,thick},
+ lab/.style={font=\sffamily\scriptsize,text=grayink,align=center},
+ entity/.style={draw=teal,rounded corners=2pt,fill=pale,
+  align=left,font=\ttfamily\footnotesize,inner sep=6pt}
+}
+
+\lstdefinelanguage{JavaScript}{
+  keywords={const,let,var,if,else,for,while,of,return,function,new,
+    true,false,null,undefined,typeof,class,constructor,this,switch,case,
+    break,default},
+  sensitive=true,comment=[l]{//},morecomment=[s]{/*}{*/},
+  morestring=[b]',morestring=[b]",morestring=[b]`
+}
+\lstset{style=base,language=JavaScript}
+\newcounter{jsfig}
+\newcommand{\softchap}[2]{\section{#1}\textcolor{grayink}{\sffamily Video time #2}\par}
+
+\begin{document}
+\begin{titlepage}
+\thispagestyle{empty}
+\vspace*{24mm}
+{\sffamily\color{teal}\large COURSE REFERENCE}\par
+\vspace{5mm}
+{\Huge\bfseries\color{navy}JavaScript Crash Course}\\[2mm]
+{\LARGE\color{navy}Illustrated Revision Guide}\par
+\vspace{8mm}
+Syntax, data structures, functions, objects, and browser interaction
+\vspace{10mm}
+\begin{center}
+\begin{tikzpicture}[node distance=10mm]
+\node[box] (a) {JavaScript};
+\node[neutral,right=of a] (b) {DOM};
+\node[box,right=of b] (c) {Browser UI};
+\draw[flow](a)--(b); \draw[flow](b)--(c);
+\end{tikzpicture}
+\end{center}
+\vfill
+Based on the supplied 16-chapter transcript. Diagrams explain values, control flow, and browser interactions. Examples reconstruct the instructor's demonstrations.
+\end{titlepage}
+\pagenumbering{roman}
+\begingroup\small\setlength{\parskip}{0pt}
+\tableofcontents\endgroup
+\clearpage
+\pagenumbering{arabic}
+\chap{Introduction to JavaScript}{00:00--01:11}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{scope}[node distance=7mm]
+\node[box] (n0) {Source code};
+\node[neutral,right=of n0] (n1) {JS engine};
+\draw[flow](n0)--(n1);
+\node[box,right=of n1] (n2) {Program behavior};
+\draw[flow](n1)--(n2);
+\end{scope}
+\end{tikzpicture}
+\figtext{\stepcounter{jsfig}Figure \thejsfig. An engine executes JavaScript. Modern engines may compile parts of it.}
+\end{center}
+
+The course introduces modern syntax and the fundamentals needed to begin writing JavaScript. The instructor says the introductory terminology can wait until it becomes familiar through practice.
+
+JavaScript is a high-level language. Abstractions such as automatic memory management mean that everyday programs do not explicitly manage memory as C or C++ programs often do. The instructor describes it as interpreted and contrasts it with compiling Java. Java and JavaScript are different languages.
+\tip{Modern JavaScript engines commonly parse and compile code, including just-in-time compilation. The interpreted/compiled distinction is not absolute. Java also commonly uses a virtual machine and runtime compilation.}
+
+\chap{JavaScript fundamentals}{01:11--03:21}
+
+\begin{center}
+\begin{tikzpicture}
+
+\node[neutral] (html) at (-3,0) {HTML\\markup};
+\node[neutral] (css) at (0,0) {CSS\\presentation};
+\node[neutral] (js) at (3,0) {JavaScript\\interaction};
+\node[box] (page) at (0,-1.6) {Browser page};
+\draw[flow](html)--(page); \draw[flow](css)--(page);
+\draw[flow](js)--(page);
+
+\end{tikzpicture}
+\figtext{\stepcounter{jsfig}Figure \thejsfig. The three browser technologies contribute to the page.}
+\end{center}
+
+ECMAScript is the language specification that JavaScript follows. The instructor mentions JScript and ActionScript as other historical implementations or relatives. JavaScript supports multiple paradigms, including object-oriented and functional styles.
+
+In a browser, HTML supplies markup, CSS supplies presentation, and JavaScript adds interaction such as validation and alerts. On a server, a runtime such as Node.js runs JavaScript and can interact with databases. Server programming is outside the course scope.
+
+\chap{Reasons to learn JavaScript}{03:21--06:06}
+
+\begin{center}
+\begin{tikzpicture}
+
+\node[box] (js) at (0,0) {JavaScript};
+\node[neutral] (web) at (-3,-1.7) {Browser};
+\node[neutral] (server) at (0,-1.7) {Node.js};
+\node[neutral] (apps) at (3,-1.7) {Mobile / desktop};
+\draw[flow](js)--(web); \draw[flow](js)--(server);
+\draw[flow](js)--(apps);
+
+\end{tikzpicture}
+\figtext{\stepcounter{jsfig}Figure \thejsfig. JavaScript runs in several environments. Each supplies different APIs.}
+\end{center}
+
+JavaScript runs directly in browsers and can power slideshows, widgets, and interactive interfaces. The instructor names React, Angular, and Vue for interfaces, Node.js for server and full-stack applications, React Native and NativeScript for mobile apps, and Electron for desktop apps. The language is presented as fast, powerful, and approachable.
+
+The course covers types, variables, arrays, objects, loops, conditionals, functions, basic object-oriented programming, DOM selection, events, and form validation. Suggested further study includes the instructor's Modern JavaScript course, DOM and classes lessons, fetch and HTTP requests, vanilla JavaScript projects, and framework courses.
+\tip{Other languages can also run in browsers through compilation or other runtimes. The instructor is describing the usual browser programming workflow.}
+
+\chap{Setting up the environment}{06:06--08:32}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{scope}[node distance=7mm]
+\node[box] (n0) {index.html};
+\node[neutral,right=of n0] (n1) {Script element};
+\draw[flow](n0)--(n1);
+\node[box,right=of n1] (n2) {main.js};
+\draw[flow](n1)--(n2);
+\end{scope}
+\end{tikzpicture}
+\figtext{\stepcounter{jsfig}Figure \thejsfig. The HTML script element loads the external JavaScript file.}
+\end{center}
+
+The instructor uses Visual Studio Code and its Live Server extension to refresh the browser on save. Any text editor can work. Start with an HTML page and a separate JavaScript file. Place the script near the end of the body so the preceding markup is available.
+\begin{lstlisting}[language={}]
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>JS practice</title></head>
+<body>
+  <header><h1>JavaScript practice</h1></header>
+  <script src="main.js"></script>
+</body>
+</html>
+\end{lstlisting}
+An inline script also works.
+\begin{lstlisting}[language={}]
+<script>alert('Hello world');</script>
+\end{lstlisting}
+With an external file, put only JavaScript in \cde{main.js}, without script tags. The browser's \cde{alert} displays a modal popup and pauses script execution until dismissed, making it inconvenient for debugging.
+\tip{A script in the head can also use \cde{defer} with an external source.}
+
+\chap{Using the console}{08:32--11:19}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{scope}[node distance=7mm]
+\node[box] (n0) {Expression};
+\node[neutral,right=of n0] (n1) {Console method};
+\draw[flow](n0)--(n1);
+\node[box,right=of n1] (n2) {Developer tools};
+\draw[flow](n1)--(n2);
+\end{scope}
+\end{tikzpicture}
+\figtext{\stepcounter{jsfig}Figure \thejsfig. Console methods display values, warnings, errors, or tables.}
+\end{center}
+
+Open browser developer tools and choose Console. The instructor gives Chrome's Command+Option+I on Mac and F12 on Windows. The console can execute JavaScript interactively. \cde{clear()} clears its display.
+\begin{lstlisting}
+console.log('Hello world');
+console.error('This is an error');
+console.warn('This is a warning');
+console.table([{ name: 'John', age: 30 }]);
+console.assert(2 + 2 === 4, 'Unexpected result');
+\end{lstlisting}
+\cde{log}, \cde{error}, and \cde{warn} are methods on the console object. Errors and warnings are visually distinguished and developer tools often link to the source line. The instructor mainly uses \cde{console.log} for the fundamentals and recommends MDN Web Docs for reference.
+
+\chap{Variables}{11:19--14:20}
+
+\begin{center}
+\begin{tikzpicture}
+
+\node[neutral] (let) at (-2.7,0) {let score = 0};
+\node[box] (change) at (-2.7,-1.5) {score = 10};
+\node[neutral] (const) at (2.7,0) {const items = [ ]};
+\node[box] (push) at (2.7,-1.5) {items.push('A')};
+\draw[flow](let)--node[lab,right]{reassign}(change);
+\draw[flow](const)--node[lab,right]{mutate array}(push);
+
+\end{tikzpicture}
+\figtext{\stepcounter{jsfig}Figure \thejsfig. A let binding can change. A const binding can hold a mutable array.}
+\end{center}
+
+JavaScript has \cde{var}, \cde{let}, and \cde{const}. ES2015 (ES6) introduced the latter two. Prefer \cde{const} when a binding will not be reassigned and \cde{let} when it will. A \cde{const} declaration needs an initializer.
+\begin{lstlisting}
+let age = 30;
+age = 31;
+let score;
+score = 10;
+const name = 'John';
+// name = 'Mary'; // TypeError
+const fruits = ['apples'];
+fruits.push('oranges'); // allowed
+// fruits = []; // TypeError
+\end{lstlisting}
+The instructor recommends this habit to reduce accidental reassignment. Arrays and objects held by a constant binding can still be modified.
+\tip{\cde{var} is function-scoped, or global in a classic top-level script. It is not block-scoped like \cde{let} and \cde{const}. Top-level module bindings have module scope.}
+
+\chap{Data types}{14:20--18:31}
+
+\begin{center}
+\begin{tikzpicture}
+
+\node[box] (v) at (0,0) {Values};
+\node[neutral] (a) at (-4,-1.6) {String\\'John'};
+\node[neutral] (b) at (-1.3,-1.6) {Number\\4.5};
+\node[neutral] (c) at (1.3,-1.6) {Boolean\\true};
+\node[neutral] (d) at (4,-1.6) {Null / undefined};
+\draw[flow](v)--(a); \draw[flow](v)--(b);
+\draw[flow](v)--(c); \draw[flow](v)--(d);
+
+\end{tikzpicture}
+\figtext{\stepcounter{jsfig}Figure \thejsfig. Examples of primitive values. Arrays and objects are non-primitive.}
+\end{center}
+
+Strings use single or double quotes. Numbers are unquoted, and both integers and decimals use the \cde{number} type. Booleans are \cde{true} and \cde{false}; quoted versions are strings. \cde{null} represents an intentional empty value. An uninitialized \cde{let} has the value \cde{undefined}.
+\begin{lstlisting}
+const name = 'John';
+const age = 30;
+const rating = 4.5;
+const isCool = true;
+const x = null;
+const y = undefined;
+let z;
+console.log(typeof name);   // string
+console.log(typeof age);    // number
+console.log(typeof rating); // number
+console.log(typeof isCool); // boolean
+console.log(typeof x);      // object
+console.log(typeof y, typeof z); // undefined undefined
+\end{lstlisting}
+The instructor lists symbols, introduced in ES2015, without exploring them. Object literals and arrays are objects, outside the primitive category. A historical implementation detail explains why \cde{typeof null} returns \cde{'object'}.
+\tip{Modern JavaScript also has the primitive \cde{bigint}. Null itself is a primitive. Strings and other primitives are immutable values. Semicolons are often inserted automatically, but consistent explicit semicolons avoid some parsing surprises.}
+
+\chap{Strings and methods}{18:31--23:58}
+
+\begin{center}
+\begin{tikzpicture}
+
+\foreach \i/\ch in {0/H,1/e,2/l,3/l,4/o,5/{\ },6/w,7/o,8/r,9/l,10/d} {
+  \node[neutral,minimum width=7mm,inner sep=2pt] at ({-3.7+0.72*\i},0) {\ch};
+  \node[lab] at ({-3.7+0.72*\i},-.55) {\i};
+}
+\draw[draw=teal,thick,rounded corners] (-4.05,-.31) rectangle (-.47,.31);
+\node[lab] at (-2.25,-1.05) {substring(0, 5) = Hello};
+
+\end{tikzpicture}
+\figtext{\stepcounter{jsfig}Figure \thejsfig. String indexes start at zero. The end index is excluded.}
+\end{center}
+
+Concatenation joins values with \cde{+}. Template literals use backticks and \cde{${...}} for interpolation, and can be stored in a variable.
+\begin{lstlisting}
+const name = 'John';
+const age = 30;
+const old = 'My name is ' + name + ' and I am ' + age;
+const hello = `My name is ${name} and I am ${age}`;
+console.log(old, hello);
+\end{lstlisting}
+Properties are accessed without a call; methods are functions associated with an object and are called with parentheses.
+\begin{lstlisting}
+const s = 'Hello world';
+console.log(s.length);                 // 11
+console.log(s.toUpperCase());          // HELLO WORLD
+console.log(s.toLowerCase());          // hello world
+console.log(s.substring(0, 5));        // Hello
+console.log(s.substring(0, 5).toUpperCase()); // HELLO
+console.log('Hello world!'.split('')); // characters
+const tags = 'technology, computers, IT, code';
+console.log(tags.split(', '));         // four strings
+\end{lstlisting}
+The end index of \cde{substring} is excluded. Methods can be chained when the returned value supports the next method. Splitting on an empty string separates UTF-16 code units, including spaces. Splitting on comma-space is useful for form tags that will be stored or searched.
+
+\chap{Arrays}{23:58--30:11}
+
+\begin{center}
+\begin{tikzpicture}
+
+\foreach \i/\ch in {0/apple,1/pear,2/grape} {
+  \node[box,minimum width=20mm] (a\i) at ({-2.5+2.1*\i},0) {\ch};
+  \node[lab,above=2mm of a\i] {index \i};
+}
+\node[lab] at (-3.9,-1.1) {unshift};
+\node[lab] at (3.7,-1.1) {push / pop};
+\draw[flow](a0.south)--(-2.5,-.8)--(-3.9,-.8);
+\draw[flow](a2.south)--(1.7,-.8)--(3.7,-.8);
+
+\end{tikzpicture}
+\figtext{\stepcounter{jsfig}Figure \thejsfig. Array indexes identify positions. Push and pop operate at the end.}
+\end{center}
+
+Use \cde{//} for a line comment and \cde{/* ... */} for a block comment. Arrays hold ordered values and can contain different types. The instructor shows the constructor, then recommends array literals for routine use.
+\begin{lstlisting}
+// A line comment
+/* A multiline
+   comment */
+const numbers = new Array(1, 2, 3, 4, 5);
+const fruits = ['apples', 'oranges', 'pears'];
+const mixed = ['apple', 42, true];
+console.log(fruits[1]); // oranges
+fruits[3] = 'grapes';
+fruits.push('mangoes');
+fruits.unshift('strawberries');
+console.log(fruits.pop()); // mangoes
+console.log(Array.isArray(fruits)); // true
+console.log(fruits.indexOf('oranges')); // 2
+\end{lstlisting}
+Indexes start at zero. Direct indexing can append when the next index is known, but \cde{push} works without knowing the length. \cde{unshift} adds at the beginning, \cde{pop} removes the last item, and \cde{indexOf} finds the first matching index or returns -1. \cde{Array.isArray} distinguishes arrays from non-arrays.
+
+JavaScript is dynamically typed and does not require a declared element type. The instructor mentions TypeScript as a JavaScript superset that adds static type checking and suggests exploring more array methods, including concatenation.
+\tip{The spoken example says \cde{shift} while adding at the beginning. Use \cde{unshift} to add and \cde{shift} to remove the first item. A single numeric argument to \cde{new Array(3)} creates an array of length 3.}
+
+\chap{Objects and JSON}{30:11--37:42}
+
+\begin{center}
+\begin{tikzpicture}
+
+\node[entity] (p) at (-2,0) {person\\firstName: John\\hobbies: [...]\\address: {...}};
+\node[entity] (h) at (2,0.6) {hobbies\\0: music\\1: movies};
+\node[entity] (a) at (2,-1.1) {address\\city: Boston};
+\draw[flow](p.east)--(h.west); \draw[flow](p.east)--(a.west);
+
+\end{tikzpicture}
+\figtext{\stepcounter{jsfig}Figure \thejsfig. Properties can hold arrays and nested objects.}
+\end{center}
+
+Object literals contain key-value pairs. Values may include arrays and nested objects. Use dot notation to access properties and brackets to index arrays.
+\begin{lstlisting}
+const person = {
+  firstName: 'John', lastName: 'Doe', age: 30,
+  hobbies: ['music', 'movies', 'sports'],
+  address: { street: '50 Main Street', city: 'Boston',
+             state: 'MA' }
+};
+console.log(person);
+console.log(person.firstName, person.lastName);
+console.log(person.hobbies[1]);  // movies
+console.log(person.address.city); // Boston
+const { firstName, lastName, address: { city } } = person;
+console.log(firstName, city);
+person.email = 'john@example.com';
+\end{lstlisting}
+Destructuring extracts properties into variables. Nested destructuring above extracts \cde{city}. Assigning a new property adds it to the object. Logging an object lets you inspect it, while an alert usually converts it to \cde{[object Object]}.
+\begin{lstlisting}
+const todos = [
+  { id: 1, text: 'Take out trash', isCompleted: true },
+  { id: 2, text: 'Meeting with boss', isCompleted: true },
+  { id: 3, text: 'Dentist appointment', isCompleted: false }
+];
+console.log(todos[1].text); // Meeting with boss
+const todoJSON = JSON.stringify(todos);
+console.log(todoJSON);
+const restored = JSON.parse(todoJSON);
+\end{lstlisting}
+JSON is a text data format commonly exchanged with APIs. JSON resembles object literals, but keys and strings must use double quotes. The instructor pastes the array into an online JSON formatter and demonstrates \cde{JSON.stringify} for preparing data to send to a server.
+\tip{\cde{JSON.parse} is included as the corresponding decoding operation. JSON has additional restrictions, including no comments or trailing commas. Avoid pasting sensitive data into external formatters.}
+
+\chap{Loops and iteration}{37:42--46:32}
+
+\begin{center}
+\begin{tikzpicture}
+
+\node[neutral] (init) at (0,0) {Initialize i = 0};
+\node[box] (test) at (0,-1.2) {i < 10?};
+\node[box] (body) at (-3,-2.5) {Run body};
+\node[neutral] (inc) at (-3,-3.7) {i++};
+\node[warn] (end) at (3,-2.5) {Exit};
+\draw[flow](init)--(test); \draw[flow](test)--node[lab,above]{yes}(body);
+\draw[flow](body)--(inc); \draw[flow](inc.west)--++(-.4,0)|-(test.west);
+\draw[flow](test)--node[lab,above]{no}(end);
+
+\end{tikzpicture}
+\figtext{\stepcounter{jsfig}Figure \thejsfig. A for loop checks its condition before each iteration.}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}
+
+\node[neutral] (src) at (0,0) {Tasks\\A done, B open, C done};
+\node[box] (map) at (-3,-1.6) {map(title)\\A, B, C};
+\node[box] (filter) at (3,-1.6) {filter(done)\\A and C};
+\draw[flow](src)--(map); \draw[flow](src)--(filter);
+
+\end{tikzpicture}
+\figtext{\stepcounter{jsfig}Figure \thejsfig. Map transforms each item. Filter retains matching items.}
+\end{center}
+
+A \cde{for} loop has initialization, a condition, and an update, separated by semicolons. The body runs while the condition is true. Less than 10 visits 0 through 9; less than or equal to 10 includes 10.
+\begin{lstlisting}
+for (let i = 0; i < 10; i++) {
+  console.log(`For loop number ${i}`);
+}
+let i = 0;
+while (i < 10) {
+  console.log(`While loop ${i}`);
+  i++;
+}
+\end{lstlisting}
+In a \cde{while} loop, ensure the condition can eventually become false. Forgetting the increment here creates an infinite loop.
+\begin{lstlisting}
+const todos = [
+  { id: 1, text: 'Take out trash', isCompleted: true },
+  { id: 2, text: 'Meeting with boss', isCompleted: true },
+  { id: 3, text: 'Dentist appointment', isCompleted: false }
+];
+for (let i = 0; i < todos.length; i++) {
+  console.log(todos[i].text);
+}
+for (const todo of todos) console.log(todo.text);
+todos.forEach(function (todo) {
+  console.log(todo.text);
+});
+const texts = todos.map(function (todo) {
+  return todo.text;
+});
+const completed = todos.filter(function (todo) {
+  return todo.isCompleted === true;
+});
+const completedTexts = todos
+  .filter(todo => todo.isCompleted)
+  .map(todo => todo.text);
+console.log(texts, completed, completedTexts);
+\end{lstlisting}
+The instructor favors readable \cde{for...of} for values and higher-order array methods for processing. \cde{forEach} runs a callback for each item, \cde{map} creates an array of transformed values, and \cde{filter} creates an array of matching items. The first callback parameter is the current item. Chaining filter and map gives the text of completed tasks.
+
+\softchap{Conditionals}{46:32--52:57}
+
+\begin{center}
+\begin{tikzpicture}
+
+\node[box] (q) at (0,0) {x > 10?};
+\node[neutral] (yes) at (-2,-1.5) {color = red};
+\node[neutral] (no) at (2,-1.5) {color = blue};
+\draw[flow](q)--node[lab,left]{true}(yes);
+\draw[flow](q)--node[lab,right]{false}(no);
+
+\end{tikzpicture}
+\figtext{\stepcounter{jsfig}Figure \thejsfig. A ternary expression selects one of two values.}
+\end{center}
+
+An \cde{if} executes when its condition is truthy. \cde{else if} adds another condition and \cde{else} handles the remaining case. The instructor prefers strict equality.
+\begin{lstlisting}
+const x = 10;
+console.log('10' == 10);  // true: coercion
+console.log('10' === 10); // false: different types
+if (x === 10) {
+  console.log('x is 10');
+} else if (x > 10) {
+  console.log('x is greater than 10');
+} else {
+  console.log('x is less than 10');
+}
+const y = 11;
+if (x > 5 || y > 10) console.log('At least one');
+if (x > 5 && y > 10) console.log('Both');
+const color = x > 10 ? 'red' : 'blue';
+\end{lstlisting}
+Loose equality can convert types before comparing. \cde{||} means at least one condition is true and \cde{&&} requires both. Combining conditions can replace nested \cde{if} statements. The ternary operator chooses a value using condition, question mark, true value, colon, false value.
+\tip{The final else assumes an ordinary numeric value. For example, \cde{NaN} is neither equal to nor greater than 10, and is not less than 10 either.}
+
+\chap{Functions}{52:57--59:22}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{scope}[node distance=7mm]
+\node[box] (n0) {Arguments\\5, 4};
+\node[neutral,right=of n0] (n1) {addNums};
+\draw[flow](n0)--(n1);
+\node[box,right=of n1] (n2) {Return value\\9};
+\draw[flow](n1)--(n2);
+\end{scope}
+\end{tikzpicture}
+\figtext{\stepcounter{jsfig}Figure \thejsfig. A function receives arguments and can return a result.}
+\end{center}
+
+A \cde{switch} compares an expression against cases. A \cde{break} stops fall-through and \cde{default} handles no match. The transcript's chapter marker occurs during this switch example.
+\begin{lstlisting}
+const color = 'red';
+switch (color) {
+  case 'red': console.log('Color is red'); break;
+  case 'blue': console.log('Color is blue'); break;
+  default: console.log('Color is not red or blue');
+}
+\end{lstlisting}
+Functions group reusable behavior. Parameters receive arguments when the function is called. Missing arguments become \cde{undefined}, so adding two missing values produces \cde{NaN} (not a number).
+\begin{lstlisting}
+function addNums(num1 = 1, num2 = 1) {
+  return num1 + num2;
+}
+console.log(addNums(5, 4)); // 9
+console.log(addNums());     // 2
+console.log(addNums(5, 5)); // 10
+const add = (num1 = 1, num2 = 1) => {
+  return num1 + num2;
+};
+const addShort = (a, b) => a + b;
+const plusFive = n => n + 5;
+console.log(addShort(5, 5), plusFive(5));
+['one', 'two'].forEach(item => console.log(item));
+\end{lstlisting}
+The instructor first logs inside a function, then returns the result so callers can use or log it. Arrow functions, introduced in ES2015, use \cde{=>}. A single expression can be returned implicitly without braces or \cde{return}; one simple parameter can omit parentheses. Arrow functions have lexical \cde{this}, a difference mentioned but left for later study.
+
+\chap{Object-oriented programming}{59:22--1:10:29}
+
+\begin{center}
+\begin{tikzpicture}
+
+\node[box] (proto) at (0,0) {Person.prototype\\getFullName(), getBirthYear()};
+\node[neutral] (a) at (-2.5,-1.8) {person1\\John Doe};
+\node[neutral] (b) at (2.5,-1.8) {person2\\Mary Smith};
+\draw[link](a)--node[lab,left]{inherits}(proto);
+\draw[link](b)--node[lab,right]{inherits}(proto);
+
+\end{tikzpicture}
+\figtext{\stepcounter{jsfig}Figure \thejsfig. Instances have their own data and share prototype methods.}
+\end{center}
+
+Constructor functions create instances with \cde{new}. Capitalize the constructor name by convention. \cde{this} refers to the instance during construction. The instructor passes names and a date of birth, then converts the date string to a Date object.
+\begin{lstlisting}
+function Person(firstName, lastName, dob) {
+  this.firstName = firstName;
+  this.lastName = lastName;
+  this.dob = new Date(dob);
+}
+const person1 = new Person('John', 'Doe', '1980-04-03');
+const person2 = new Person('Mary', 'Smith', '1990-05-06');
+console.log(person2.firstName); // Mary
+console.log(person1.dob.getFullYear()); // 1980
+\end{lstlisting}
+Date objects support methods such as \cde{getFullYear}. Times can also be supplied. The initial demonstration assigns functions inside the constructor, for example \cde{this.getBirthYear = function () ...}. That creates a function per instance. Shared methods can instead be placed on the constructor's prototype.
+\begin{lstlisting}
+Person.prototype.getBirthYear = function () {
+  return this.dob.getFullYear();
+};
+Person.prototype.getFullName = function () {
+  return `${this.firstName} ${this.lastName}`;
+};
+console.log(person1.getBirthYear()); // 1980
+console.log(person2.getFullName());  // Mary Smith
+\end{lstlisting}
+The prototype is an object from which instances inherit methods. Developer tools may show it under \cde{[[Prototype]]} or the older \cde{__proto__} accessor. It contains the constructor reference and the shared methods.
+
+ES2015 classes offer syntax for the same prototype-based model. A class constructor initializes properties and methods are placed on the class prototype.
+\begin{lstlisting}
+class Person {
+  constructor(firstName, lastName, dob) {
+    this.firstName = firstName;
+    this.lastName = lastName;
+    this.dob = new Date(dob);
+  }
+  getBirthYear() { return this.dob.getFullYear(); }
+  getFullName() {
+    return `${this.firstName} ${this.lastName}`;
+  }
+}
+const mary = new Person('Mary', 'Smith', '1990-05-06');
+console.log(mary.getFullName());
+\end{lstlisting}
+Run the class example separately from the function example because both declare \cde{Person}. The instructor calls class syntax syntactic sugar and prefers its organization.
+\tip{Use ISO date strings for predictable parsing. Date parsing and time zones can affect the displayed day or year. Classes also have semantic differences from plain constructor functions, including requiring \cde{new}.}
+
+\softchap{Document Object Model (DOM)}{1:10:29--1:24:42}
+
+\begin{center}
+\begin{tikzpicture}
+
+\node[box] (doc) at (0,0) {document};
+\node[neutral] (html) at (0,-1.1) {html};
+\node[neutral] (head) at (-2.5,-2.3) {head};
+\node[box] (body) at (2,-2.3) {body};
+\node[neutral] (form) at (0.5,-3.5) {form};
+\node[neutral] (list) at (3.5,-3.5) {ul};
+\draw[link](doc)--(html); \draw[link](html)--(head);
+\draw[link](html)--(body); \draw[link](body)--(form);
+\draw[link](body)--(list);
+
+\end{tikzpicture}
+\figtext{\stepcounter{jsfig}Figure \thejsfig. The DOM is a tree. Selectors find elements within this structure.}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}
+
+\node[neutral] (doc) at (0,0) {document};
+\node[box] (one) at (-2.7,-1.5) {querySelector('.item')\\first element or null};
+\node[box] (all) at (2.7,-1.5) {querySelectorAll('.item')\\static NodeList};
+\draw[flow](doc)--(one); \draw[flow](doc)--(all);
+
+\end{tikzpicture}
+\figtext{\stepcounter{jsfig}Figure \thejsfig. A single selector returns the first match. The all variant returns a collection.}
+\end{center}
+
+The DOM represents the document as a tree of nodes and elements. The instructor uses a page with a header, a centered container, a form, a message div, name and email inputs, a submit button, an empty users list, and a separate list of items for experiments. CSS provides the appearance.
+
+In browsers, \cde{window} is the global window object. \cde{window.alert} and \cde{alert} can both be used in the usual browser context. The instructor also points out \cde{localStorage}, \cde{innerHeight}, \cde{innerWidth}, \cde{fetch}, and \cde{document}. The document object provides access to the DOM.
+\begin{lstlisting}
+const form = document.getElementById('my-form');
+const container = document.querySelector('.container');
+const heading = document.querySelector('h1');
+const items = document.querySelectorAll('.item');
+items.forEach(item => console.log(item));
+const byClass = document.getElementsByClassName('item');
+const byTag = document.getElementsByTagName('li');
+\end{lstlisting}
+\cde{getElementById} accepts the raw ID. \cde{querySelector} accepts a CSS selector and returns the first match or null. \cde{querySelectorAll} returns a static NodeList of matches, which supports \cde{forEach} in modern browsers. Class and tag lookup methods return live HTMLCollections. Convert collections with \cde{Array.from} when array methods are needed. The instructor generally prefers query selectors and sometimes ID lookup, comparing selectors with the earlier jQuery approach.
+\begin{lstlisting}
+const ul = document.querySelector('.items');
+ul.firstElementChild.textContent = 'Hello';
+ul.children[1].innerText = 'Brad';
+ul.lastElementChild.innerHTML = '<h1>Hello</h1>';
+const btn = document.querySelector('.btn');
+btn.style.background = 'red';
+// ul.lastElementChild.remove(); // remove last item
+// ul.remove();                  // remove whole list
+\end{lstlisting}
+The first and last element child properties navigate elements. \cde{children} is an HTMLCollection of element children. \cde{textContent} sets text; \cde{innerText} reflects rendered text; \cde{innerHTML} parses markup. Inline style properties can change the interface dynamically, for instance when an event occurs.
+\tip{Avoid assigning untrusted input to \cde{innerHTML}, which can introduce HTML injection. Use \cde{textContent} or text nodes for user-provided text.}
+
+\chap{Events and form validation}{1:24:42--1:40:21}
+
+\begin{center}
+\begin{tikzpicture}
+
+\node[box] (click) at (0,0) {Submit event};
+\node[neutral] (check) at (0,-1.2) {Prevent default / check fields};
+\node[warn] (bad) at (-3,-2.7) {Show error\\clear after 3 seconds};
+\node[box] (good) at (3,-2.7) {Create li\\append to ul};
+\node[neutral] (clear) at (3,-4) {Clear inputs};
+\draw[flow](click)--(check);
+\draw[flow](check)--node[lab,above]{missing}(bad);
+\draw[flow](check)--node[lab,above]{valid}(good);
+\draw[flow](good)--(clear);
+
+\end{tikzpicture}
+\figtext{\stepcounter{jsfig}Figure \thejsfig. The submit handler validates input and updates the list in the DOM.}
+\end{center}
+
+\begin{center}
+\begin{tikzpicture}
+
+\node[neutral] (parent) at (0,0) {Button with listener};
+\node[box] (child) at (0,-1.3) {Span inside button};
+\node[warn] (click) at (3,-1.3) {Click};
+\draw[flow](click)--(child);
+\draw[flow](child)--node[lab,right]{bubbles}(parent);
+
+\end{tikzpicture}
+\figtext{\stepcounter{jsfig}Figure \thejsfig. When a child is clicked, target can be the child and currentTarget the listener element.}
+\end{center}
+
+An event listener takes an event type and a callback. The callback receives an event object. A click on a submit button can trigger form submission and page navigation. Prevent the default action when handling the submission in JavaScript.
+\begin{lstlisting}
+const button = document.querySelector('.btn');
+button.addEventListener('click', e => {
+  e.preventDefault();
+  console.log(e, e.target, e.target.className, e.target.id);
+  const form = document.querySelector('#my-form');
+  form.style.background = '#ccc';
+  document.body.classList.add('bg-dark');
+  document.querySelector('.items').lastElementChild
+    .innerHTML = '<h1>Hello</h1>';
+});
+\end{lstlisting}
+Mouse events include \cde{mouseover} and \cde{mouseout}. The instructor also mentions input events and MDN's event reference. The event object can contain mouse coordinates. \cde{target} identifies the originating element, whose class and ID can be read. \cde{classList.add} and \cde{classList.remove} change classes. The example \cde{bg-dark} class gives a dark background and white text.
+\begin{lstlisting}
+button.addEventListener('mouseover', () => {
+  button.style.background = 'red';
+});
+button.addEventListener('mouseout', () => {
+  button.style.background = '';
+});
+\end{lstlisting}
+
+\subsection{Complete form demonstration}
+The application selects the form, inputs, message element and users list. Listen for the form's \cde{submit} event with a named callback. Read input \cde{value}, check for empty fields with \cde{||}, show an error, and remove the error after 3,000 milliseconds. On success, create an \cde{li}, append a text node containing the name and email, append the list item to the list, and clear both inputs.
+
+Save these examples as \cde{index.html} and \cde{main.js}. This self-contained reconstruction uses the same operations as the demonstration.
+\begin{lstlisting}[language={}]
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Users</title>
+  <style>
+    .container { max-width: 34rem; margin: auto; }
+    form { padding: 1rem; background: #eee; }
+    .error { color: #a00; }
+    .bg-dark { background: #222; color: white; }
+  </style>
+</head>
+<body>
+  <header><h1>Users</h1></header>
+  <section class="container">
+    <form id="my-form">
+      <div class="message" aria-live="polite"></div>
+      <label for="name">Name</label>
+      <input id="name" type="text">
+      <label for="email">Email</label>
+      <input id="email" type="email">
+      <input class="btn" type="submit" value="Add">
+    </form>
+    <ul id="users"></ul>
+  </section>
+  <script src="main.js"></script>
+</body>
+</html>
+\end{lstlisting}
+\clearpage
+\textcolor{teal}{\textbf{main.js}}\par
+\begin{lstlisting}
+const myForm = document.querySelector('#my-form');
+const nameInput = document.querySelector('#name');
+const emailInput = document.querySelector('#email');
+const msg = document.querySelector('.message');
+const userList = document.querySelector('#users');
+
+myForm.addEventListener('submit', onSubmit);
+function onSubmit(e) {
+  e.preventDefault();
+  if (nameInput.value === '' || emailInput.value === '') {
+    msg.classList.add('error');
+    msg.innerHTML = 'Please enter all fields';
+    setTimeout(() => {
+      msg.classList.remove('error');
+      msg.innerHTML = '';
+    }, 3000);
+    return;
+  }
+  const li = document.createElement('li');
+  li.appendChild(document.createTextNode(
+    `${nameInput.value}: ${emailInput.value}`
+  ));
+  userList.appendChild(li);
+  nameInput.value = '';
+  emailInput.value = '';
+}
+\end{lstlisting}
+The instructor first tests an alert and a success log, then replaces the alert with an in-page message. \cde{setTimeout} schedules a callback after a delay in milliseconds. The demonstration adds users such as Kevin Smith and Brad Traversy. Reloading clears the list because it only exists in the current UI.
+\tip{The example clears the message content while keeping the message element for later errors. The spoken demonstration removes the message element itself, which would prevent it from being displayed again without reinsertion. Repeated submissions can also leave multiple timers pending. Browser email validation may run before the submit listener. This basic check does not replace server-side validation.}
+
+For persistence, the instructor suggests a backend such as Node.js, PHP, or Python connected to a database. The browser can send requests using fetch or Ajax. Local storage can keep data in the user's browser. These are further-study topics and are not implemented in the demonstration.
+
+\clearpage
+\section*{Revision exercises}
+\addcontentsline{toc}{section}{Revision exercises}
+\begin{enumerate}
+\item Explain why a constant array can be modified but cannot be reassigned.
+\item Predict the result of \cde{'Hello world'.substring(0, 5)}.
+\item Use \cde{filter} and \cde{map} to extract completed task titles.
+\item Explain the difference between \cde{==} and \cde{===}.
+\item Describe how a class method is shared by instances.
+\item Select all list items and change their text.
+\item Explain why the form uses \cde{preventDefault()} and a text node.
+\end{enumerate}
+\subsection*{Selected answers}
+\begin{lstlisting}
+const tasks = [
+  { title: 'Read', done: true },
+  { title: 'Write', done: false }
+];
+const titles = tasks.filter(t => t.done).map(t => t.title);
+console.log(titles); // ['Read']
+document.querySelectorAll('li').forEach(li => {
+  li.textContent = 'Updated';
+});
+\end{lstlisting}
+The substring is \cde{Hello}. Strict equality compares types as well as values. A class method normally lives on the prototype. Preventing default stops the form navigation, and a text node inserts user input without interpreting it as HTML.
+
+\end{document}
