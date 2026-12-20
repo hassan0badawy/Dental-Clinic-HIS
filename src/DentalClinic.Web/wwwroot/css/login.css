@@ -2,8 +2,8 @@
 
 :root {
     font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
-    color: #133136;
-    background: #e6f6f4;
+    color: #103c61;
+    background: #d7f3ff;
 }
 
 html {
@@ -25,7 +25,7 @@ body {
     padding: 92px 20px 36px;
     background:
         radial-gradient(ellipse at 68% 50%, rgba(255, 255, 255, 0.55), transparent 48%),
-        linear-gradient(125deg, #d7f3f0, #eef9f8 55%, #d9eff8);
+        linear-gradient(125deg, #c2eaff, #dff6ff 55%, #c3ecff);
 }
 
 .login-orb {
@@ -34,7 +34,7 @@ body {
     width: min(34vw, 430px);
     aspect-ratio: 1;
     border-radius: 50%;
-    background: #0f766e;
+    background: #087bc1;
     pointer-events: none;
 }
 
@@ -190,8 +190,8 @@ body {
 
 .form-group input:focus {
     outline: none;
-    border-color: #0f766e;
-    box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.14);
+    border-color: #087bc1;
+    box-shadow: 0 0 0 4px rgba(8, 123, 193, 0.14);
 }
 
 .btn-primary {
@@ -201,8 +201,8 @@ body {
     border: 0;
     border-radius: 10px;
     color: #fff;
-    background: linear-gradient(135deg, #0f766e, #0d5c56);
-    box-shadow: 0 9px 18px rgba(15, 118, 110, 0.22);
+    background: linear-gradient(135deg, #087bc1, #055f99);
+    box-shadow: 0 9px 18px rgba(8, 103, 169, 0.22);
     cursor: pointer;
     font: inherit;
     font-size: 15px;
@@ -212,8 +212,8 @@ body {
 
 .btn-primary:hover:not(:disabled) {
     transform: translateY(-2px);
-    background: #115e59;
-    box-shadow: 0 12px 22px rgba(15, 118, 110, 0.28);
+    background: #0568a9;
+    box-shadow: 0 12px 22px rgba(8, 103, 169, 0.28);
 }
 
 .btn-primary:disabled {

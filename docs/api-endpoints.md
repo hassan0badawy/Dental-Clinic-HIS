@@ -25,10 +25,13 @@ Validation (`400`) and conflict (`409`) responses use a consistent JSON envelope
 | --- | --- | --- | --- | --- |
 | `POST /api/auth/login`, `POST /api/auth/logout` | Allow | Allow | Allow | Allow |
 | `GET /api/auth/me` | 401 | Allow | Allow | Allow |
+| `PUT /api/auth/me` | 401 | 403 | 403 | Allow |
 | `POST /api/contact` | Allow | Allow | Allow | Allow |
 | `/api/users/*` | 401 | 403 | 403 | Allow |
-| `GET /api/doctors` | 401 | Allow | Allow | Allow |
-| `GET /api/doctors/me`, `GET /api/visits/mine` | 401 | 403 | Allow | 403 |
+| `GET /api/doctors`, `GET /api/doctors/{id}` | 401 | Allow | Allow | Allow |
+| `GET /api/doctors/admin`, `GET /api/doctors/admin/{id}`, `POST /api/doctors`, `PUT /api/doctors/{id}` | 401 | 403 | 403 | Allow |
+| `GET /api/doctors/me`, `PUT /api/doctors/me` | 401 | 403 | Allow | 403 |
+| `GET /api/visits/my-doctor`, `GET /api/visits/mine` | 401 | 403 | Allow | 403 |
 | `/api/patients/*` | 401 | Allow | Allow | Allow |
 | `GET /api/patients/{id}/visits`, `GET /api/visits/{id}` | 401 | Allow | Allow | Allow |
 | `POST/PUT/PATCH /api/visits*` | 401 | 403 | Own visits | Allow |
@@ -40,7 +43,8 @@ Validation (`400`) and conflict (`409`) responses use a consistent JSON envelope
 | --- | --- | --- | --- |
 | `POST` | `/api/auth/login` | Public | Sign in with `{ "email", "password" }`; sets `DentalClinic.Auth` HttpOnly cookie |
 | `POST` | `/api/auth/logout` | Public | Sign out and clear the session cookie |
-| `GET` | `/api/auth/me` | Authenticated | Return the signed-in user's ID, full name, email, and role |
+| `GET` | `/api/auth/me` | Authenticated | Return the signed-in user's ID, full name, email, phone, address, role, status, and creation date |
+| `PUT` | `/api/auth/me` | AdminOnly | Update the signed-in Admin's own `fullName`, `phone`, and `address` |
 
 ## Staff & Doctor Account Management (`/api/users`)
 
@@ -56,8 +60,14 @@ Validation (`400`) and conflict (`409`) responses use a consistent JSON envelope
 
 | Method | Route | Access | Description |
 | --- | --- | --- | --- |
-| `GET` | `/api/doctors` | Authenticated | List active doctors (`doctorId`, `fullName`, `specialty`) |
-| `GET` | `/api/doctors/me` | Doctor | Return `{ "doctorId" }` linked to the signed-in doctor account |
+| `GET` | `/api/doctors` | ClinicStaff | List doctor profiles (`DoctorResponse[]`); Admins also see inactive doctors |
+| `GET` | `/api/doctors/{id}` | ClinicStaff | Get one doctor profile by `doctorId` (`DoctorResponse`) or `404` |
+| `GET` | `/api/doctors/admin` | AdminOnly | List all doctors including `calendarId` and inactive accounts (`AdminDoctorResponse[]`) |
+| `GET` | `/api/doctors/admin/{id}` | AdminOnly | Get one doctor with admin fields (`AdminDoctorResponse`) or `404` |
+| `POST` | `/api/doctors` | AdminOnly | Create a Doctor user account and linked `Doctor` profile transactionally (`201`, `400`, or `409`) |
+| `PUT` | `/api/doctors/{id}` | AdminOnly | Update a Doctor account and profile including `specialty`, `bio`, `calendarId`, and `isActive` |
+| `GET` | `/api/doctors/me` | DoctorOnly | Return the signed-in doctor's full `DoctorResponse` profile (`404` if missing) |
+| `PUT` | `/api/doctors/me` | DoctorOnly | Update the signed-in doctor's own `specialty` and `bio` |
 
 ## Patients (`/api/patients`)
 
@@ -76,6 +86,7 @@ Patient form fields: `FullName`, `DateOfBirth` (`yyyy-MM-dd`), `Phone`, `Email`,
 | Method | Route | Access | Description |
 | --- | --- | --- | --- |
 | `GET` | `/api/patients/{patientId}/visits` | Admin, Doctor, Staff | Patient's visit history, newest first |
+| `GET` | `/api/visits/my-doctor` | Doctor | Return `{ "doctorId" }` linked to the signed-in doctor account (used by visit forms) |
 | `GET` | `/api/visits/mine` | Doctor | Signed-in doctor's profile info and visits |
 | `GET` | `/api/visits/{id}` | Admin, Doctor, Staff | Single visit with procedures |
 | `POST` | `/api/visits` | Admin, Doctor | Create a visit (doctors are locked to their own `doctorId`) |

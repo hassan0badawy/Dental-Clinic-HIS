@@ -61,36 +61,107 @@
         return '/pages/login.html';
     }
 
-    // Points every "dashboard" link at the signed-in role's own home page.
-    // Doctors: the sidebar's "Dashboard / Overview" opens the doctor dashboard instead of the patient list.
+    // Points every "dashboard" link at the signed-in role's own home page and ensures
+    // role-appropriate navigation links exist on every workspace page.
     function applyRoleNavigation(user) {
         const home = getDashboardUrlForRole(user.role);
         document.querySelectorAll('[data-dashboard-link]').forEach(link => { link.href = home; });
+
+        const nav = document.querySelector('.sidebar__nav');
+        const profileLink = nav ? nav.querySelector('a[href="/pages/profile.html"]') : null;
+        const pathname = window.location.pathname;
+
+        const createSidebarLink = (href, label, svgInner, attrName, isActive) => {
+            const link = document.createElement('a');
+            link.className = 'sidebar__link';
+            link.href = href;
+            link.setAttribute(attrName, '');
+            link.innerHTML = `<svg viewBox="0 0 24 24">${svgInner}</svg><span>${label}</span>`;
+            link.classList.toggle('is-active', isActive);
+            return link;
+        };
+
+        const doctorIconSvg = '<path d="M12 2a5 5 0 0 1 5 5v2a5 5 0 0 1-10 0V7a5 5 0 0 1 5-5z" /><path d="M4 21v-1a7 7 0 0 1 14 0v1" />';
+        const staffIconSvg = '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />';
+        const docProfileIconSvg = '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" />';
+
+        if (user.role === 'Admin') {
+            if (nav) {
+                const firstLink = nav.querySelector('a');
+                let staffLink = nav.querySelector('a[href="/pages/staff.html"]');
+                if (!staffLink) {
+                    staffLink = createSidebarLink(
+                        '/pages/staff.html',
+                        'Staff &amp; Doctors',
+                        staffIconSvg,
+                        'data-admin-staff-link',
+                        pathname.endsWith('/staff.html')
+                    );
+                    if (firstLink) firstLink.after(staffLink); else nav.prepend(staffLink);
+                }
+                if (!nav.querySelector('a[href="/pages/doctors.html"]')) {
+                    const doctorsLink = createSidebarLink(
+                        '/pages/doctors.html',
+                        'Doctors Management',
+                        doctorIconSvg,
+                        'data-admin-doctors-link',
+                        pathname.endsWith('/doctors.html')
+                    );
+                    staffLink.after(doctorsLink);
+                }
+            }
+            return;
+        }
+
+        if (user.role === 'Staff' || user.role === 'Doctor') {
+            if (nav && !nav.querySelector('a[href="/pages/doctors.html"]')) {
+                const doctorsDirLink = createSidebarLink(
+                    '/pages/doctors.html',
+                    'Doctors Directory',
+                    doctorIconSvg,
+                    'data-doctors-dir-link',
+                    pathname.endsWith('/doctors.html')
+                );
+                if (profileLink) profileLink.before(doctorsDirLink); else nav.append(doctorsDirLink);
+            }
+        }
 
         if (user.role !== 'Doctor') {
             return;
         }
 
         // Doctors get a "My visits" tab in the sidebar on every page
-        const nav = document.querySelector('.sidebar__nav');
         if (nav && !nav.querySelector('[data-my-visits-link]')) {
-            const link = document.createElement('a');
-            link.className = 'sidebar__link';
-            link.href = '/pages/my-visits.html';
-            link.setAttribute('data-my-visits-link', '');
-            link.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /><path d="M8 15l2.5 2.5L16 13" /></svg><span>My visits</span>';
-            link.classList.toggle('is-active', window.location.pathname.endsWith('/my-visits.html'));
+            const link = createSidebarLink(
+                '/pages/my-visits.html',
+                'My visits',
+                '<rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /><path d="M8 15l2.5 2.5L16 13" />',
+                'data-my-visits-link',
+                pathname.endsWith('/my-visits.html')
+            );
             // sits right under "Register Patient" (falls back to the end of the menu)
             const anchor = nav.querySelector('a[href*="register.html"]');
             if (anchor) anchor.after(link); else nav.append(link);
         }
-        const onPatientsPage = window.location.pathname.endsWith('/patients.html');
+
+        if (nav && !nav.querySelector('a[href="/pages/doctor-profile.html"]')) {
+            const doctorProfileLink = createSidebarLink(
+                '/pages/doctor-profile.html',
+                'Doctor Profile',
+                docProfileIconSvg,
+                'data-doctor-profile-link',
+                pathname.endsWith('/doctor-profile.html')
+            );
+            if (profileLink) profileLink.before(doctorProfileLink); else nav.append(doctorProfileLink);
+        }
+
+        const onPatientsPage = pathname.endsWith('/patients.html');
         document.querySelectorAll('.sidebar__nav a').forEach(link => {
             const label = link.textContent.trim();
             if (label === 'Dashboard / Overview' && !link.hasAttribute('data-admin-nav') && link.id !== 'nav-admin-dashboard') {
                 link.href = home;
                 link.removeAttribute('data-nav');
-                link.classList.toggle('is-active', window.location.pathname.endsWith('/doctor-home.html'));
+                link.classList.toggle('is-active', pathname.endsWith('/doctor-home.html'));
             } else if (onPatientsPage && link.id === 'nav-patients-link') {
                 link.classList.add('is-active');
             }
