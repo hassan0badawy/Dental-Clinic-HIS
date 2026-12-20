@@ -1,4 +1,3 @@
-```javascript
 // OWNER: P4 - byrsm el table w el pagination w el edit/delete
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -397,4 +396,3 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 });
-```
