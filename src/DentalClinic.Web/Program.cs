@@ -50,6 +50,8 @@ builder.Services.AddScoped<PhotoStorageService>();
 builder.Services.AddScoped<PatientRegistrationService>();
 builder.Services.AddScoped<PatientManagementService>();
 builder.Services.AddScoped<VisitService>(); // P3
+builder.Services.AddScoped<StatsService>(); // P5
+builder.Services.AddScoped<ContactService>(); // P5
 
 builder.Services.AddAuthentication("CookieAuth")
     .AddCookie("CookieAuth", options =>
