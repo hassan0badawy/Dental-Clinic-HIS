@@ -16,7 +16,14 @@ public static class DbSeeder
         var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>();
         var configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
 
-        await db.Database.MigrateAsync();
+        if (db.Database.ProviderName?.Contains("Npgsql", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            await db.Database.MigrateAsync();
+        }
+        else
+        {
+            await db.Database.EnsureCreatedAsync();
+        }
 
         var staffEmail = "staff@example.test";
         var adminEmail = "admin@example.test";

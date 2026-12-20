@@ -13,10 +13,18 @@ namespace DentalClinic.Web.Data
         public DbSet<Doctor> Doctors => Set<Doctor>();
         public DbSet<Patient> Patients => Set<Patient>();
         public DbSet<User> Users => Set<User>();
+        public DbSet<Appointment> Appointments => Set<Appointment>(); // STAND-IN P2
+        public DbSet<Visit> Visits => Set<Visit>();            // P3
+        public DbSet<Procedure> Procedures => Set<Procedure>(); // P3
+        public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>(); // P5
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            var nowSql = Database.ProviderName?.Contains("Sqlite", StringComparison.OrdinalIgnoreCase) == true
+                ? "CURRENT_TIMESTAMP"
+                : "NOW()";
 
             modelBuilder.Entity<User>(e =>
             {
@@ -42,25 +50,25 @@ namespace DentalClinic.Web.Data
                 .IsRequired();
 
                 e.Property(u => u.IsActive).HasDefaultValue(true);
-                e.Property(u => u.CreatedAt).HasDefaultValueSql("NOW()");
+                e.Property(u => u.CreatedAt).HasDefaultValueSql(nowSql);
             });
 
 
             modelBuilder.Entity<Patient>(e =>
             {
-                   e.ToTable("Patient");
+                e.ToTable("Patient");
 
-                   e.HasKey(p => p.PatientId);
-                   e.Property(p => p.PatientId).HasColumnName("PatientID").ValueGeneratedOnAdd();
+                e.HasKey(p => p.PatientId);
+                e.Property(p => p.PatientId).HasColumnName("PatientID").ValueGeneratedOnAdd();
 
-                   e.Property(p => p.FullName).HasMaxLength(100).IsRequired();
-                   e.Property(p => p.DateOfBirth).IsRequired();
-                   e.Property(p => p.Gender).HasMaxLength(10).IsRequired();
-                   e.Property(p => p.Phone).HasMaxLength(20).IsRequired();
-                   e.Property(p => p.Email).HasMaxLength(100);
-                   e.HasIndex(p => p.Email).IsUnique();
-                   e.Property(p => p.Address).HasMaxLength(255);
-                   e.Property(p => p.PhotoPath).HasMaxLength(255);
+                e.Property(p => p.FullName).HasMaxLength(100).IsRequired();
+                e.Property(p => p.DateOfBirth).IsRequired();
+                e.Property(p => p.Gender).HasMaxLength(10).IsRequired();
+                e.Property(p => p.Phone).HasMaxLength(20).IsRequired();
+                e.Property(p => p.Email).HasMaxLength(100);
+                e.HasIndex(p => p.Email).IsUnique();
+                e.Property(p => p.Address).HasMaxLength(255);
+                e.Property(p => p.PhotoPath).HasMaxLength(255);
             });
 
             modelBuilder.Entity<Doctor>(e =>
@@ -81,6 +89,90 @@ namespace DentalClinic.Web.Data
                     .WithOne()
                     .HasForeignKey<Doctor>(d => d.UserId)
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+
+            // ===== STAND-IN: Appointment (P2) - replace with the teammate's real version once pushed =====
+            modelBuilder.Entity<Appointment>(e =>
+            {
+                var statuses = string.Join(",", Enum.GetNames<AppointmentStatus>().Select(x => $"'{x}'"));
+                e.ToTable("Appointment", t =>
+                    t.HasCheckConstraint("CK_Appointment_Status", $"\"Status\" IN ({statuses})"));
+                e.HasKey(a => a.AppointmentId);
+                e.Property(a => a.AppointmentId).HasColumnName("AppointmentID").ValueGeneratedOnAdd();
+                e.Property(a => a.PatientId).HasColumnName("PatientID");
+                e.Property(a => a.DoctorId).HasColumnName("DoctorID");
+                e.Property(a => a.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+                e.Property(a => a.GoogleEventId).HasMaxLength(255);
+                e.Property(a => a.CreatedAt).HasDefaultValueSql(nowSql);
+                e.HasOne(a => a.Patient).WithMany().HasForeignKey(a => a.PatientId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(a => a.Doctor).WithMany().HasForeignKey(a => a.DoctorId).OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // ===== P3 (Phase 2): Visit + Procedure =====
+            modelBuilder.Entity<Visit>(e =>
+            {
+                var types = string.Join(",", Enum.GetNames<VisitType>().Select(x => $"'{x}'"));
+                var statuses = string.Join(",", Enum.GetNames<VisitStatus>().Select(x => $"'{x}'"));
+
+                e.ToTable("Visit", t =>
+                {
+                    t.HasCheckConstraint("CK_Visit_Type", $"\"VisitType\" IN ({types})");
+                    t.HasCheckConstraint("CK_Visit_Status", $"\"Status\" IN ({statuses})");
+                });
+
+                e.HasKey(v => v.VisitId);
+                e.Property(v => v.VisitId).HasColumnName("VisitID").ValueGeneratedOnAdd();
+                e.Property(v => v.PatientId).HasColumnName("PatientID");
+                e.Property(v => v.DoctorId).HasColumnName("DoctorID");
+                e.Property(v => v.AppointmentId).HasColumnName("AppointmentID");
+
+                e.Property(v => v.VisitType).HasConversion<string>().HasMaxLength(20).IsRequired();
+                e.Property(v => v.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
+                e.Property(v => v.VisitDate).IsRequired();
+                e.Property(v => v.Diagnosis).HasMaxLength(500);
+                e.Property(v => v.ClinicalNotes).HasMaxLength(2000);
+                e.Property(v => v.FollowUpNotes).HasMaxLength(500);
+                e.Property(v => v.CreatedAt).HasDefaultValueSql(nowSql);
+                e.Property(v => v.PreviousVisitId).HasColumnName("PreviousVisitID");
+                e.Property(v => v.Version).HasDefaultValue(1);
+                e.Property(v => v.AmendmentReason).HasMaxLength(500);
+
+                e.HasOne(v => v.Patient).WithMany().HasForeignKey(v => v.PatientId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(v => v.Doctor).WithMany().HasForeignKey(v => v.DoctorId).OnDelete(DeleteBehavior.Restrict);
+                e.HasOne(v => v.Appointment).WithMany().HasForeignKey(v => v.AppointmentId).OnDelete(DeleteBehavior.SetNull);
+                e.HasOne(v => v.PreviousVisit).WithMany().HasForeignKey(v => v.PreviousVisitId).OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(v => v.PreviousVisitId).IsUnique();   // a visit can be amended only once (amend its latest version instead)
+                e.HasIndex(v => new { v.PatientId, v.VisitDate });
+            });
+
+            modelBuilder.Entity<Procedure>(e =>
+            {
+                e.ToTable("Procedure");
+                e.HasKey(p => p.ProcedureId);
+                e.Property(p => p.ProcedureId).HasColumnName("ProcedureID").ValueGeneratedOnAdd();
+                e.Property(p => p.VisitId).HasColumnName("VisitID");
+                e.Property(p => p.Name).HasMaxLength(100).IsRequired();
+                e.Property(p => p.Notes).HasMaxLength(500);
+                e.HasOne(p => p.Visit).WithMany(v => v.Procedures).HasForeignKey(p => p.VisitId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // ===== P5 (Phase 2): ContactMessage =====
+            modelBuilder.Entity<ContactMessage>(e =>
+            {
+                e.ToTable("ContactMessage");
+                e.HasKey(m => m.ContactMessageId);
+                e.Property(m => m.ContactMessageId).HasColumnName("ContactMessageID").ValueGeneratedOnAdd();
+
+                e.Property(m => m.FullName).HasMaxLength(100).IsRequired();
+                e.Property(m => m.Email).HasMaxLength(100).IsRequired();
+                e.Property(m => m.Phone).HasMaxLength(20);
+                e.Property(m => m.Subject).HasMaxLength(150);
+                e.Property(m => m.Message).HasMaxLength(2000).IsRequired();
+                e.Property(m => m.IsRead).HasDefaultValue(false);
+                e.Property(m => m.CreatedAt).HasDefaultValueSql(nowSql);
+
+                e.HasIndex(m => new { m.IsRead, m.CreatedAt });
             });
         }
     }

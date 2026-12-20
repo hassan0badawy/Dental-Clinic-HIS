@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220013113_AddDoctorProfile";
+    public override string LastMigrationId => "20261220031807_ReconcileDoctorProfileForP1";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,104 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("DentalClinic.Web.Models.Appointment", b =>
+            {
+                var appointmentId = b.Property<int>("AppointmentId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("AppointmentID");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(appointmentId);
+
+                b.Property<DateTime>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasDefaultValueSql("NOW()");
+
+                b.Property<int>("DoctorId")
+                    .HasColumnType("integer")
+                    .HasColumnName("DoctorID");
+
+                b.Property<DateTime>("EndTime")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("GoogleEventId")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
+                b.Property<int>("PatientId")
+                    .HasColumnType("integer")
+                    .HasColumnName("PatientID");
+
+                b.Property<DateTime>("StartTime")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.HasKey("AppointmentId");
+
+                b.HasIndex("DoctorId");
+
+                b.HasIndex("PatientId");
+
+                b.ToTable("Appointment", t =>
+                    {
+                        t.HasCheckConstraint("CK_Appointment_Status", "\"Status\" IN ('Booked','Completed','Cancelled','NoShow')");
+                    });
+            });
+
+        modelBuilder.Entity("DentalClinic.Web.Models.ContactMessage", b =>
+            {
+                var contactMessageId = b.Property<int>("ContactMessageId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("ContactMessageID");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(contactMessageId);
+
+                b.Property<DateTime>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasDefaultValueSql("NOW()");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("FullName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<bool>("IsRead")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false);
+
+                b.Property<string>("Message")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)");
+
+                b.Property<string>("Phone")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<string>("Subject")
+                    .HasMaxLength(150)
+                    .HasColumnType("character varying(150)");
+
+                b.HasKey("ContactMessageId");
+
+                b.HasIndex("IsRead", "CreatedAt");
+
+                b.ToTable("ContactMessage");
+            });
 
         modelBuilder.Entity("DentalClinic.Web.Models.Doctor", b =>
             {
@@ -108,6 +206,41 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Patient");
             });
 
+        modelBuilder.Entity("DentalClinic.Web.Models.Procedure", b =>
+            {
+                var procedureId = b.Property<int>("ProcedureId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("ProcedureID");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(procedureId);
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("Notes")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<DateTime>("PerformedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int?>("ToothNumber")
+                    .HasColumnType("integer");
+
+                b.Property<int>("VisitId")
+                    .HasColumnType("integer")
+                    .HasColumnName("VisitID");
+
+                b.HasKey("ProcedureId");
+
+                b.HasIndex("VisitId");
+
+                b.ToTable("Procedure");
+            });
+
         modelBuilder.Entity("DentalClinic.Web.Models.User", b =>
             {
                 var userId = b.Property<int>("UserId")
@@ -166,6 +299,111 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("DentalClinic.Web.Models.Visit", b =>
+            {
+                var visitId = b.Property<int>("VisitId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("VisitID");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(visitId);
+
+                b.Property<string>("AmendmentReason")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<int?>("AppointmentId")
+                    .HasColumnType("integer")
+                    .HasColumnName("AppointmentID");
+
+                b.Property<string>("ClinicalNotes")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasDefaultValueSql("NOW()");
+
+                b.Property<string>("Diagnosis")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<int>("DoctorId")
+                    .HasColumnType("integer")
+                    .HasColumnName("DoctorID");
+
+                b.Property<DateOnly?>("FollowUpDate")
+                    .HasColumnType("date");
+
+                b.Property<string>("FollowUpNotes")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<int>("PatientId")
+                    .HasColumnType("integer")
+                    .HasColumnName("PatientID");
+
+                b.Property<int?>("PreviousVisitId")
+                    .HasColumnType("integer")
+                    .HasColumnName("PreviousVisitID");
+
+                b.Property<string>("Status")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<int>("Version")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(1);
+
+                b.Property<DateTime>("VisitDate")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("VisitType")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.HasKey("VisitId");
+
+                b.HasIndex("AppointmentId");
+
+                b.HasIndex("DoctorId");
+
+                b.HasIndex("PreviousVisitId")
+                    .IsUnique();
+
+                b.HasIndex("PatientId", "VisitDate");
+
+                b.ToTable("Visit", t =>
+                    {
+                        t.HasCheckConstraint("CK_Visit_Status", "\"Status\" IN ('InProgress','Completed','Cancelled')");
+
+                        t.HasCheckConstraint("CK_Visit_Type", "\"VisitType\" IN ('Consultation','Treatment','FollowUp')");
+                    });
+            });
+
+        modelBuilder.Entity("DentalClinic.Web.Models.Appointment", b =>
+            {
+                b.HasOne("DentalClinic.Web.Models.Doctor", "Doctor")
+                    .WithMany()
+                    .HasForeignKey("DoctorId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("DentalClinic.Web.Models.Patient", "Patient")
+                    .WithMany()
+                    .HasForeignKey("PatientId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Doctor");
+
+                b.Navigation("Patient");
+            });
+
         modelBuilder.Entity("DentalClinic.Web.Models.Doctor", b =>
             {
                 b.HasOne("DentalClinic.Web.Models.User", "User")
@@ -175,6 +413,55 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("User");
+            });
+
+        modelBuilder.Entity("DentalClinic.Web.Models.Procedure", b =>
+            {
+                b.HasOne("DentalClinic.Web.Models.Visit", "Visit")
+                    .WithMany("Procedures")
+                    .HasForeignKey("VisitId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Visit");
+            });
+
+        modelBuilder.Entity("DentalClinic.Web.Models.Visit", b =>
+            {
+                b.HasOne("DentalClinic.Web.Models.Appointment", "Appointment")
+                    .WithMany()
+                    .HasForeignKey("AppointmentId")
+                    .OnDelete(DeleteBehavior.SetNull);
+
+                b.HasOne("DentalClinic.Web.Models.Doctor", "Doctor")
+                    .WithMany()
+                    .HasForeignKey("DoctorId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("DentalClinic.Web.Models.Patient", "Patient")
+                    .WithMany()
+                    .HasForeignKey("PatientId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("DentalClinic.Web.Models.Visit", "PreviousVisit")
+                    .WithMany()
+                    .HasForeignKey("PreviousVisitId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("Appointment");
+
+                b.Navigation("Doctor");
+
+                b.Navigation("Patient");
+
+                b.Navigation("PreviousVisit");
+            });
+
+        modelBuilder.Entity("DentalClinic.Web.Models.Visit", b =>
+            {
+                b.Navigation("Procedures");
             });
 #pragma warning restore 612, 618
     }

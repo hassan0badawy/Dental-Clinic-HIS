@@ -1,3 +1,4 @@
+```css
 /* OWNER: P3 - styles lel registration bas */
 
 .form-panel {
@@ -52,10 +53,10 @@
 .form-field input[type="file"] {
     width: 100%;
     padding: 9px 10px;
-    border: 1px dashed #b9cecc;
+    border: 1px dashed #b9cddc;
     border-radius: 8px;
     color: var(--color-muted);
-    background: #fbfdfd;
+    background: #fbfdff;
     font-size: 12px;
 }
 
@@ -173,7 +174,7 @@
 .photo-preview--placeholder {
     display: grid;
     place-items: center;
-    color: #8aa0a2;
+    color: #8aa0b2;
     font-size: 12px;
 }
 
@@ -240,3 +241,4 @@
         flex: 1;
     }
 }
+```

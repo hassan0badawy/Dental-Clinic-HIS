@@ -1,0 +1,164 @@
+<!-- OWNER: P3 - doctor dashboard (landing page after a Doctor logs in) -->
+<!DOCTYPE html>
+<html lang="en" class="auth-pending">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Doctor Dashboard — Denta Care HIS</title>
+    <link rel="stylesheet" href="/css/layout.css?v=phase2-3" />
+    <link rel="stylesheet" href="/css/dashboard.css?v=phase2-3" />
+    <link rel="stylesheet" href="/css/patients.css?v=phase2-3" />
+    <link rel="stylesheet" href="/css/visits.css?v=phase2-5" />
+</head>
+<body>
+<div class="protected-content" hidden>
+    <div class="app-shell">
+        <aside class="sidebar" aria-label="Primary navigation">
+            <a class="sidebar__brand" href="/pages/patients.html" data-dashboard-link>
+                <img src="/img/tooth-logo.svg" alt="Denta Care logo" />
+                <div class="sidebar__brand-text">
+                    <strong>Denta Care</strong>
+                    <small>Clinic Workspace</small>
+                </div>
+            </a>
+
+            <nav class="sidebar__nav">
+                <a class="sidebar__link is-active" href="/pages/patients.html" data-dashboard-link>
+                    <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" /></svg>
+                    <span>Dashboard / Overview</span>
+                </a>
+                <a class="sidebar__link" href="/pages/patients.html#patients-section" >
+                    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M15 8h2M15 12h2M7 16h10" /></svg>
+                    <span>Patients</span>
+                </a>
+                <a class="sidebar__link" href="/pages/register.html" >
+                    <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="8.5" cy="7" r="4" /><line x1="20" y1="8" x2="20" y2="14" /><line x1="23" y1="11" x2="17" y2="11" /></svg>
+                    <span>Register Patient</span>
+                </a>
+                <a class="sidebar__link" href="/pages/profile.html" >
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+                    <span>My Profile</span>
+                </a>
+            </nav>
+
+            <div class="sidebar__footer">
+                <div class="sidebar__user">
+                    <strong data-user-name>User</strong>
+                    <span data-user-role>Role</span>
+                </div>
+                <button class="sidebar__link sidebar__logout" type="button" data-logout>
+                    <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
+                    <span>Logout</span>
+                </button>
+            </div>
+        </aside>
+        <div class="sidebar-backdrop" data-sidebar-close></div>
+
+        <div class="app-main">
+            <header class="topbar">
+                <div class="topbar__left">
+                    <button class="sidebar-toggle" type="button" data-sidebar-toggle aria-label="Toggle navigation menu">
+                        <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" /></svg>
+                    </button>
+                    <span class="topbar__title">Doctor Dashboard</span>
+                </div>
+                <div class="topbar__actions">
+                    <span class="staff-greeting">
+                        Signed in as <strong data-user-name></strong>
+                        <span class="role-pill" data-user-role></span>
+                    </span>
+                </div>
+            </header>
+
+            <main class="page-container">
+                <p id="home-status" class="status-message" role="status" aria-live="polite">Loading...</p>
+
+                <div id="home-content" hidden>
+                    <section class="page-heading">
+                        <div>
+                            <p class="eyebrow">DOCTOR <span>·</span> DASHBOARD</p>
+                            <h1 id="home-title">Welcome</h1>
+                            <p class="muted" id="home-subtitle">Your visits and patients in one place.</p>
+                        </div>
+                        <a class="button button--primary" href="/pages/register.html">+ Add Patient</a>
+                    </section>
+
+                    <section class="stats-grid" aria-label="Doctor summary statistics">
+                    <div class="stat-card">
+                        <div class="stat-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg></div>
+                        <div class="stat-card__body">
+                            <strong id="stat-today">—</strong>
+                            <span>Visits Today</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card__icon stat-card__icon--cyan" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg></div>
+                        <div class="stat-card__body">
+                            <strong id="stat-progress">—</strong>
+                            <span>Visits In Progress</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></svg></div>
+                        <div class="stat-card__body">
+                            <strong id="stat-completed">—</strong>
+                            <span>Completed Visits</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card__icon stat-card__icon--cyan" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /></svg></div>
+                        <div class="stat-card__body">
+                            <strong id="stat-patients">—</strong>
+                            <span>Total Patients</span>
+                        </div>
+                    </div>
+                    </section>
+
+                    <section class="panel" aria-labelledby="home-patients-title">
+                        <div class="panel__heading">
+                            <div>
+                                <h2 id="home-patients-title">Patients</h2>
+                                <p class="muted">Search a patient to open the profile or start a new visit.</p>
+                            </div>
+                            <label class="search-field">
+                                <span class="visually-hidden">Search patients</span>
+                                <input id="home-patient-search" type="search" placeholder="Search patients..." autocomplete="off" />
+                            </label>
+                        </div>
+                        <p id="home-patients-status" class="status-message" role="status" aria-live="polite"></p>
+                        <div class="table-wrap">
+                            <table class="data-table">
+                                <thead>
+                                <tr>
+                                    <th scope="col">ID</th>
+                                    <th scope="col">Patient name</th>
+                                    <th scope="col">Date of birth</th>
+                                    <th scope="col">Contact</th>
+                                    <th scope="col">Actions</th>
+                                </tr>
+                                </thead>
+                                <tbody id="home-patients-body"></tbody>
+                            </table>
+                        </div>
+                        <p class="muted" style="margin-top:14px"><a href="/pages/patients.html">View all patients →</a></p>
+                    </section>
+
+                    <section class="panel" style="margin-top:24px" aria-labelledby="home-visits-title">
+                        <div class="panel__heading">
+                            <div>
+                                <h2 id="home-visits-title">Recent visits</h2>
+                                <p class="muted">Your 5 latest visits.</p>
+                            </div>
+                            <a class="button button--secondary" href="/pages/my-visits.html">View all my visits →</a>
+                        </div>
+                        <div id="home-visits"></div>
+                    </section>
+                </div>
+            </main>
+        </div>
+    </div>
+</div>
+<script src="/js/common.js?v=phase2-3"></script>
+<script src="/js/doctor-home.js?v=phase2-5"></script>
+</body>
+</html>

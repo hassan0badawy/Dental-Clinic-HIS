@@ -1,0 +1,128 @@
+<!-- OWNER: P3 - doctor "My visits" page: all of the signed-in doctor's visits -->
+<!DOCTYPE html>
+<html lang="en" class="auth-pending">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My visits — Denta Care HIS</title>
+    <link rel="stylesheet" href="/css/layout.css?v=phase2-4" />
+    <link rel="stylesheet" href="/css/dashboard.css?v=phase2-4" />
+    <link rel="stylesheet" href="/css/patients.css?v=phase2-4" />
+    <link rel="stylesheet" href="/css/visits.css?v=phase2-5" />
+</head>
+<body>
+<div class="protected-content" hidden>
+    <div class="app-shell">
+        <aside class="sidebar" aria-label="Primary navigation">
+            <a class="sidebar__brand" href="/pages/patients.html" data-dashboard-link>
+                <img src="/img/tooth-logo.svg" alt="Denta Care logo" />
+                <div class="sidebar__brand-text">
+                    <strong>Denta Care</strong>
+                    <small>Clinic Workspace</small>
+                </div>
+            </a>
+
+            <nav class="sidebar__nav">
+                <a class="sidebar__link" href="/pages/patients.html" data-dashboard-link>
+                    <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" /></svg>
+                    <span>Dashboard / Overview</span>
+                </a>
+                <a class="sidebar__link" href="/pages/patients.html#patients-section" >
+                    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M15 8h2M15 12h2M7 16h10" /></svg>
+                    <span>Patients</span>
+                </a>
+                <a class="sidebar__link" href="/pages/register.html" >
+                    <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="8.5" cy="7" r="4" /><line x1="20" y1="8" x2="20" y2="14" /><line x1="23" y1="11" x2="17" y2="11" /></svg>
+                    <span>Register Patient</span>
+                </a>
+                <a class="sidebar__link" href="/pages/profile.html" >
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+                    <span>My Profile</span>
+                </a>
+            </nav>
+
+            <div class="sidebar__footer">
+                <div class="sidebar__user">
+                    <strong data-user-name>User</strong>
+                    <span data-user-role>Role</span>
+                </div>
+                <button class="sidebar__link sidebar__logout" type="button" data-logout>
+                    <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
+                    <span>Logout</span>
+                </button>
+            </div>
+        </aside>
+        <div class="sidebar-backdrop" data-sidebar-close></div>
+
+        <div class="app-main">
+            <header class="topbar">
+                <div class="topbar__left">
+                    <button class="sidebar-toggle" type="button" data-sidebar-toggle aria-label="Toggle navigation menu">
+                        <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" /></svg>
+                    </button>
+                    <span class="topbar__title">My visits</span>
+                </div>
+                <div class="topbar__actions">
+                    <span class="staff-greeting">
+                        Signed in as <strong data-user-name></strong>
+                        <span class="role-pill" data-user-role></span>
+                    </span>
+                </div>
+            </header>
+
+            <main class="page-container">
+                <p id="mv-status" class="status-message" role="status" aria-live="polite">Loading...</p>
+
+                <div id="mv-content" hidden>
+                    <section class="page-heading">
+                        <div>
+                            <p class="eyebrow">DOCTOR <span>·</span> VISITS</p>
+                            <h1>My visits</h1>
+                            <p class="muted" id="mv-subtitle">All the visits recorded under your name, newest first.</p>
+                        </div>
+                    </section>
+
+                    <section class="doctor-stats" aria-label="My visits summary">
+                        <div class="doctor-stat"><strong id="mv-total">—</strong><span>Total visits</span></div>
+                        <div class="doctor-stat"><strong id="mv-today">—</strong><span>Today</span></div>
+                        <div class="doctor-stat"><strong id="mv-progress">—</strong><span>In progress</span></div>
+                        <div class="doctor-stat"><strong id="mv-completed">—</strong><span>Completed</span></div>
+                    </section>
+
+                    <section class="panel" aria-labelledby="mv-list-title">
+                        <div class="panel__heading mv-filters">
+                            <div>
+                                <h2 id="mv-list-title">Visit list</h2>
+                                <p class="muted" id="mv-count"></p>
+                            </div>
+                            <div class="mv-filters__controls">
+                                <label class="search-field">
+                                    <span class="visually-hidden">Search by patient</span>
+                                    <input id="mv-search" type="search" placeholder="Search patient or diagnosis..." autocomplete="off" />
+                                </label>
+                                <select id="mv-status-filter" aria-label="Filter by status">
+                                    <option value="">All statuses</option>
+                                    <option value="InProgress">In progress</option>
+                                    <option value="Completed">Completed</option>
+                                    <option value="Cancelled">Cancelled</option>
+                                </select>
+                                <select id="mv-type-filter" aria-label="Filter by visit type">
+                                    <option value="">All types</option>
+                                    <option value="Consultation">Consultation</option>
+                                    <option value="Treatment">Treatment</option>
+                                    <option value="FollowUp">Follow-up</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="mv-list"></div>
+                        <div class="mv-more"><button class="button button--secondary" type="button" id="mv-more" hidden>Show more</button></div>
+                    </section>
+                </div>
+            </main>
+        </div>
+    </div>
+</div>
+<script src="/js/common.js?v=phase2-4"></script>
+<script src="/js/my-visits.js?v=phase2-5"></script>
+</body>
+</html>

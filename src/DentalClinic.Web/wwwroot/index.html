@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Denta Care — Modern Dental Clinic</title>
-    <link rel="stylesheet" href="/css/home.css?v=phase1-landing" />
+    <link rel="stylesheet" href="/css/home.css?v=phase2-contact" />
 </head>
 <body>
 <div class="page-shell">
@@ -161,34 +161,80 @@
             </section>
 
             <!-- E. Contact Section (Sample/Demo Egyptian Clinic Details — Easy-to-Edit Block) -->
-            <section class="section contact" aria-labelledby="contact-title">
-                <div class="contact__card">
-                    <div class="contact__intro">
-                        <span class="section__eyebrow">VISIT OUR CLINIC</span>
-                        <h2 id="contact-title">Contact Information</h2>
-                        <p>
-                            Reach our front desk during clinic hours for general inquiries or visit us in person.
-                        </p>
+            <section class="section contact" id="contact" aria-labelledby="contact-title">
+                <div class="contact__layout">
+                    <div class="contact__card">
+                        <div class="contact__intro">
+                            <span class="section__eyebrow">VISIT OUR CLINIC</span>
+                            <h2 id="contact-title">Contact Information</h2>
+                            <p>
+                                Reach our front desk during clinic hours for general inquiries or visit us in person.
+                            </p>
+                        </div>
+
+                        <div class="contact__grid">
+                            <div class="contact-item">
+                                <span class="contact-item__label">Phone</span>
+                                <strong class="contact-item__value">02 2345 6789</strong>
+                            </div>
+                            <div class="contact-item">
+                                <span class="contact-item__label">Address</span>
+                                <strong class="contact-item__value">15 Abbas El Akkad Street, Nasr City, Cairo, Egypt</strong>
+                            </div>
+                            <div class="contact-item">
+                                <span class="contact-item__label">Working Hours</span>
+                                <strong class="contact-item__value">Saturday – Thursday, 10:00 AM – 8:00 PM</strong>
+                            </div>
+                            <div class="contact-item">
+                                <span class="contact-item__label">Reception Desk</span>
+                                <strong class="contact-item__value">Walk-in inquiries &amp; patient registration assistance</strong>
+                            </div>
+                        </div>
                     </div>
 
-                    <div class="contact__grid">
-                        <div class="contact-item">
-                            <span class="contact-item__label">Phone</span>
-                            <strong class="contact-item__value">02 2345 6789</strong>
+                    <form id="contact-form" class="contact-form" novalidate aria-labelledby="contact-form-title">
+                        <div class="contact-form__header">
+                            <span class="section__eyebrow">SEND AN INQUIRY</span>
+                            <h3 id="contact-form-title">Send Us a Message</h3>
+                            <p>Questions about treatments or clinic hours? Leave us a message and our team will get back to you.</p>
                         </div>
-                        <div class="contact-item">
-                            <span class="contact-item__label">Address</span>
-                            <strong class="contact-item__value">15 Abbas El Akkad Street, Nasr City, Cairo, Egypt</strong>
+
+                        <div class="contact-form__grid">
+                            <div class="contact-field">
+                                <label for="contact-fullname">Full Name <span aria-hidden="true">*</span></label>
+                                <input id="contact-fullname" name="fullName" type="text" maxlength="100" required autocomplete="name" placeholder="Your full name" />
+                                <small class="contact-field__error" data-contact-error="fullName"></small>
+                            </div>
+
+                            <div class="contact-field">
+                                <label for="contact-email">Email <span aria-hidden="true">*</span></label>
+                                <input id="contact-email" name="email" type="email" maxlength="100" required autocomplete="email" placeholder="you@example.com" />
+                                <small class="contact-field__error" data-contact-error="email"></small>
+                            </div>
+
+                            <div class="contact-field">
+                                <label for="contact-phone">Phone</label>
+                                <input id="contact-phone" name="phone" type="tel" maxlength="20" autocomplete="tel" placeholder="Optional phone number" />
+                                <small class="contact-field__error" data-contact-error="phone"></small>
+                            </div>
+
+                            <div class="contact-field">
+                                <label for="contact-subject">Subject</label>
+                                <input id="contact-subject" name="subject" type="text" maxlength="150" placeholder="Optional topic" />
+                                <small class="contact-field__error" data-contact-error="subject"></small>
+                            </div>
+
+                            <div class="contact-field contact-field--wide">
+                                <label for="contact-message">Message <span aria-hidden="true">*</span></label>
+                                <textarea id="contact-message" name="message" rows="4" maxlength="2000" required placeholder="How can we help you? (at least 10 characters)"></textarea>
+                                <small class="contact-field__error" data-contact-error="message"></small>
+                            </div>
                         </div>
-                        <div class="contact-item">
-                            <span class="contact-item__label">Working Hours</span>
-                            <strong class="contact-item__value">Saturday – Thursday, 10:00 AM – 8:00 PM</strong>
-                        </div>
-                        <div class="contact-item">
-                            <span class="contact-item__label">Reception Desk</span>
-                            <strong class="contact-item__value">Walk-in inquiries &amp; patient registration assistance</strong>
-                        </div>
-                    </div>
+
+                        <p id="contact-feedback" class="contact-feedback" role="status" aria-live="polite" hidden></p>
+
+                        <button id="contact-submit-btn" type="submit" class="contact-submit-btn">Send Message</button>
+                    </form>
                 </div>
             </section>
         </main>
@@ -212,5 +258,6 @@
         </footer>
     </div>
 </div>
+<script src="/js/home.js?v=phase2-contact"></script>
 </body>
 </html>

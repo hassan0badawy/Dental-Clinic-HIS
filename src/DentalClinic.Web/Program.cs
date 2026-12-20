@@ -51,6 +51,9 @@ builder.Services.AddScoped<UserManagementService>();
 builder.Services.AddScoped<PhotoStorageService>();
 builder.Services.AddScoped<PatientRegistrationService>();
 builder.Services.AddScoped<PatientManagementService>();
+builder.Services.AddScoped<VisitService>(); // P3
+builder.Services.AddScoped<StatsService>(); // P5
+builder.Services.AddScoped<ContactService>(); // P5
 
 builder.Services.AddAuthentication("CookieAuth")
     .AddCookie("CookieAuth", options =>
@@ -112,17 +115,42 @@ await DbSeeder.SeedAsync(app.Services);
 
 if (app.Environment.IsDevelopment())
 {
+    await TestDataSeeder.SeedAsync(app.Services); // TEMP: creates a test doctor for local testing - do NOT commit
+}
+
+if (app.Environment.IsDevelopment())
+{
     app.MapOpenApi();
 }
 
 app.UseHttpsRedirection();
 
-app.UseDefaultFiles();
-app.UseStaticFiles();
-
+// Authentication must run BEFORE static files so we can check the user for /pages/* requests
 app.UseAuthentication();
 app.UseAuthorization();
+
+// Protect the HTML pages on the server: anonymous users are redirected to the login page.
+// Only the pages listed here are public. CSS/JS/images (and index.html) stay public.
+var publicPages = new[] { "/pages/login.html", "/pages/register-account.html" };
+app.Use(async (context, next) =>
+{
+    var path = context.Request.Path.Value ?? string.Empty;
+    if (path.StartsWith("/pages/", StringComparison.OrdinalIgnoreCase)
+        && !publicPages.Contains(path, StringComparer.OrdinalIgnoreCase)
+        && context.User.Identity?.IsAuthenticated != true)
+    {
+        context.Response.Redirect("/pages/login.html");
+        return;
+    }
+
+    await next();
+});
+
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }
