@@ -1,42 +1,135 @@
-<!-- OWNER: P5 - list b kol el APIs -->
+<!-- OWNER: P5 - Complete Phase 1 + Phase 2 API endpoints contract -->
 
-# API endpoints
+# API Endpoints
 
-All patient endpoints require the `CookieAuth` session created by login. Unauthenticated `/api` requests return `401`.
+All protected endpoints require the `CookieAuth` session created by `/api/auth/login`.
+- Unauthenticated `/api/*` requests return `401 Unauthorized`.
+- Authenticated requests lacking the required role return `403 Forbidden`.
 
-## Authentication
+## Standard Error Format
 
-| Method | Route | Description |
-| --- | --- | --- |
-| POST | `/api/auth/login` | Sign in with JSON `{ "email": "...", "password": "..." }`; sets the auth cookie |
-| POST | `/api/auth/logout` | End the current session |
-| GET | `/api/auth/me` | Return the signed-in user's ID, name, email, and role |
-
-## Patients
-
-| Method | Route | Description |
-| --- | --- | --- |
-| POST | `/api/patients` | Create a patient using `multipart/form-data`; returns `201` and a `PatientResponse` |
-| GET | `/api/patients?page=1&pageSize=10&search=` | Return a page of patients; `pageSize` is clamped to 1–50, and search matches name, phone, or email |
-| GET | `/api/patients/{id}` | Return one patient or `404` |
-| PUT | `/api/patients/{id}` | Update a patient using `multipart/form-data`; omit `Photo` to keep the current photo |
-| DELETE | `/api/patients/{id}` | Delete the patient and stored photo; returns `204` or `404` |
-
-Patient form fields are `FullName`, `DateOfBirth` (`yyyy-MM-dd`), `Phone`, `Email`, `Gender`, `Address`, and optional `Photo`. Validation failures return `400` JSON with `message` and `errors`; duplicate email returns `409` with the same shape. Photos must be JPG/JPEG, PNG, or WebP and no larger than 2 MB.
-
-## Patient response
+Validation (`400`) and conflict (`409`) responses use a consistent JSON envelope:
 
 ```json
 {
-  "patientId": 1,
-  "fullName": "Example Patient",
-  "dateOfBirth": "1999-05-17",
-  "gender": null,
-  "phone": "+1 555 0100",
-  "email": null,
-  "address": null,
-  "photoUrl": "/uploads/patients/0123456789abcdef0123456789abcdef.jpg"
+  "message": "Please correct the submitted fields.",
+  "errors": {
+    "email": ["Invalid email format."]
+  }
 }
 ```
 
-Paged responses contain `items`, `page`, `pageSize`, `totalCount`, and `totalPages`.
+## Role Access Matrix
+
+| Endpoint Group | Anonymous | Staff | Doctor | Admin |
+| --- | --- | --- | --- | --- |
+| `POST /api/auth/login`, `POST /api/auth/logout` | Allow | Allow | Allow | Allow |
+| `GET /api/auth/me` | 401 | Allow | Allow | Allow |
+| `POST /api/contact` | Allow | Allow | Allow | Allow |
+| `/api/users/*` | 401 | 403 | 403 | Allow |
+| `GET /api/doctors` | 401 | Allow | Allow | Allow |
+| `GET /api/doctors/me`, `GET /api/visits/mine` | 401 | 403 | Allow | 403 |
+| `/api/patients/*` | 401 | Allow | Allow | Allow |
+| `GET /api/patients/{id}/visits`, `GET /api/visits/{id}` | 401 | Allow | Allow | Allow |
+| `POST/PUT/PATCH /api/visits*` | 401 | 403 | Own visits | Allow |
+| `/api/admin/*` | 401 | 403 | 403 | Allow |
+
+## Authentication (`/api/auth`)
+
+| Method | Route | Access | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/login` | Public | Sign in with `{ "email", "password" }`; sets `DentalClinic.Auth` HttpOnly cookie |
+| `POST` | `/api/auth/logout` | Public | Sign out and clear the session cookie |
+| `GET` | `/api/auth/me` | Authenticated | Return the signed-in user's ID, full name, email, and role |
+
+## Staff & Doctor Account Management (`/api/users`)
+
+| Method | Route | Access | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/users` | Admin | Create a `Doctor` or `Staff` account (auto-creates `Doctor` profile for doctors) |
+| `GET` | `/api/users` | Admin | List all `Doctor` and `Staff` accounts |
+| `GET` | `/api/users/{id}` | Admin | Get one account by ID |
+| `PUT` | `/api/users/{id}` | Admin | Update account details |
+| `PATCH` | `/api/users/{id}/status` | Admin | Activate or deactivate an account (`{ "isActive": true/false }`) |
+
+## Doctors (`/api/doctors`)
+
+| Method | Route | Access | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/doctors` | Authenticated | List active doctors (`doctorId`, `fullName`, `specialty`) |
+| `GET` | `/api/doctors/me` | Doctor | Return `{ "doctorId" }` linked to the signed-in doctor account |
+
+## Patients (`/api/patients`)
+
+| Method | Route | Access | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/patients` | Authenticated | Create a patient (`multipart/form-data`); returns `201` + `PatientResponse` |
+| `GET` | `/api/patients?page=1&pageSize=10&search=` | Authenticated | Paged list of patients (`pageSize` clamped 1–50; matches name, phone, email) |
+| `GET` | `/api/patients/{id}` | Authenticated | Return one patient or `404` |
+| `PUT` | `/api/patients/{id}` | Authenticated | Update a patient (`multipart/form-data`); omit `Photo` to keep existing |
+| `DELETE` | `/api/patients/{id}` | Authenticated | Delete patient and stored photo (`204` or `404`) |
+
+Patient form fields: `FullName`, `DateOfBirth` (`yyyy-MM-dd`), `Phone`, `Email`, `Gender`, `Address`, optional `Photo` (JPG/JPEG, PNG, or WebP, max 2 MB).
+
+## Visits & Procedures (`/api/visits`)
+
+| Method | Route | Access | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/patients/{patientId}/visits` | Admin, Doctor, Staff | Patient's visit history, newest first |
+| `GET` | `/api/visits/mine` | Doctor | Signed-in doctor's profile info and visits |
+| `GET` | `/api/visits/{id}` | Admin, Doctor, Staff | Single visit with procedures |
+| `POST` | `/api/visits` | Admin, Doctor | Create a visit (doctors are locked to their own `doctorId`) |
+| `PUT` | `/api/visits/{id}` | Admin, Doctor (own) | Update an `InProgress` visit |
+| `POST` | `/api/visits/{id}/amend` | Admin, Doctor (own) | Create a new version of a `Completed`/`Cancelled` visit (preserves history) |
+| `PATCH` | `/api/visits/{id}/status` | Admin, Doctor (own) | Transition visit status (`{ "status": "Completed" \| "Cancelled" }`) |
+
+## Public Contact Form (`/api/contact`)
+
+| Method | Route | Access | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/contact` | Public | Submit an inquiry; returns `201` + `ContactMessageResponse` or `400` `{ message, errors }` |
+
+Request body:
+```json
+{
+  "fullName": "Nadia Samir",
+  "email": "nadia@example.test",
+  "phone": "01012345678",
+  "subject": "Braces consultation",
+  "message": "Hello, I would like to ask about orthodontic consultation hours."
+}
+```
+
+## Admin Dashboard Analytics & Contact Inbox (`/api/admin`)
+
+All `/api/admin/*` endpoints require `Role = Admin`.
+
+### Analytics
+
+| Method | Route | Description |
+| --- | --- | --- |
+| `GET` | `/api/admin/stats?months=12` | Full `DashboardStatsResponse` (totals, appointments by status, monthly completed visits, doctor workload) |
+| `GET` | `/api/admin/stats/appointments` | Array of `{ status, count }` covering all statuses (`Booked`, `Completed`, `Cancelled`, `NoShow`) |
+| `GET` | `/api/admin/stats/visits/monthly?months=12` | Contiguous array of `{ year, month, label, count }` (`months` clamped 1–24); excludes superseded visit amendments |
+| `GET` | `/api/admin/stats/doctors/workload` | Array of `{ doctorId, doctorName, specialty, isActive, totalAppointments, upcomingAppointments, completedVisits, inProgressVisits }` |
+
+### Contact Messages Inbox
+
+| Method | Route | Description |
+| --- | --- | --- |
+| `GET` | `/api/admin/messages?page=1&pageSize=10&isRead=&search=` | Paged contact messages (`PagedResult<ContactMessageResponse>`), newest first |
+| `GET` | `/api/admin/messages/{id}` | Single contact message or `404` |
+| `PATCH` | `/api/admin/messages/{id}/read` | Mark message read/unread (`{ "isRead": true/false }`) |
+| `DELETE` | `/api/admin/messages/{id}` | Delete message (`204` or `404`) |
+
+## Paged Response Envelope
+
+```json
+{
+  "items": [],
+  "page": 1,
+  "pageSize": 10,
+  "totalCount": 0,
+  "totalPages": 0
+}
+```

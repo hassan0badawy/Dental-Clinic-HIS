@@ -22,6 +22,10 @@ namespace DentalClinic.Web.Data
         {
             base.OnModelCreating(modelBuilder);
 
+            var nowSql = Database.ProviderName?.Contains("Sqlite", StringComparison.OrdinalIgnoreCase) == true
+                ? "CURRENT_TIMESTAMP"
+                : "NOW()";
+
             modelBuilder.Entity<User>(e =>
             {
                 var roles = string.Join(",", Enum.GetNames<Role>().Select(r => $"'{r}'"));
@@ -46,7 +50,7 @@ namespace DentalClinic.Web.Data
                 .IsRequired();
 
                 e.Property(u => u.IsActive).HasDefaultValue(true);
-                e.Property(u => u.CreatedAt).HasDefaultValueSql("NOW()");
+                e.Property(u => u.CreatedAt).HasDefaultValueSql(nowSql);
             });
 
 
@@ -96,7 +100,7 @@ namespace DentalClinic.Web.Data
                 e.Property(a => a.DoctorId).HasColumnName("DoctorID");
                 e.Property(a => a.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
                 e.Property(a => a.GoogleEventId).HasMaxLength(255);
-                e.Property(a => a.CreatedAt).HasDefaultValueSql("NOW()");
+                e.Property(a => a.CreatedAt).HasDefaultValueSql(nowSql);
                 e.HasOne(a => a.Patient).WithMany().HasForeignKey(a => a.PatientId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne(a => a.Doctor).WithMany().HasForeignKey(a => a.DoctorId).OnDelete(DeleteBehavior.Restrict);
             });
@@ -125,7 +129,7 @@ namespace DentalClinic.Web.Data
                 e.Property(v => v.Diagnosis).HasMaxLength(500);
                 e.Property(v => v.ClinicalNotes).HasMaxLength(2000);
                 e.Property(v => v.FollowUpNotes).HasMaxLength(500);
-                e.Property(v => v.CreatedAt).HasDefaultValueSql("NOW()");
+                e.Property(v => v.CreatedAt).HasDefaultValueSql(nowSql);
                 e.Property(v => v.PreviousVisitId).HasColumnName("PreviousVisitID");
                 e.Property(v => v.Version).HasDefaultValue(1);
                 e.Property(v => v.AmendmentReason).HasMaxLength(500);
@@ -162,7 +166,7 @@ namespace DentalClinic.Web.Data
                 e.Property(m => m.Subject).HasMaxLength(150);
                 e.Property(m => m.Message).HasMaxLength(2000).IsRequired();
                 e.Property(m => m.IsRead).HasDefaultValue(false);
-                e.Property(m => m.CreatedAt).HasDefaultValueSql("NOW()");
+                e.Property(m => m.CreatedAt).HasDefaultValueSql(nowSql);
 
                 e.HasIndex(m => new { m.IsRead, m.CreatedAt });
             });
