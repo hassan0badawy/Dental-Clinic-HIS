@@ -1,0 +1,40 @@
+.patient-files__form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.patient-files__form label {
+    display: grid;
+    gap: 6px;
+    font-size: 14px;
+}
+
+.patient-files__form input,
+.patient-files__form select {
+    min-width: 0;
+    padding: 9px;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    background: white;
+}
+
+.patient-files__form button { justify-self: start; }
+.patient-files__list { display: grid; gap: 12px; }
+.patient-files__item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--color-border);
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+}
+.patient-files__item p { margin: 5px 0 0; }
+.patient-files__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 640px) {
+    .patient-files__form { grid-template-columns: 1fr; }
+    .patient-files__item { align-items: flex-start; flex-direction: column; }
+}

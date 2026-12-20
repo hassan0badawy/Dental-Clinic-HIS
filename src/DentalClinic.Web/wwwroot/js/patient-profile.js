@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('back-to-patients').href =
         `/pages/patients.html?page=${returnPage}`;
 
-    // ---------- tabs: Overview | Visit history (deep link: #visits) ----------
+    // Tabs support #visits and #files deep links.
     const tabs = [...document.querySelectorAll('.tabs__tab')];
     function showTab(name, updateHash = true) {
         tabs.forEach(tab => {
@@ -28,9 +28,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
         });
         if (updateHash) {
-            history.replaceState(null, '', name === 'visits'
-                ? `${location.pathname}${location.search}#visits`
-                : `${location.pathname}${location.search}`);
+            history.replaceState(null, '', name === 'overview'
+                ? `${location.pathname}${location.search}`
+                : `${location.pathname}${location.search}#${name}`);
         }
     }
     tabs.forEach((tab, index) => {
@@ -42,26 +42,34 @@ document.addEventListener('DOMContentLoaded', async () => {
             showTab(next.dataset.tab);
         });
     });
-    window.addEventListener('hashchange', () => showTab(location.hash === '#visits' ? 'visits' : 'overview', false));
+    function tabFromHash() {
+        return location.hash === '#visits' ? 'visits' : location.hash === '#files' ? 'files' : 'overview';
+    }
+    window.addEventListener('hashchange', () => showTab(tabFromHash(), false));
     // visits.js tells us how many visits there are (shown as a small counter on the tab)
     document.addEventListener('visits:loaded', event => {
         const badge = document.getElementById('visit-count');
         badge.textContent = event.detail.count;
         badge.hidden = false;
     });
-    if (location.hash === '#visits' || search.get('highlight')) {
-        showTab('visits', false);
+    if (location.hash === '#visits' || location.hash === '#files' || search.get('highlight')) {
+        showTab(location.hash === '#files' ? 'files' : 'visits', false);
     }
 
     let user;
     try {
-        user = await window.requireLogin();
+        window.patientProfileUser = window.requireLogin();
+        window.patientProfilePromise = patientId !== null && Number.isSafeInteger(patientId)
+            ? window.apiFetch(`/api/patients/${patientId}/profile`)
+            : Promise.resolve(null);
+        const results = await Promise.all([window.patientProfileUser, window.patientProfilePromise]);
+        user = results[0];
         if (patientId === null || !Number.isSafeInteger(patientId)) {
             showError('A valid patient ID is required.');
             return;
         }
 
-        const patient = await window.apiFetch(`/api/patients/${patientId}`);
+        const patient = results[1].patient;
         document.title = `${patient.fullName || 'Patient details'} — Dental Clinic HIS`;
         document.getElementById('patient-name').textContent = patient.fullName || 'Patient';
         document.getElementById('patient-id').textContent = `Patient ID #${patient.patientId}`;

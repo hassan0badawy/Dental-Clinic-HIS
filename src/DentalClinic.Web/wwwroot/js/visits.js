@@ -52,7 +52,7 @@
         let role = '';
         let myDoctorId = null;
         try {
-            const me = await window.apiFetch('/api/auth/me');
+            const me = await (window.patientProfileUser || window.apiFetch('/api/auth/me'));
             role = me.role;
         } catch {
             return; // not signed in: common.js already redirects
@@ -77,12 +77,17 @@
         const body = el('div');
         root.append(heading, body);
 
+        let initialLoad = true;
         await load();
 
         async function load() {
             body.replaceChildren(el('p', 'status-message', 'Loading visits...'));
             try {
-                const visits = await window.apiFetch(`/api/patients/${patientId}/visits`);
+                const useProfile = initialLoad && window.patientProfilePromise;
+                initialLoad = false;
+                const visits = useProfile
+                    ? (await window.patientProfilePromise).visits
+                    : await window.apiFetch(`/api/patients/${patientId}/visits`);
                 const latest = render(visits);
                 document.dispatchEvent(new CustomEvent('visits:loaded', { detail: { count: latest } }));
             } catch (error) {

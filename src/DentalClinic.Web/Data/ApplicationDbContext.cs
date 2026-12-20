@@ -17,6 +17,7 @@ namespace DentalClinic.Web.Data
         public DbSet<Visit> Visits => Set<Visit>();            // P3
         public DbSet<Procedure> Procedures => Set<Procedure>(); // P3
         public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>(); // P5
+        public DbSet<PatientFile> PatientFiles => Set<PatientFile>(); // P4
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -155,6 +156,36 @@ namespace DentalClinic.Web.Data
                 e.Property(p => p.Name).HasMaxLength(100).IsRequired();
                 e.Property(p => p.Notes).HasMaxLength(500);
                 e.HasOne(p => p.Visit).WithMany(v => v.Procedures).HasForeignKey(p => p.VisitId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // ===== P4 (Phase 2): PatientFile (metadata of the scans / reports / referrals kept in storage/) =====
+            modelBuilder.Entity<PatientFile>(e =>
+            {
+                var categories = string.Join(",", Enum.GetNames<FileCategory>().Select(x => $"'{x}'"));
+
+                e.ToTable("PatientFile", t =>
+                    t.HasCheckConstraint("CK_PatientFile_Category", $"\"Category\" IN ({categories})"));
+
+                e.HasKey(f => f.PatientFileId);
+                e.Property(f => f.PatientFileId).HasColumnName("PatientFileID").ValueGeneratedOnAdd();
+                e.Property(f => f.PatientId).HasColumnName("PatientID");
+                e.Property(f => f.VisitId).HasColumnName("VisitID");
+                e.Property(f => f.UploadedByUserId).HasColumnName("UploadedByUserID");
+
+                e.Property(f => f.Category).HasConversion<string>().HasMaxLength(20).IsRequired();
+                e.Property(f => f.OriginalFileName).HasMaxLength(255).IsRequired();
+                e.Property(f => f.StoredFileName).HasMaxLength(100).IsRequired();
+                e.HasIndex(f => f.StoredFileName).IsUnique();
+                e.Property(f => f.ContentType).HasMaxLength(100).IsRequired();
+                e.Property(f => f.Description).HasMaxLength(500);
+                e.Property(f => f.UploadedAt).HasDefaultValueSql(nowSql);
+
+                // deleting a patient deletes the rows (FilesService / PatientManagementService removes the files on disk)
+                e.HasOne(f => f.Patient).WithMany().HasForeignKey(f => f.PatientId).OnDelete(DeleteBehavior.Cascade);
+                e.HasOne(f => f.Visit).WithMany().HasForeignKey(f => f.VisitId).OnDelete(DeleteBehavior.SetNull);
+                e.HasOne(f => f.UploadedBy).WithMany().HasForeignKey(f => f.UploadedByUserId).OnDelete(DeleteBehavior.SetNull);
+
+                e.HasIndex(f => new { f.PatientId, f.UploadedAt });
             });
 
             // ===== P5 (Phase 2): ContactMessage =====

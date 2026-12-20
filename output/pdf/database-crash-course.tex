@@ -1,0 +1,794 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=21mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor,booktabs,tabularx,array,listings,fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+\definecolor{navy}{HTML}{18344B}
+\definecolor{teal}{HTML}{087F82}
+\definecolor{pale}{HTML}{E9F4F3}
+\definecolor{mist}{HTML}{EFF3F6}
+\definecolor{amber}{HTML}{A35B16}
+\definecolor{warm}{HTML}{FFF1DE}
+\definecolor{grayink}{HTML}{506474}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\sffamily\color{grayink}Database crash course}
+\rhead{\small\sffamily\color{grayink}PostgreSQL reference}
+\cfoot{\color{grayink}\thepage}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{3em}
+\newcommand{\cde}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\chap}[2]{\clearpage\section{#1}\textcolor{grayink}{\sffamily Video time #2}\par}
+\newcommand{\tip}[1]{\par\textcolor{teal}{\textbf{Revision note.}} #1\par}
+\newcommand{\figtext}[1]{\par\smallskip{\small\sffamily\color{grayink}#1}\par\medskip}
+\lstdefinestyle{base}{basicstyle=\ttfamily\small,backgroundcolor=\color{mist},
+ frame=single,rulecolor=\color{mist},framesep=6pt,breaklines=true,
+ columns=fullflexible,keepspaces=true,showstringspaces=false,upquote=true,
+ keywordstyle=\color{teal}\bfseries,stringstyle=\color{navy},
+ commentstyle=\color{grayink}\itshape,aboveskip=8pt,belowskip=8pt}
+\lstset{style=base,language=SQL}
+\tikzset{
+ box/.style={draw=teal,rounded corners=3pt,fill=pale,thick,
+   align=center,font=\sffamily\small,inner sep=6pt},
+ neutral/.style={box,draw=grayink,fill=mist},
+ warn/.style={box,draw=amber,fill=warm},
+ flow/.style={-{Latex[length=2.2mm]},thick,draw=teal},
+ link/.style={-{Latex[length=2mm]},draw=grayink,thick},
+ lab/.style={font=\sffamily\scriptsize,text=grayink,align=center},
+ entity/.style={draw=teal,rounded corners=2pt,fill=pale,
+  align=left,font=\ttfamily\footnotesize,inner sep=6pt}
+}
+\begin{document}
+\begin{titlepage}
+\thispagestyle{empty}
+\vspace*{24mm}
+{\sffamily\color{teal}\large COURSE REFERENCE}\par
+\vspace{5mm}
+{\Huge\bfseries\color{navy}Database Crash Course}\\[2mm]
+{\LARGE\color{navy}Illustrated Revision Guide}\par
+\vspace{8mm}
+Persistence, relational design, PostgreSQL, and backend queries
+\vspace{10mm}
+\begin{center}
+\begin{tikzpicture}[node distance=10mm]
+\node[box] (a) {Application};
+\node[neutral,right=of a] (b) {SQL / driver};
+\node[box,right=of b] (c) {PostgreSQL};
+\draw[flow] (a)--(b); \draw[flow] (b)--(c);
+\end{tikzpicture}
+\end{center}
+\vfill
+Based on the supplied 12-chapter transcript. The project-management example connects schema design to practical API queries. Diagrams show simplified models and data flows. SQL examples reconstruct the demonstrations.
+\end{titlepage}
+\pagenumbering{roman}
+\begingroup
+\small
+\setlength{\parskip}{0pt}
+\tableofcontents
+\endgroup
+\clearpage
+\pagenumbering{arabic}
+
+\chap{Introduction to databases}{00:00--03:48}
+\subsection{Persistence}
+A database stores information across sessions. Persistence means the state survives after the program that created it stops. A to-do app should reopen with its tasks and completion states intact, even after time passes or the user connects from another location when the data is shared.
+\begin{center}
+\begin{tikzpicture}[node distance=9mm]
+\node[box] (a) {Add or complete\\a task};
+\node[neutral,right=of a] (b) {Save state};
+\node[warn,right=of b] (c) {Close app};
+\node[box,below=9mm of c] (d) {Reopen app};
+\node[neutral,left=of d] (e) {Read saved state};
+\node[box,left=of e] (f) {Same task list};
+\draw[flow](a)--(b); \draw[flow](b)--(c);
+\draw[flow](c)--(d); \draw[flow](d)--(e); \draw[flow](e)--(f);
+\end{tikzpicture}
+\figtext{Figure 1. Saved state crosses the application session boundary.}
+\end{center}
+The term database is broad. A phone contact list, browser local storage, session storage, cookies, or even organized notes in a text file can serve as simple storage systems. The instructor uses browser developer tools, Application, to inspect a site's key-value entries. Browser storage mechanisms have different lifetimes and scopes. Session storage is tied to a tab session and cookies have their own expiry rules.
+
+At a high level, a database provides storage and operations called CRUD.
+\begin{center}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Create & Insert a new record.\\
+Read & Retrieve existing information.\\
+Update & Modify existing information.\\
+Delete & Remove information.\\ \bottomrule
+\end{tabularx}
+\end{center}
+In backend discussions the instructor uses database mainly for a server-side persistence system.
+
+\chap{Disk-based systems}{03:48--08:40}
+Traditional relational and non-relational databases commonly persist data on secondary storage such as HDDs or SSDs. RAM is faster and generally more expensive per unit of capacity. A computer has limited RAM and typically more disk capacity. The instructor illustrates this with example laptop sizes of 8--128 GB RAM and roughly 512 GB--2 TB disk storage.
+\begin{center}
+\begin{tikzpicture}
+\node[box,minimum width=28mm] (cpu) at (0,0) {CPU};
+\node[box,minimum width=48mm] (ram) at (5,0) {RAM / primary memory\\fast, limited capacity};
+\node[neutral,minimum width=48mm] (disk) at (5,-2) {SSD / HDD\\persistent, larger capacity};
+\draw[flow,<->] (cpu)--node[lab,above]{fast access}(ram);
+\draw[link,<->] (ram)--node[lab,right]{I/O and caching}(disk);
+\end{tikzpicture}
+\figtext{Figure 2. Memory and storage have different speed and capacity trade-offs.}
+\end{center}
+An in-memory cache such as Redis can serve frequently used data quickly. Disk-backed databases trade some speed for capacity and cost. The physical algorithms and storage formats are beyond this course.
+\tip{Real systems use buffer caches, operating-system I/O and multiple storage layers. Redis can also persist data, and some databases are designed primarily for memory. The diagram is a conceptual hierarchy.}
+
+\chap{Database management systems}{08:40--12:32}
+A DBMS is software that stores and organizes data and provides efficient access and modification. Its responsibilities also include security, scaling and load management. The instructor highlights organization, access, integrity and security.
+\begin{center}
+\begin{tikzpicture}[node distance=9mm]
+\node[neutral] (client) {Client};
+\node[box,right=of client,minimum width=40mm] (dbms) {DBMS\\CRUD and rules};
+\node[neutral,right=of dbms] (store) {Storage};
+\draw[flow,<->](client)--(dbms); \draw[flow,<->](dbms)--(store);
+\node[lab,below=3mm of dbms] {organization, integrity, security};
+\end{tikzpicture}
+\figtext{Figure 3. Clients request operations through the DBMS.}
+\end{center}
+Integrity concerns the validity and consistency of stored data. For an e-commerce order, a payment amount stored in a numeric column should reject arbitrary text. Additional constraints may be needed to prevent negative amounts or otherwise invalid business values. Security protects against unauthorized access using users, roles and permissions.
+
+\chap{Limitations of text files}{12:32--18:36}
+\subsection{Parsing and structure}
+With raw text storage, application code must read, split and compare entries to find a customer. Parsing can be slow and error-prone, especially as the file grows. The instructor compares language performance, mentioning Rust, JavaScript, Python and Ruby. Actual speed depends on the implementation and workload.
+
+Text files do not automatically enforce a schema. A field intended to hold a number can receive arbitrary text unless the application implements validation. Multiple code paths can introduce inconsistent records.
+\subsection{Concurrent updates and lost writes}
+Two readers can see the same old value and independently write different results. Consider an amount initially equal to 40.
+\begin{center}
+\begin{tikzpicture}
+\node[neutral] (start) at (0,0) {Amount = 40};
+\node[box] (a) at (-3,-1.5) {A reads 40\\adds 20};
+\node[box] (b) at (3,-1.5) {B reads 40\\subtracts 20};
+\node[warn] (wa) at (-3,-3.1) {A writes 60};
+\node[warn] (wb) at (3,-3.1) {B writes 20};
+\node[neutral] (end) at (0,-4.8) {Last write wins\\final 60 or 20};
+\draw[link](start)--(a); \draw[link](start)--(b);
+\draw[flow](a)--(wa); \draw[flow](b)--(wb);
+\draw[link](wa)--(end); \draw[link](wb)--(end);
+\end{tikzpicture}
+\figtext{Figure 4. A lost update can discard one operation. Applying both changes would yield 40.}
+\end{center}
+The result depends on scheduling and write order. A DBMS provides concurrency mechanisms, transactions and isolation to manage competing operations.
+\tip{Files can be coordinated with locking or other mechanisms, but those mechanisms must be built or supplied separately. Even with a DBMS, a read-modify-write sequence needs appropriate protection. An atomic \cde{UPDATE accounts SET amount = amount + 20} avoids this particular stale-read pattern.}
+
+\chap{SQL versus NoSQL}{18:36--25:59}
+Relational systems organize data into tables with rows and columns. A predefined schema declares column types and constraints, and foreign keys express relationships. SQL, Structured Query Language, is the language commonly used to query them. Examples named in the course include PostgreSQL, MySQL and SQL Server.
+
+MongoDB stores documents in collections. Documents in a collection can have different shapes. The instructor contrasts a relational table and a document collection below.
+\begin{center}
+\begin{tikzpicture}
+\node[entity] (r) at (-3.7,0) {Relational table};
+\node[entity,below=2mm of r] (r2) {id \quad name\\1 \quad Ada\\2 \quad Ben};
+\node[entity] (d) at (3.3,0) {Document collection};
+\node[entity,below=2mm of d] (d2) {\{id: 1, name: Ada\}\\\{id: 2, name: Ben,\\ \quad tags: [...]\}};
+\end{tikzpicture}
+\figtext{Figure 5. Rows share a table definition. Documents can have different fields.}
+\end{center}
+For a CRM, contacts and sales opportunities benefit from consistent relationships and complex queries. The instructor favors a relational system for that example. For a CMS, articles may contain images, code blocks or video embeds. Flexible documents can be convenient for content that changes shape, and a website can fetch new articles without a code deployment.
+
+The trade-off is that unconstrained documents can develop inconsistent shapes. Application-level validation can add complexity and bugs.
+\tip{NoSQL covers several database models. MongoDB also supports schema validation, and relational databases can store flexible JSON. Both CRM and CMS workloads can be served by either approach. Choose according to constraints, queries and operations.}
+
+\chap{Choosing PostgreSQL}{25:59--32:45}
+The instructor chooses PostgreSQL for the course because it is open source, can be self-hosted, supports SQL, offers many features and extensions, and is known for reliability and scalability. Its JSON support lets relational tables hold flexible content, with querying and indexing capabilities. This can be useful for the CMS example.
+
+SQL is the language; PostgreSQL is the DBMS that executes the queries. The instructor suggests learning SQL and PostgreSQL basics separately, including \cde{CREATE TABLE}, \cde{SELECT}, \cde{ORDER BY} and \cde{GROUP BY}. The course concentrates on backend applications. TablePlus is the graphical client used for demonstrations.
+\begin{center}
+\begin{tikzpicture}[node distance=8mm]
+\node[neutral] (app) {Backend};
+\node[box,right=of app] (drv) {Driver};
+\node[box,right=of drv] (pg) {PostgreSQL};
+\node[neutral,below=8mm of pg] (gui) {TablePlus};
+\draw[flow,<->](app)--node[lab,above]{calls}(drv);
+\draw[flow,<->](drv)--node[lab,above]{SQL}(pg);
+\draw[link,<->](gui)--node[lab,right]{SQL}(pg);
+\end{tikzpicture}
+\figtext{Figure 6. A backend uses a driver. A graphical client can execute queries too.}
+\end{center}
+\tip{SQL dialects differ. Moving between PostgreSQL and MySQL may require changes to types, functions, migrations and queries. The instructor's preference is a practical recommendation, not a universal performance ranking.}
+
+\chap{PostgreSQL data types}{32:45--53:37}
+The instructor uses a \cde{CREATE TABLE} demonstration and inserts sample values to explore common types. Each column has a declared type. The following examples show the main choices.
+\subsection{Integers and exact numbers}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Type & Meaning \\ \midrule
+\cde{smallint} & Signed 16-bit integer, -32,768 to 32,767. \\
+\cde{integer} & Signed 32-bit integer, about +/- 2.1 billion. \\
+\cde{bigint} & Signed 64-bit integer, about +/- 9.2 quintillion. \\
+\cde{serial}, \cde{bigserial} & Integer columns with sequence-backed defaults. \\
+\cde{numeric(p,s)}, \cde{decimal(p,s)} & Exact decimal values with precision p and scale s. \\
+\cde{real}, \cde{double precision} & Approximate floating-point numbers. \\
+\bottomrule
+\end{tabularx}
+\begin{center}
+\begin{tikzpicture}
+\node[lab] at (-3,0) {numeric(10,2)};
+\foreach \i in {0,...,9} {
+  \ifnum\i<8
+    \node[box,minimum width=7mm,inner sep=2pt] at ({-2.9+0.62*\i},-0.75) {\number\numexpr\i+1\relax};
+  \else
+    \node[warn,minimum width=7mm,inner sep=2pt] at ({-2.65+0.62*\i},-0.75) {\ifnum\i=8 9\else 0\fi};
+  \fi
+}
+\node at (2.02,-0.75) {.};
+\draw[draw=teal,thick] (-3.2,-1.2)--(1.75,-1.2);
+\draw[draw=amber,thick] (2.2,-1.2)--(3.5,-1.2);
+\node[lab] at (-0.7,-1.55) {up to 8 integer digits};
+\node[lab] at (2.9,-1.55) {2 decimal places};
+\end{tikzpicture}
+\figtext{Figure 7. Example value 12345678.90 uses ten digits in total.}
+\end{center}
+Use exact numeric types for amounts such as prices where decimal accuracy matters. Floating point is often useful for scientific measurements and computations where approximation is acceptable and speed matters. A sequence default supplies a value when an ID is omitted. A primary key separately enforces uniqueness.
+\tip{PostgreSQL also supports identity columns, such as \cde{bigint GENERATED BY DEFAULT AS IDENTITY}. Sequence values can have gaps. The precision in \cde{numeric(10,2)} is total digits, with two fractional digits after rounding.}
+
+\subsection{Text types}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Type & Example behavior \\ \midrule
+\cde{char(10)} & Fixed-length, blank-padded character value. \\
+\cde{varchar(255)} & Variable-length text with a 255-character maximum. \\
+\cde{text} & Variable-length text without a declared length limit. \\
+\bottomrule
+\end{tabularx}
+\begin{center}
+\begin{tikzpicture}
+\node[lab,anchor=east] at (-2.8,0) {char(10)};
+\node[box] at (-2.2,0) {AB};
+\node[warn,minimum width=42mm] at (0.5,0) {8 padding spaces};
+\node[lab,anchor=east] at (-2.8,-1.15) {varchar(255)};
+\node[box] at (-2.2,-1.15) {AB};
+\node[lab,anchor=west] at (-1.5,-1.15) {length 2, maximum 255};
+\node[lab,anchor=east] at (-2.8,-2.3) {text};
+\node[box] at (-2.2,-2.3) {AB};
+\node[lab,anchor=west] at (-1.5,-2.3) {length 2, no declared maximum};
+\end{tikzpicture}
+\figtext{Figure 8. Logical padding and length limits for the same input.}
+\end{center}
+The instructor generally prefers \cde{text} for names and descriptions, and reserves fixed-length character fields for genuinely fixed-width values. A limit such as 255 should have a reason. Changing a database limit later requires a migration. Application validation can enforce a user-interface limit.
+\tip{In PostgreSQL, \cde{text} and \cde{varchar} generally have similar performance and both can be indexed. A database constraint remains useful when a length limit must apply to every writer. PostgreSQL has implementation limits on individual values.}
+
+\subsection{Other commonly used types}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Type & Purpose \\ \midrule
+\cde{boolean} & True or false. \\
+\cde{date}, \cde{time} & Calendar date or time of day. \\
+\cde{timestamp} & Date and time without a time zone. \\
+\cde{timestamptz} & An instant with time zone semantics. \\
+\cde{interval} & A duration such as 10 days or 1 week. \\
+\cde{uuid} & Universally unique identifier, often used as a primary key. \\
+\cde{json}, \cde{jsonb} & JSON text or a decomposed binary representation. \\
+\cde{integer[]}, \cde{jsonb[]} & Arrays of a declared element type. \\
+\cde{inet}, \cde{macaddr}, \cde{point}, \cde{xml} & Network, geometric and XML values. \\
+\bottomrule
+\end{tabularx}
+\tip{\cde{timestamptz} stores an instant and displays it in the session time zone. It does not retain the original zone name. Store that separately if needed.}
+\begin{center}
+\begin{tikzpicture}[node distance=8mm]
+\node[neutral] (j) {JSON input};
+\node[box,right=of j] (txt) {json\\preserves text};
+\node[box,below=8mm of txt] (bin) {jsonb\\parsed form};
+\node[neutral,right=of bin] (idx) {Query / index};
+\draw[flow](j)--(txt);
+\draw[flow](j)|-(bin);
+\draw[flow](bin)--(idx);
+\end{tikzpicture}
+\figtext{Figure 9. JSONB supports efficient operators and indexing.}
+\end{center}
+\cde{json} preserves input text, including whitespace and key order. \cde{jsonb} converts it to a decomposed form, useful for queries and indexes. The instructor generally recommends \cde{jsonb} for queryable document data.
+
+An insert lists columns and values in corresponding order. This compact example illustrates several types.
+\begin{lstlisting}
+CREATE TABLE type_demo (
+  id bigserial PRIMARY KEY,
+  price numeric(10,2), title text, active boolean,
+  due_date date, duration interval, metadata jsonb,
+  tags text[], external_id uuid
+);
+INSERT INTO type_demo
+  (price, title, active, due_date, duration,
+   metadata, tags, external_id)
+VALUES
+  (19.95, 'Example', true, '2026-05-01',
+   '1 week', '{"source":"demo"}', ARRAY['a','b'],
+   '550e8400-e29b-41d4-a716-446655440000');
+\end{lstlisting}
+
+\chap{Database migrations}{53:37--1:01:43}
+Migrations record changes to a database schema over time. Running ad hoc SQL in a graphical client leaves the team without a reliable history of which changes were applied. Store migration files with application code in version control.
+\begin{center}
+\begin{tikzpicture}[node distance=8mm]
+\node[neutral] (v1) {001\\Create tables};
+\node[neutral,right=of v1] (v2) {002\\Seed data};
+\node[box,right=of v2] (v3) {003\\Add indexes};
+\node[warn,below=10mm of v2] (track) {schema\_migrations\\applied versions};
+\draw[flow](v1)--(v2); \draw[flow](v2)--(v3);
+\draw[link](v3)|-(track);
+\end{tikzpicture}
+\figtext{Figure 10. The migration runner applies files in order and records versions.}
+\end{center}
+The instructor describes sequential numbers or timestamps under a directory such as \cde{db/migrations}. Tools such as dbmate or golang-migrate execute SQL against a configured database. An up migration applies a change. A down migration describes how to reverse it, usually in reverse dependency order.
+\begin{lstlisting}[language={}]
+db/
+  migrations/
+    20260501090000_create_schema.sql
+    20260501100000_seed_data.sql
+    20260501110000_add_indexes.sql
+\end{lstlisting}
+\begin{lstlisting}
+-- migrate:up
+CREATE TABLE example (id integer PRIMARY KEY);
+-- migrate:down
+DROP TABLE example;
+\end{lstlisting}
+The migration tool keeps a tracking table, commonly called \cde{schema_migrations}, so it can skip already applied versions. Adding a new file does not change the database until it is applied. Migration history supports review, collaboration and rollback planning.
+\tip{A down migration can remove data permanently. Review and back up before rollback. Many production teams favor a new forward migration for recovery. A version table records applied versions, and its exact structure depends on the tool.}
+
+\subsection{dbmate workflow}
+The instructor opens VS Code, creates a \cde{.env} file with a database URL, and generates a timestamped migration. Configure the URL for your own PostgreSQL instance. Keep credentials out of version control. Edit the generated file between \cde{-- migrate:up} and \cde{-- migrate:down}. After applying it, refresh TablePlus to inspect the tables and migration version.
+\begin{lstlisting}[language={}]
+# .env (example only)
+DATABASE_URL=postgres://app:password@localhost:5432/projects?sslmode=disable
+
+# Run in the project directory
+dbmate new create_schema
+dbmate up
+\end{lstlisting}
+
+\chap{Designing a schema}{1:01:43--1:40:24}
+The course models a project-management platform. Start with users, optional profiles, projects, tasks and project memberships. The design uses UUID primary keys, timestamps, enums, foreign keys and checks.
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[entity] (users) at (-4,0) {users\\PK id\\email, full\_name};
+\node[entity] (profiles) at (-4,-2.7) {user\_profiles\\PK/FK user\_id\\bio, phone};
+\node[entity] (projects) at (0,0) {projects\\PK id\\FK owner\_id\\name, status};
+\node[entity] (tasks) at (4,0) {tasks\\PK id\\FK project\_id\\FK assigned\_to};
+\node[entity] (members) at (0,-2.7) {project\_members\\PK/FK project\_id\\PK/FK user\_id\\role};
+\draw[link](users)--node[lab,above]{1 : many}(projects);
+\draw[link](projects)--node[lab,above]{1 : many}(tasks);
+\draw[link](users)--node[lab,left]{1 : 0..1}(profiles);
+\draw[link](projects)--(members);
+\draw[link](users.east) -- ++(0.3,-0.7) |- (members.west);
+\end{tikzpicture}
+\figtext{Figure 11. Simplified entity relationships. Arrows point from parent to dependent rows. Tasks may also reference an assigned user.}
+\end{center}
+Table and column names use lowercase \cde{snake_case}. The instructor uses plural table names, while noting that naming conventions vary by team. Unquoted PostgreSQL identifiers fold to lowercase. Mixed-case names require double quotes when referenced.
+\subsection{Enums and constraints}
+An enum defines a set of allowed labels. The course uses project statuses active, completed and archived, task statuses pending, in progress, completed and cancelled, and member roles owner, admin and member. An enum documents the permitted values in the schema and rejects invalid values on insert or update.
+\begin{lstlisting}
+CREATE TYPE project_status AS ENUM
+  ('active', 'completed', 'archived');
+CREATE TYPE task_status AS ENUM
+  ('pending', 'in_progress', 'completed', 'cancelled');
+CREATE TYPE member_role AS ENUM
+  ('owner', 'admin', 'member');
+\end{lstlisting}
+\tip{The spelling \cde{in_progress} is used consistently in this reconstruction. Enum labels are exact strings. Application validation can give earlier feedback while database constraints protect all writers.}
+\subsection{Users and profiles}
+A primary key uniquely identifies a row and implies not-null and uniqueness. The user email is required and unique. Store a password hash rather than a plaintext password. Creation and update timestamps default to the current timestamp at insertion.
+\begin{lstlisting}
+CREATE TABLE users (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email text NOT NULL UNIQUE,
+  full_name text NOT NULL,
+  password_hash text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE user_profiles (
+  user_id uuid PRIMARY KEY REFERENCES users(id)
+    ON DELETE CASCADE,
+  avatar_url text,
+  bio text,
+  phone text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+\end{lstlisting}
+The profile may be created later and its fields may be null. A separate profile table isolates optional, frequently changing profile information from core user data. Its \cde{user_id} is both the primary key and a foreign key. This enforces at most one profile per user.
+
+\subsection{Projects and tasks}
+Projects have an owner, a name, an optional description and a status that defaults to active. A foreign key requires the owner to exist. Tasks belong to a project and may be assigned to a user. Priority is an integer restricted to 1 through 5.
+\begin{lstlisting}
+CREATE TABLE projects (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  description text,
+  status project_status NOT NULL DEFAULT 'active',
+  owner_id uuid NOT NULL REFERENCES users(id)
+    ON DELETE RESTRICT,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE tasks (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  project_id uuid NOT NULL REFERENCES projects(id)
+    ON DELETE CASCADE,
+  title text NOT NULL,
+  description text,
+  priority integer NOT NULL DEFAULT 1
+    CHECK (priority BETWEEN 1 AND 5),
+  status task_status NOT NULL DEFAULT 'pending',
+  due_date date,
+  assigned_to uuid REFERENCES users(id)
+    ON DELETE SET NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+\end{lstlisting}
+\subsection{Referential actions}
+\begin{center}
+\begin{tikzpicture}[node distance=19mm]
+\node[neutral] (u) {User};
+\node[warn,right=of u] (p) {Owned project};
+\node[box,right=of p] (t) {Project task};
+\draw[link](p)--node[lab,above]{owner FK}(u);
+\draw[link](t)--node[lab,above]{project FK}(p);
+\node[lab,below=4mm of u] {restrict user deletion};
+\node[lab,below=4mm of t] {cascade project deletion};
+\end{tikzpicture}
+\figtext{Figure 12. Foreign keys point to referenced rows. Delete actions govern dependent rows.}
+\end{center}
+\begin{tabularx}{\linewidth}{lX}
+\toprule
+Action & Effect when the referenced row is deleted \\ \midrule
+\cde{RESTRICT} & Reject deletion while dependent rows reference it. \\
+\cde{CASCADE} & Delete dependent rows. \\
+\cde{SET NULL} & Set the foreign key to null if constraints permit. \\
+\cde{SET DEFAULT} & Set the foreign key to its default if constraints permit. \\
+\bottomrule
+\end{tabularx}
+Deleting an owner is restricted while projects reference that user. Deleting a project cascades to its tasks. Deleting an assignee can leave the task unassigned. A \cde{SET NULL} action fails if the column is \cde{NOT NULL}. A default must also satisfy the foreign key.
+\subsection{Many-to-many memberships}
+One user can belong to many projects, and one project can contain many users. A linking table stores one row per pair and holds the role specific to that membership.
+\begin{center}
+\begin{tikzpicture}[node distance=8mm]
+\node[box] (u) {Users};
+\node[entity,right=of u] (m) {project\_members\\(project\_id, user\_id)\\role};
+\node[box,right=of m] (p) {Projects};
+\draw[link](m)--node[lab,above]{FK}(u);
+\draw[link](m)--node[lab,above]{FK}(p);
+\end{tikzpicture}
+\figtext{Figure 13. The pair is unique even when either ID appears in many rows.}
+\end{center}
+\begin{lstlisting}
+CREATE TABLE project_members (
+  project_id uuid REFERENCES projects(id)
+    ON DELETE CASCADE,
+  user_id uuid REFERENCES users(id)
+    ON DELETE CASCADE,
+  role member_role NOT NULL DEFAULT 'member',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (project_id, user_id)
+);
+\end{lstlisting}
+The composite primary key prevents duplicate memberships and makes both key columns non-null. For example, user 1 can join projects 2 and 3, but the pair (project 2, user 1) appears only once.
+
+\subsection{Applying and reversing the schema}
+Place the enum and table definitions in the up section. Create types before tables that use them, and parent tables before dependent tables. Reverse the dependency order in the down section. After \cde{dbmate up}, refresh the client to inspect the empty tables and migration tracking table.
+\begin{lstlisting}
+-- migrate:down
+DROP TABLE project_members;
+DROP TABLE tasks;
+DROP TABLE projects;
+DROP TABLE user_profiles;
+DROP TABLE users;
+DROP TYPE member_role;
+DROP TYPE task_status;
+DROP TYPE project_status;
+\end{lstlisting}
+
+\chap{Data seeding}{1:40:24--1:45:04}
+Production users normally create records through application flows. During development, seed scripts populate test records so engineers can exercise APIs before the UI is complete. The instructor creates a separate migration with \cde{dbmate new seed_data} and applies it with \cde{dbmate up}.
+\begin{center}
+\begin{tikzpicture}[node distance=7mm]
+\node[box] (insert) {Insert users};
+\node[neutral,right=of insert] (ret) {RETURNING\\id, email};
+\node[box,right=of ret] (profile) {Insert profiles};
+\draw[flow](insert)--(ret); \draw[flow](ret)--(profile);
+\node[lab,below=4mm of ret] {CTE: inserted\_users};
+\end{tikzpicture}
+\figtext{Figure 14. A data-modifying CTE passes generated IDs to the next insert.}
+\end{center}
+A common table expression (CTE) gives a query result a name for use within the statement. The instructor inserts sample emails, names and password hashes, returns IDs and emails, then creates profiles with a static avatar URL, a bio chosen with \cde{CASE}, and a sample phone number. Related projects and memberships can be seeded in the same way.
+\begin{lstlisting}
+WITH inserted_users AS (
+  INSERT INTO users (email, full_name, password_hash)
+  VALUES ('ada@example.test', 'Ada Brown', 'demo-hash'),
+         ('jan@example.test', 'Jan Smith', 'demo-hash')
+  RETURNING id, email
+)
+INSERT INTO user_profiles (user_id, avatar_url, bio, phone)
+SELECT id, 'https://example.test/avatar.png',
+  CASE WHEN email = 'ada@example.test' THEN 'Designer'
+       WHEN email = 'jan@example.test' THEN 'Developer'
+       ELSE 'New member' END,
+  '555-0100'
+FROM inserted_users;
+\end{lstlisting}
+The same pattern can create a project, its owner membership and a task. This additional example runs after the users have been seeded.
+\begin{lstlisting}
+WITH new_project AS (
+  INSERT INTO projects (name, owner_id)
+  SELECT 'Website refresh', id FROM users
+  WHERE email = 'ada@example.test'
+  RETURNING id, owner_id
+), new_members AS (
+  INSERT INTO project_members (project_id, user_id, role)
+  SELECT id, owner_id, 'owner' FROM new_project
+  RETURNING project_id
+)
+INSERT INTO tasks (project_id, title)
+SELECT id, 'Draft homepage' FROM new_project;
+\end{lstlisting}
+\tip{These are illustrative test values. Use properly generated password hashes for actual authentication. Keep development seeds out of production unless explicitly intended. Design a seed rollback carefully so it removes only the intended test data.}
+After applying the migration, inspect users, profiles, projects and project members in TablePlus. The generated IDs connect the rows. The seed migration makes the example data available for the query exercises.
+
+\chap{Querying data}{1:45:04--2:17:16}
+\subsection{Read all users with profiles}
+The first API is a GET endpoint such as \cde{/v1/users}. The backend fetches users and embeds their optional profile in one response. The instructor starts with the \cde{FROM} and \cde{JOIN} clauses to identify the source, then chooses the selected fields.
+\begin{center}
+\begin{tikzpicture}[node distance=8mm]
+\node[box] (u) {users\\id = A, B};
+\node[neutral,right=of u] (j) {LEFT JOIN\\u.id = p.user\_id};
+\node[box,right=of j] (p) {profiles\\A only};
+\node[neutral,below=9mm of j] (out) {A + profile\\B + null profile};
+\draw[flow](u)--(j); \draw[flow](p)--(j);
+\draw[flow](j)--(out);
+\end{tikzpicture}
+\figtext{Figure 15. A left join keeps users without profiles. An inner join would omit B.}
+\end{center}
+Aliases \cde{u} and \cde{p} shorten repeated table references. The join matches the user primary key with the profile foreign key. PostgreSQL's \cde{to_jsonb} can turn a row into a JSON object.
+\begin{lstlisting}
+SELECT u.id, u.email, u.full_name, u.created_at,
+       u.updated_at,
+       CASE WHEN p.user_id IS NULL THEN NULL
+            ELSE to_jsonb(p) END AS profile
+FROM users AS u
+LEFT JOIN user_profiles AS p ON p.user_id = u.id
+ORDER BY u.created_at DESC, u.id DESC;
+\end{lstlisting}
+The instructor demonstrates \cde{u.*} and \cde{to_jsonb(p.*)}. The explicit projection above excludes password hashes from the API response. Without \cde{ORDER BY}, result order is unspecified. Descending creation time puts the newest users first. A tie-breaker makes ordering deterministic.
+
+The database result is decoded by the driver and serialized as JSON for the frontend. Languages with typed structures, such as Go, may map rows into structs before JSON serialization. The backend handles this processing.
+
+\subsection{Read one user and parameterized queries}
+For \cde{GET /v1/users/:user_id}, the route supplies a dynamic user ID. The handler passes it through the service to the repository, which binds it to a query parameter.
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+\node[neutral] (route) {Route};
+\node[box,right=of route] (handler) {Handler};
+\node[box,right=of handler] (svc) {Service};
+\node[box,right=of svc] (repo) {Repository};
+\node[neutral,right=of repo] (db) {DB};
+\draw[flow](route)--(handler); \draw[flow](handler)--(svc);
+\draw[flow](svc)--(repo); \draw[flow](repo)--(db);
+\end{tikzpicture}
+\figtext{Figure 16. The ID flows through backend layers to a bound SQL value.}
+\end{center}
+Parameters keep user-supplied values separate from SQL syntax. A string containing SQL text remains a value. Concatenating untrusted text into a query can cause SQL injection.
+\begin{lstlisting}
+SELECT u.id, u.email, u.full_name,
+       CASE WHEN p.user_id IS NULL THEN NULL
+            ELSE to_jsonb(p) END AS profile
+FROM users AS u
+LEFT JOIN user_profiles AS p ON p.user_id = u.id
+WHERE u.id = $1::uuid;
+-- Bind $1 to the requested UUID in the driver.
+\end{lstlisting}
+TablePlus can prompt for parameters in its query editor. The instructor enters a quoted UUID in the editor. A backend driver normally binds the value directly without manually adding SQL quotes. Placeholder syntax depends on the driver.
+
+\subsection{Filtering, sorting and pagination}
+The list endpoint can accept \cde{page}, \cde{limit}, \cde{letter}, \cde{sort_by} and \cde{sort_order}. The course defaults to page 1, limit 10, creation time and descending order. An absent letter means no name filter. Allowed sort fields include full name, email and creation time.
+
+\cde{ILIKE} performs case-insensitive pattern matching in PostgreSQL. The percent sign matches any sequence of characters. Binding \cde{J} and appending a percent sign matches names beginning with J or j.
+\begin{lstlisting}
+SELECT u.id, u.email, u.full_name, u.created_at
+FROM users AS u
+WHERE u.full_name ILIKE ($1 || '%')
+ORDER BY u.email DESC, u.id DESC
+LIMIT $2 OFFSET $3;
+-- Example values: ['J', 10, 0]
+\end{lstlisting}
+\begin{center}
+\begin{tikzpicture}[node distance=1mm]
+\foreach \i in {0,...,5} {
+  \node[neutral,minimum width=12mm,inner sep=4pt] (r\i)
+    at ({1.45*\i},0) {Row \number\numexpr\i+1\relax};
+}
+\node[lab,below=5mm of r0] {offset 0};
+\draw[draw=teal,thick,rounded corners] (-.57,-.39) rectangle (2.04,.39);
+\draw[draw=amber,thick,rounded corners] (2.32,-.39) rectangle (4.93,.39);
+\node[lab] at (.72,.65) {page 1};
+\node[lab] at (3.63,.65) {page 2};
+\end{tikzpicture}
+\figtext{Figure 17. With limit 2, page 1 has offset 0 and page 2 has offset 2.}
+\end{center}
+For one-based pages, \cde{offset = (page - 1) * limit}. The instructor tests limit 1 with offsets 0 and 1 to show consecutive results. Use a stable ordering for pagination. Large offsets can be expensive, and changing data can shift rows between pages.
+
+Build optional filters in application code. Validate page and limit, bind values, and map sort fields and directions to an allowlist of SQL fragments. SQL identifiers and keywords cannot generally be supplied through value placeholders.
+\begin{lstlisting}[language={}]
+// Pseudocode for a PostgreSQL driver
+allowed = { email: "u.email", full_name: "u.full_name",
+            created_at: "u.created_at" }
+column = allowed[sort_by] or allowed.created_at
+direction = sort_order == "asc" ? "ASC" : "DESC"
+values = []
+if letter is present:
+    values.push(letter)
+    where = "WHERE u.full_name ILIKE ($1 || '%')"
+else:
+    where = ""
+// Add validated LIMIT and OFFSET as further bound values.
+// Insert only allowlisted column and direction into SQL.
+\end{lstlisting}
+\tip{The course illustrates sort choices in an editor. Binding a column name as a value will not turn it into an identifier. If the filter must mean a literal prefix, escape SQL pattern characters such as \% and \_ in the supplied text.}
+
+\subsection{Create a user}
+The POST endpoint inserts email, full name and a password hash generated by the backend. Omitted IDs and timestamps receive defaults. \cde{RETURNING} gives the inserted row to the caller.
+\begin{lstlisting}
+INSERT INTO users (email, full_name, password_hash)
+VALUES ($1, $2, $3)
+RETURNING id, email, full_name, created_at, updated_at;
+\end{lstlisting}
+The instructor uses \cde{RETURNING *} in the demonstration. In an API, select only fields safe to return. A duplicate email violates the unique constraint.
+
+\subsection{Partially update a profile}
+A PATCH endpoint accepts any permitted subset of avatar URL, bio and phone. Update only fields present in the payload. A missing field stays unchanged. A supplied null can clear an optional field if the API allows it.
+\begin{lstlisting}
+UPDATE user_profiles
+SET bio = $1, phone = $2
+WHERE user_id = $3::uuid
+RETURNING user_id, avatar_url, bio, phone, updated_at;
+\end{lstlisting}
+This example assumes the client supplied bio and phone only. Construct the \cde{SET} list from allowed field names and bind each value. Scope the update to the authenticated user's authorized record. A missing row returns no rows.
+\tip{A default \cde{updated_at} only runs at insertion. The next chapter adds a trigger to maintain it during updates. Profile creation must be handled separately when a user has no profile row.}
+
+\chap{Advanced database features}{2:17:16--2:45:17}
+\subsection{Indexes and lookup}
+The instructor introduces two improvements. A trigger maintains update timestamps, and indexes speed frequently used lookups, joins and sorts. A book index maps a topic to a page. A database index maps indexed values to locations of matching rows.
+\begin{center}
+\begin{tikzpicture}
+\node[lab] at (-3,0.8) {Sequential scan};
+\foreach \i in {0,...,3} {
+  \node[neutral,minimum width=12mm,inner sep=4pt] (s\i)
+    at ({-4.4+1.2*\i},0) {\number\numexpr\i+1\relax};
+}
+\draw[flow](s0)--(s1); \draw[flow](s1)--(s2);
+\draw[flow](s2)--(s3);
+\node[lab] at (-2.6,-.75) {Compare rows until matched};
+\node[lab] at (3.4,.8) {Index lookup};
+\node[box] (key) at (1.8,0) {ID 4};
+\node[neutral] (idx) at (3.4,0) {Index};
+\node[box] (row) at (5,0) {Row 4};
+\draw[flow](key)--(idx); \draw[flow](idx)--(row);
+\node[lab] at (3.4,-.75) {Find matching row location};
+\end{tikzpicture}
+\figtext{Figure 18. A lookup can avoid checking every row. Actual PostgreSQL indexes use structures such as B-trees.}
+\end{center}
+A sequential scan reads table rows and tests the condition. With six rows it may be fast, but with millions it can be expensive. A suitable index can locate matching entries more efficiently. Physical storage is more complex than the lookup-table analogy.
+
+Indexes can also help produce sorted results. The course creates indexes for user email and creation time, task project ID, assignee, creation time and status, and project membership IDs.
+\begin{lstlisting}
+-- migrate:up
+CREATE INDEX IF NOT EXISTS users_created_at_idx
+  ON users (created_at DESC, id DESC);
+CREATE INDEX tasks_project_id_idx ON tasks (project_id);
+CREATE INDEX tasks_assigned_to_idx ON tasks (assigned_to);
+CREATE INDEX tasks_created_at_idx ON tasks (created_at DESC);
+CREATE INDEX tasks_status_idx ON tasks (status);
+CREATE INDEX project_members_user_id_idx
+  ON project_members (user_id);
+\end{lstlisting}
+The unique constraint on \cde{users.email} already creates an index in PostgreSQL. The primary key on \cde{project_members(project_id, user_id)} already supports lookups by its leading project ID. A separate user ID index can help reverse lookups. The instructor describes creating indexes for both membership fields and email as well.
+\tip{PostgreSQL automatically indexes primary and unique keys, but does not automatically index referencing foreign keys. A B-tree can often be scanned backward, so a separate descending index is not always necessary.}
+
+Consider indexes for fields used frequently in \cde{WHERE}, \cde{JOIN} and \cde{ORDER BY}. Evaluate query frequency, selectivity, data size and write cost. Every relevant insert, update or delete can require index maintenance. Indexes consume storage and can slow writes. Monitor real queries and remove unused indexes after review.
+
+\begin{lstlisting}
+EXPLAIN SELECT * FROM tasks
+WHERE project_id = '550e8400-e29b-41d4-a716-446655440000';
+\end{lstlisting}
+\tip{\cde{EXPLAIN} is a useful additional way to inspect a plan. The planner may choose a sequential scan for a small table or a low-selectivity filter. Measure before assuming an index helps.}
+
+\subsection{Triggers for update timestamps}
+A trigger runs a function when a specified database event occurs. The course creates a function that sets the new row's \cde{updated_at} to the current timestamp and returns the row. A before-update trigger attaches the function to each relevant table.
+\begin{center}
+\begin{tikzpicture}[node distance=7mm]
+\node[neutral] (upd) {UPDATE};
+\node[box,right=of upd] (tr) {BEFORE trigger};
+\node[box,right=of tr] (fn) {Set NEW.updated\_at};
+\node[neutral,below=8mm of tr] (save) {Store changed row};
+\draw[flow](upd)--(tr); \draw[flow](tr)--(fn);
+\draw[flow](fn)|-(save);
+\end{tikzpicture}
+\figtext{Figure 19. The trigger changes the new row before it is stored.}
+\end{center}
+\begin{lstlisting}
+CREATE FUNCTION set_updated_at()
+RETURNS trigger AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER users_set_updated_at
+BEFORE UPDATE ON users
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER profiles_set_updated_at
+BEFORE UPDATE ON user_profiles
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER projects_set_updated_at
+BEFORE UPDATE ON projects
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER tasks_set_updated_at
+BEFORE UPDATE ON tasks
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER members_set_updated_at
+BEFORE UPDATE ON project_members
+FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+\end{lstlisting}
+The instructor creates a migration containing the indexes and trigger function, then runs \cde{dbmate up}. Updating a profile bio again shows the new timestamp in TablePlus. An alternative is to set the timestamp explicitly in every application update.
+
+Name triggers so they can be dropped in a down migration. Drop triggers before their function and remove the indexes created by the migration.
+\begin{lstlisting}
+-- migrate:down
+DROP TRIGGER members_set_updated_at ON project_members;
+DROP TRIGGER tasks_set_updated_at ON tasks;
+DROP TRIGGER projects_set_updated_at ON projects;
+DROP TRIGGER profiles_set_updated_at ON user_profiles;
+DROP TRIGGER users_set_updated_at ON users;
+DROP FUNCTION set_updated_at();
+DROP INDEX project_members_user_id_idx;
+DROP INDEX tasks_status_idx;
+DROP INDEX tasks_created_at_idx;
+DROP INDEX tasks_assigned_to_idx;
+DROP INDEX tasks_project_id_idx;
+DROP INDEX users_created_at_idx;
+\end{lstlisting}
+\tip{PostgreSQL \cde{now()} is the transaction start time. Use another time function if your application needs a different notion of current time. A PL/pgSQL function body uses \cde{BEGIN} and \cde{END}; these delimit a block.}
+
+\subsection{Putting the workflow together}
+The instructor leaves the remaining project and task APIs as practice. For each endpoint, analyze the payload, choose the relevant tables, construct a query, bind values, execute it and return the result. Use joins to combine related data, indexes for measured performance needs, and triggers for consistent timestamp maintenance.
+\begin{center}
+\begin{tikzpicture}[node distance=7mm]
+\node[neutral] (a) {API payload};
+\node[box,right=of a] (b) {Validate and\\build SQL};
+\node[box,right=of b] (c) {Bind and\\execute};
+\node[neutral,right=of c] (d) {JSON response};
+\draw[flow](a)--(b); \draw[flow](b)--(c); \draw[flow](c)--(d);
+\end{tikzpicture}
+\figtext{Figure 20. The backend translates an API request into a safe database operation.}
+\end{center}
+\subsection{Revision exercises}
+\begin{enumerate}
+\item Explain persistence using the to-do app example. Describe how a lost update can occur.
+\item Draw the users, profiles, projects, tasks and membership relationships. Identify primary and foreign keys.
+\item Predict what happens when a project owner is deleted, and when a project is deleted.
+\item Write a query to list tasks for one project, sorted newest first. Bind the project ID.
+\item Write a query that returns projects for one user through the membership table.
+\item Explain why a left join can retain a user without a profile.
+\item Explain the difference between an omitted PATCH field and a null value.
+\item Identify an index candidate for a frequently used task filter and describe its write cost.
+\end{enumerate}
+\subsection{Selected answers}
+\begin{lstlisting}
+SELECT id, title, status FROM tasks
+WHERE project_id = $1::uuid
+ORDER BY created_at DESC, id DESC;
+
+SELECT p.id, p.name, m.role
+FROM projects AS p
+JOIN project_members AS m ON m.project_id = p.id
+WHERE m.user_id = $1::uuid;
+\end{lstlisting}
+The owner deletion is restricted while a project references the user. Deleting a project cascades to tasks and memberships. A left join preserves the left-side user and supplies nulls for the missing profile. A task status index may help a selective, frequent filter while adding write and storage overhead.
+\end{document}

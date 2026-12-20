@@ -1,0 +1,441 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=21mm,headheight=15pt]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,xcolor,booktabs,tabularx,array,listings,fancyhdr,needspace}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+\definecolor{navy}{HTML}{18344B}
+\definecolor{teal}{HTML}{087F82}
+\definecolor{pale}{HTML}{E9F4F3}
+\definecolor{mist}{HTML}{EFF3F6}
+\definecolor{amber}{HTML}{A35B16}
+\definecolor{warm}{HTML}{FFF1DE}
+\definecolor{grayink}{HTML}{506474}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\sffamily\color{grayink}Backend foundations}
+\rhead{\small\sffamily\color{grayink}Routing and serialization}
+\cfoot{\color{grayink}\thepage}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{3em}
+\newcommand{\cde}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\lesson}[2]{\par\Needspace{7\baselineskip}\section{#1}{\small\sffamily\color{grayink}#2}\par}
+\newcommand{\tip}[1]{\par\textcolor{teal}{\textbf{Revision note.}} #1\par}
+\newcounter{figref}
+\newcommand{\diagram}[2]{\par\begin{center}
+ \begin{minipage}{\linewidth}\centering
+ \begin{tikzpicture}#2\end{tikzpicture}
+ \par\smallskip\stepcounter{figref}
+ {\small\sffamily\color{grayink}Figure \thefigref. #1}\par
+ \end{minipage}
+ \end{center}}
+\tikzset{
+ box/.style={draw=teal,rounded corners=3pt,fill=pale,thick,align=center,font=\sffamily\small,inner sep=6pt},
+ neutral/.style={box,draw=grayink,fill=mist},
+ warn/.style={box,draw=amber,fill=warm},
+ flow/.style={-{Latex[length=2.2mm]},thick,draw=teal},
+ link/.style={-{Latex[length=2mm]},draw=grayink,thick},
+ lab/.style={font=\sffamily\scriptsize,text=grayink,align=center},
+ life/.style={draw=grayink,dashed}
+}
+\lstset{basicstyle=\ttfamily\small,backgroundcolor=\color{mist},
+ frame=single,rulecolor=\color{mist},framesep=6pt,breaklines=true,
+ columns=fullflexible,keepspaces=true,showstringspaces=false,
+ upquote=true,aboveskip=8pt,belowskip=8pt}
+\begin{document}
+\begin{titlepage}
+\thispagestyle{empty}
+\vspace*{24mm}
+{\sffamily\color{teal}\large COURSE REFERENCE}\par
+\vspace{5mm}
+{\Huge\bfseries\color{navy}Backend Foundations}\par
+\vspace{2mm}
+{\LARGE\color{navy}Routing and Serialization}\par
+\vspace{7mm}
+{\large Illustrated Revision Guide}\par
+\vspace{10mm}
+\diagram{A route selects the handler. A shared format carries data between endpoints.}{
+ \node[box] (c) at (-3,0) {Client};
+ \node[neutral] (r) at (0,0) {HTTP / JSON};
+ \node[box] (s) at (3,0) {Server};
+ \draw[flow,<->](c)--(r); \draw[flow,<->](r)--(s);
+}
+\vfill
+Two course transcripts, combined into one reference. The guide follows the instructor's demonstrations and adds diagrams, worked examples, revision questions and protocol notes.
+\end{titlepage}
+\setcounter{figref}{0}
+\pagenumbering{roman}
+\begingroup\small\setlength{\parskip}{0pt}\tableofcontents\endgroup
+\clearpage
+\pagenumbering{arabic}
+\part{Routing}
+\lesson{What routing does}{Routing transcript 00:00--02:00}
+An HTTP method expresses the intended action. The path identifies where to apply it. For example, \cde{GET /users} asks to retrieve the users collection. The server matches the method and path to a handler, which runs business logic, may access a database, and returns a response.
+\diagram{The method and path select a handler. The handler can call other services.}{
+ \node[box] (req) at (-3,0) {GET /users};
+ \node[neutral] (router) at (0,0) {Router};
+ \node[box] (handler) at (3,0) {List users};
+ \node[neutral] (db) at (3,-1.5) {Database};
+ \draw[flow](req)--(router); \draw[flow](router)--(handler);
+ \draw[flow,<->](handler)--(db);
+}
+The instructor calls the method the \textit{what} and the route the \textit{where}. A method and a path together can distinguish handlers even when the path is identical. Middleware may authenticate or validate the request before the handler runs.
+
+\lesson{Static routes}{Routing transcript 02:02--04:34}
+The demo uses a React interface to send requests to \cde{/API/books}. A GET retrieves books. A POST to the same path creates a book and, in the demo, returns the resources again. The responses contain demonstration data. Each method and path pair can select a different handler.
+\diagram{One fixed path can support multiple actions.}{
+ \node[neutral] (path) at (-3,0) {/API/books};
+ \node[box] (get) at (0,1) {GET};
+ \node[box] (post) at (0,-1) {POST};
+ \node[neutral] (list) at (3,1) {List books};
+ \node[neutral] (create) at (3,-1) {Create book};
+ \draw[flow](path)--(get); \draw[flow](path)--(post);
+ \draw[flow](get)--(list); \draw[flow](post)--(create);
+}
+\par\begin{minipage}{\linewidth}
+\begin{lstlisting}
+GET /API/books   -> listBooks
+POST /API/books  -> createBook
+\end{lstlisting}
+\end{minipage}\par
+A static route has a fixed path pattern with no variable segments. Its returned data can still change. Real APIs often return 201 Created and the created resource or its location after a successful POST. Route matching depends on framework configuration and registration order.
+
+\lesson{Dynamic routes and path parameters}{Routing transcript 04:35--08:18}
+\cde{GET /API/users/123} asks for the user identified by 123. The server can match a pattern such as \cde{/API/users/:id}, capture the final segment and use it to look up the user. The demo returns the captured ID to show the match.
+\diagram{The incoming segment fills the named slot in the route pattern.}{
+ \node[neutral] (pattern) at (0,0) {/API/users/:id};
+ \node[box] (actual) at (0,-1.5) {/API/users/123};
+ \node[warn] (id) at (3,-3) {id = 123 (text)};
+ \draw[flow](actual)--node[lab,left]{match}(pattern);
+ \draw[flow](actual)--(id);
+}
+Path parameters are also called route parameters. The colon syntax is common in frameworks such as Express. The value begins as text even when it looks numeric. Decode and validate it before using it as a database ID. A pattern can accept a segment while the application rejects its value or returns 404 for an unknown user.
+\par\begin{minipage}{\linewidth}
+\begin{lstlisting}
+// Express example
+app.get("/API/users/:id", (req, res) => {
+  const id = req.params.id; // "123"
+  res.json({ id });
+});
+\end{lstlisting}
+\end{minipage}\par
+The same routing idea appears in Java, Python, Node.js, Go and Rust. Pattern syntax and precedence vary by framework.
+
+\lesson{Query parameters}{Routing transcript 08:19--12:45}
+The query begins after \cde{?} and commonly contains key-value pairs. For \texttt{/API/search?\allowbreak query=some+value}, the route is \cde{/API/search} and the query value is \cde{some value} under form-style query decoding. Query parameters commonly carry search terms, filters, sort order and pagination controls.
+\diagram{Separate the path used for matching from the query used to refine the request.}{
+ \node[neutral] (path) at (-2,0) {/API/search};
+ \node[warn] (query) at (2,0) {?query=some+value};
+ \node[box] (handler) at (-2,-1.5) {Search handler};
+ \node[box] (filter) at (2,-1.5) {Search term};
+ \draw[flow](path)--(handler); \draw[flow](query)--(filter);
+}
+The instructor contrasts search input with a user ID. An ID identifies a resource in the path, while an arbitrary search term is usually a query value. Putting every search term into the path is technically possible but can make endpoint semantics and encoding harder to manage. GET requests commonly use query parameters because GET content has no generally defined semantics and many clients do not support sending a GET body. POST and PUT commonly carry data in a request body.
+\par\begin{minipage}{\linewidth}
+\begin{lstlisting}
+GET /API/search?query=some+value
+GET /API/books?category=history&sort=title&order=asc
+\end{lstlisting}
+\end{minipage}\par
+Use a URL encoder for user input. In form-style encoding, a literal plus sign is encoded as \texttt{\%2B}. A URL fragment after \texttt{\#} is handled by the client and is not sent as part of the HTTP request target.
+
+\lesson{Pagination and response metadata}{Routing transcript 12:46--15:11}
+A books endpoint can return a page of records and metadata describing the result set. The example has 100 books and a default limit of 20, giving five pages. The client can use the current page and total pages to request the next one.
+\diagram{A page is a slice of a larger result set.}{
+ \foreach \x/\n in {0/1,1/2,2/3,3/4,4/5} {
+  \ifnum\n=1
+   \node[box,minimum width=12mm] at (\x*1.35-2.7,0) {P\n};
+  \else
+   \node[neutral,minimum width=12mm] at (\x*1.35-2.7,0) {P\n};
+  \fi
+ }
+ \node[lab] at (0,-.8) {20 books per page, 100 books total};
+}
+\par\begin{minipage}{\linewidth}
+\begin{lstlisting}
+GET /API/books
+{
+  "data": [{"id": 1, "title": "Example"}],
+  "total": 100,
+  "currentPage": 1,
+  "totalPages": 5
+}
+GET /API/books?page=2&limit=20
+\end{lstlisting}
+\end{minipage}\par
+The JSON shows one representative book, with the rest omitted for space. Field names and defaults depend on the API. For a stable paginated list, define a deterministic sort order and validate page and limit values. The course uses page-based pagination.
+
+\lesson{Nested routes}{Routing transcript 15:12--18:58}
+Nested routes express relationships between resources. Each additional segment can narrow the requested data. The instructor walks from all users to one user, that user's posts, and a particular post belonging to that user.
+\diagram{Each step narrows the resource being requested.}{
+ \node[neutral] (a) at (0,0) {/API/users};
+ \node[box] (b) at (0,-1.1) {/API/users/123};
+ \node[box] (c) at (0,-2.2) {/API/users/123/posts};
+ \node[warn] (d) at (0,-3.3) {/API/users/123/posts/456};
+ \draw[flow](a)--(b); \draw[flow](b)--(c); \draw[flow](c)--(d);
+}
+\par\begin{minipage}{\linewidth}
+\begin{lstlisting}
+GET /API/users                    -> all users
+GET /API/users/123                -> user 123
+GET /API/users/123/posts          -> user's posts
+GET /API/users/123/posts/456      -> one post
+// Pattern: /API/users/:userId/posts/:postId
+\end{lstlisting}
+\end{minipage}\par
+The final pattern has two path parameters. Each stopping point can map to a different handler and response. When retrieving a nested resource, check that the post belongs to the specified user and that the caller may access it. Nesting expresses a relationship in the API design.
+
+\lesson{Versioning and deprecation}{Routing transcript 18:59--22:25}
+The demo exposes \cde{/API/v1/products} and \cde{/API/v2/products}. Version 1 returns fields such as ID, name and price. Version 2 changes name to title. Existing clients may depend on the old field. A versioned path lets both response contracts coexist while clients migrate.
+\diagram{A migration window allows old and new clients to use their respective contracts.}{
+ \node[neutral] (old) at (-3,0) {Existing client};
+ \node[box] (new) at (-3,-1.4) {Updated client};
+ \node[warn] (v1) at (2,0) {/API/v1/products\\name};
+ \node[box] (v2) at (2,-1.4) {/API/v2/products\\title};
+ \draw[flow](old)--(v1); \draw[flow](new)--(v2);
+}
+Publish the new version, communicate deprecation of the old version, provide a migration window and retire the old version when appropriate. The instructor describes eventually moving to the new response structure. A version identifier and retirement policy should be documented so clients know when changes occur. Avoid silently changing an existing version's contract.
+
+\lesson{Catch-all routes}{Routing transcript 22:26--24:01}
+The demo requests \cde{/API/v3/products}, which has no matching handler. After registered routes have been considered, a fallback can return a helpful 404 response. Register the fallback after the routes it should follow. Frameworks differ in their default handling and wildcard syntax.
+\diagram{A fallback handles requests left unmatched by the router.}{
+ \node[neutral] (r) at (-3,0) {Incoming request};
+ \node[box] (m) at (0,0) {Route match?};
+ \node[box] (h) at (3,1) {Handler};
+ \node[warn] (f) at (3,-1) {404 fallback};
+ \draw[flow](r)--(m);
+ \draw[flow](m)--node[lab,above]{yes}(h);
+ \draw[flow](m)--node[lab,below]{no}(f);
+}
+\par\begin{minipage}{\linewidth}
+\begin{lstlisting}
+// Express middleware, after the registered routes
+app.use((req, res) => {
+  res.status(404).json({ error: "Route not found" });
+});
+\end{lstlisting}
+\end{minipage}\par
+An unmatched path and an unsupported method can require different treatment. If the resource exists but the method is unsupported, 405 Method Not Allowed with an Allow header may be appropriate. An unknown resource within a matched route can also return 404.
+
+\part{Client--server communication and serialization}
+\lesson{Client and server communication}{Serialization transcript 00:00--04:16}
+A browser running a JavaScript app can communicate with a server on localhost or a remote cloud host. The frontend may use React, Angular or Vue. The server could be written in Rust or another language. HTTP APIs, gRPC and WebSocket are different communication options. This course focuses on HTTP APIs.
+\diagram{A browser and a remote service exchange requests and responses.}{
+ \node[box] (c) at (-3,0) {Browser\\JavaScript};
+ \node[neutral] (net) at (0,0) {Network};
+ \node[box] (s) at (3,0) {Server\\Rust};
+ \draw[flow,<->](c)--(net); \draw[flow,<->](net)--(s);
+}
+An HTTP request includes a method, target and headers, with a body when appropriate. A response has a status, headers and possibly a body. Each side must understand the representation it receives. JavaScript is dynamically typed and Rust uses static types. A JavaScript object and a Rust struct have different in-memory representations, so the two sides need an agreed exchange format.
+\par\begin{minipage}{\linewidth}
+\begin{lstlisting}
+POST /API/books HTTP/1.1
+Content-Type: application/json
+
+{"id": 7, "title": "Dune", "author": "Frank Herbert"}
+\end{lstlisting}
+\end{minipage}\par
+The server can process the book and return data that the client can use to update the UI. The values here are illustrative.
+
+\lesson{Data transmission basics}{Serialization transcript 04:17--06:04}
+The instructor uses the OSI model as a high-level mental model. The application layer is at one end and the physical layer at the other. Intermediate layers handle delivery across the network. Detailed packet and frame mechanics are outside the course scope.
+\diagram{The seven OSI layers, from application-facing to physical transmission.}{
+ \foreach \y/\name in {0/Application,-0.8/Presentation,-1.6/Session,-2.4/Transport,-3.2/Network,-4/ Data link,-4.8/Physical} {
+  \node[neutral,minimum width=53mm,minimum height=7mm] at (0,\y) {\name};
+ }
+ \node[box,minimum width=53mm,minimum height=7mm] at (0,0) {Application};
+}
+In a typical TCP/IP exchange, application bytes are carried in transport segments, IP packets and link frames, and transmitted through physical signals. The receiving stack reverses the relevant encapsulation. Actual Internet protocols do not map perfectly to the seven OSI layers.
+\diagram{A simplified send and receive path through the network stack.}{
+ \node[box] (a) at (-3,0) {Application};
+ \node[neutral] (b) at (-3,-1) {Transport};
+ \node[neutral] (c) at (-3,-2) {IP / link};
+ \node[warn] (d) at (0,-3) {Physical network};
+ \node[neutral] (e) at (3,-2) {IP / link};
+ \node[neutral] (f) at (3,-1) {Transport};
+ \node[box] (g) at (3,0) {Application};
+ \draw[flow](a)--(b); \draw[flow](b)--(c); \draw[flow](c)--(d);
+ \draw[flow](d)--(e); \draw[flow](e)--(f); \draw[flow](f)--(g);
+}
+Signals may travel through electrical or optical media. Backend code generally works with application data while the operating system and network stack handle lower-level delivery.
+
+\lesson{A common serialization standard}{Serialization transcript 06:05--09:18}
+Imagine two machines in different locations that must exchange meaningful data across languages. Both agree on a format and rules for interpreting it. The sender converts local data into the agreed representation, transmits it, and the receiver parses it into local types. The response follows the same process in reverse.
+\diagram{Serialization and deserialization occur in both directions.}{
+ \node[box] (js) at (-3,0) {JavaScript\\object};
+ \node[neutral] (json) at (0,0) {JSON bytes};
+ \node[box] (rs) at (3,0) {Rust\\struct};
+ \draw[flow](js) to[bend left=20] node[lab,above]{serialize} (json);
+ \draw[flow](json) to[bend left=20] node[lab,above]{parse} (rs);
+ \draw[link](rs) to[bend left=20] node[lab,below]{serialize} (json);
+ \draw[link](json) to[bend left=20] node[lab,below]{parse} (js);
+}
+Serialization converts data to a representation suitable for transmission or storage. Deserialization reconstructs usable data from that representation. A shared format makes communication language independent when both sides also agree on the meaning and shape of fields. Parsing alone does not validate business rules.
+\par\begin{minipage}{\linewidth}
+\begin{lstlisting}
+const book = { id: 7, title: "Dune" };
+const wire = JSON.stringify(book); // serialize
+const received = JSON.parse(wire); // deserialize
+\end{lstlisting}
+\end{minipage}\par
+The Rust side could deserialize the same JSON into a struct using a library such as Serde. A missing field or an incompatible type can cause deserialization to fail. Decide how to report invalid input.
+
+\lesson{Text and binary formats}{Serialization transcript 09:19--12:59}
+Backend engineering contains many technologies. The instructor chooses HTTP, PostgreSQL and JSON as common starting points. Other options include WebSocket and gRPC for communication, relational databases such as PostgreSQL, MySQL and SQLite, and non-relational systems such as MongoDB and DynamoDB. The choices are independent of the basic serialization concept.
+\diagram{Serialization formats can be grouped by their representation.}{
+ \node[neutral] (root) at (0,0) {Formats};
+ \node[box] (text) at (-2,-1.2) {Text based};
+ \node[warn] (bin) at (2,-1.2) {Binary};
+ \node[box] (examples) at (-2,-2.5) {JSON, YAML, XML};
+ \node[warn] (proto) at (2,-2.5) {Protocol Buffers};
+ \draw[flow](root)--(text); \draw[flow](root)--(bin);
+ \draw[flow](text)--(examples); \draw[flow](bin)--(proto);
+}
+JSON, YAML and XML are text-based formats. Protocol Buffers is a binary serialization format commonly used with gRPC. The transcript also mentions other binary formats without developing them. JSON is the focus for the HTTP examples. The instructor's informal usage estimate is illustrative and is not a measured statistic.
+
+\lesson{JSON structure and types}{Serialization transcript 13:00--16:11}
+JSON stands for JavaScript Object Notation. Its syntax resembles JavaScript object literals, but it is usable across languages. It appears in configuration, runtime logs and HTTP API messages. JSON is human-readable text with a small set of value types.
+\par\begin{minipage}{\linewidth}
+\begin{lstlisting}
+{
+  "name": "Asha",
+  "age": 30,
+  "active": true,
+  "tags": ["reader", "author"],
+  "address": {
+    "country": "India",
+    "phone": "3456"
+  },
+  "middleName": null
+}
+\end{lstlisting}
+\end{minipage}\par
+An object is enclosed in braces. Keys are strings in double quotes, followed by a colon and a value. Separate members with commas. Values may be strings, numbers, booleans, null, arrays or nested objects. Nested objects follow the same rules. Arrays use square brackets and contain comma-separated values.
+\diagram{A JSON object contains named values, including nested objects.}{
+ \node[neutral] (obj) at (0,0) {Object};
+ \node[box] (name) at (-3,-1.3) {name\\string};
+ \node[box] (age) at (0,-1.3) {age\\number};
+ \node[warn] (addr) at (3,-1.3) {address\\object};
+ \node[neutral] (country) at (3,-2.7) {country: string};
+ \draw[flow](obj)--(name); \draw[flow](obj)--(age);
+ \draw[flow](obj)--(addr); \draw[flow](addr)--(country);
+}
+JSON does not support comments, trailing commas, single-quoted strings or JavaScript functions. A JSON document may also contain a top-level array or other JSON value. Phone numbers are usually best represented as strings to preserve leading zeros and symbols. Numeric ranges and precision can differ across languages.
+
+\lesson{JSON in the API demonstration}{Serialization transcript 16:12--20:32}
+The instructor opens the HTTP history for a POST to \cde{/API/books}. The request body contains an ID, title and author. The server reads the JSON, uses the values and responds with JSON containing an array of book objects. The client parses the response and renders it in the interface.
+\diagram{Follow the book data through the request and response.}{
+ \node[box] (client) at (-3,0) {Client};
+ \node[box] (server) at (3,0) {Server};
+ \draw[life](-3,-.45)--(-3,-3.7); \draw[life](3,-.45)--(3,-3.7);
+ \draw[flow](-3,-1.1)--node[lab,above]{POST /API/books} (3,-1.1);
+ \draw[flow](-3,-1.8)--node[lab,above]{JSON book} (3,-1.8);
+ \draw[link](3,-2.8)--node[lab,above]{JSON response}(-3,-2.8);
+ \node[lab] at (0,-3.5) {Parse response and update UI};
+}
+\par\begin{minipage}{\linewidth}
+\begin{lstlisting}
+POST /API/books HTTP/1.1
+Content-Type: application/json
+
+{"id": 7, "title": "Dune", "author": "Frank Herbert"}
+\end{lstlisting}
+\end{minipage}\par
+\par\begin{minipage}{\linewidth}
+\begin{lstlisting}
+HTTP/1.1 201 Created
+Content-Type: application/json
+
+{"data": [{"id": 7, "title": "Dune",
+           "author": "Frank Herbert"}]}
+\end{lstlisting}
+\end{minipage}\par
+The response is an illustrative reconstruction of the demo, with 201 used for creation. The transcript describes an object containing an array of objects. The actual response status and fields depend on the API. In network tools, inspect the method, path, request payload, response status and response body.
+
+\lesson{The complete round trip}{Serialization transcript 20:33--21:43}
+The central idea is to agree on a common representation. The client serializes its data, the server parses and validates it, performs business logic, serializes a response, and the client parses the result. The same pattern applies when the client or server uses another programming language.
+\diagram{Each endpoint owns its local types and its conversion steps.}{
+ \node[box] (a) at (-3,0) {Client object};
+ \node[neutral] (b) at (-3,-1.2) {Serialize};
+ \node[warn] (c) at (0,-2.4) {JSON over HTTP};
+ \node[neutral] (d) at (3,-1.2) {Deserialize};
+ \node[box] (e) at (3,0) {Server data};
+ \draw[flow](a)--(b); \draw[flow](b)--(c);
+ \draw[flow](c)--(d); \draw[flow](d)--(e);
+}
+At the HTTP application boundary, the developer can reason in terms of the JSON representation. Underneath, the network stack transmits bytes through its own layers. On receipt, the application reads the body and parses the format. Serialization is also useful for storage, such as configuration files and logs.
+
+\section*{Worked example}
+\addcontentsline{toc}{section}{Worked example}
+Consider a request for a particular user's posts. Match the method and path, extract the ID, validate it, read the relevant records, and serialize the result. The client parses the response before rendering it.
+\par\begin{minipage}{\linewidth}
+\begin{lstlisting}
+GET /API/users/123/posts?sort=title HTTP/1.1
+Accept: application/json
+\end{lstlisting}
+\end{minipage}\par
+\par\begin{minipage}{\linewidth}
+\begin{lstlisting}
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"data": [{"id": 456, "title": "First post"}]}
+\end{lstlisting}
+\end{minipage}\par
+\diagram{A request crosses routing and serialization boundaries.}{
+ \node[box] (a) at (-3,0) {Match route};
+ \node[neutral] (b) at (0,0) {Validate ID\\and query};
+ \node[box] (c) at (3,0) {Read posts};
+ \node[warn] (d) at (0,-1.6) {Serialize JSON};
+ \draw[flow](a)--(b); \draw[flow](b)--(c);
+ \draw[flow](c)--(d);
+}
+The path parameter is \cde{123}, the query key is \cde{sort}, and the query value is \cde{title}. The route pattern can be \cde{/API/users/:userId/posts}. An unknown user or an unauthorized caller needs appropriate handling before returning posts.
+
+The browser can construct the query and parse the response using its built-in APIs.
+\par\begin{minipage}{\linewidth}
+\begin{lstlisting}
+const url = new URL("/API/users/123/posts", location.origin);
+url.searchParams.set("sort", "title");
+const response = await fetch(url, {
+  headers: { Accept: "application/json" }
+});
+if (!response.ok) throw new Error("HTTP " + response.status);
+const result = await response.json();
+console.log(result.data);
+\end{lstlisting}
+\end{minipage}\par
+This example assumes the endpoint returns the shown JSON shape. The server must still validate the ID, sort value and access permissions.
+
+\section*{Revision exercises}
+\addcontentsline{toc}{section}{Revision exercises}
+\begin{enumerate}
+\setlength{\itemsep}{1pt}\setlength{\topsep}{3pt}
+\item Explain how GET and POST can share a path and reach different handlers.
+\item Match \cde{/API/users/123} to a route pattern and identify the parameter value and its initial type.
+\item For \cde{/API/search?query=some+value}, identify the path and decoded search term.
+\item With 100 books and a limit of 20, how many pages are there? Write the request for page two.
+\item Explain the difference between \cde{/API/users/123/posts} and \cde{/API/users/123/posts/456}.
+\item A client expects \cde{name} and a new response uses \cde{title}. Describe a migration using versions.
+\item Where should a 404 fallback run? When might 405 be appropriate?
+\item Distinguish serialization from deserialization. Give one example in each direction.
+\item Name the JSON value types and explain how a nested object is written.
+\item Explain why parsing JSON successfully does not prove that a request is valid.
+\item Trace a response from a Rust server to a JavaScript client through the application and network layers.
+\end{enumerate}
+\subsection*{Answer cues}
+The router can use the method and path together. The captured ID starts as the string \cde{123}. The search path is \cde{/API/search} and the form-decoded value is \cde{some value}. Five pages are required, and \cde{/API/books?page=2&limit=20} requests the second page.
+
+The posts collection and one post have different scopes. Versioned endpoints can coexist during a communicated migration window. A fallback follows the registered routes. A 405 response can identify an unsupported method for an existing resource and includes an Allow header.
+
+Serialization produces a transferable representation. Deserialization reads it into local values. JSON supports strings, numbers, booleans, null, arrays and objects. A nested object uses the same key-value rules as its parent. Validate required fields, types and permissions after parsing. The network stack carries bytes between application endpoints.
+
+\section*{Further reading}
+\addcontentsline{toc}{section}{Further reading}
+\href{https://www.rfc-editor.org/rfc/rfc9110.html}{RFC 9110, HTTP Semantics} \quad
+\href{https://www.rfc-editor.org/rfc/rfc8259.html}{RFC 8259, JSON} \quad
+\href{https://expressjs.com/en/guide/routing/}{Express, Routing} \quad
+\href{https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams}{MDN, URLSearchParams}
+\end{document}
