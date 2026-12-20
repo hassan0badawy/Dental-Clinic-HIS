@@ -1,13 +1,14 @@
-<!-- OWNER: P1 - (Phase 1) Admin Dashboard Overview -->
+<!-- OWNER: P1 / P5 - (Phase 2) Admin Dashboard Overview, Analytics & Contact Messages Inbox -->
 
 <!DOCTYPE html>
 <html lang="en" class="auth-pending">
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Admin Overview — Denta Care HIS</title>
-    <link rel="stylesheet" href="/css/layout.css?v=phase1-dash" />
-    <link rel="stylesheet" href="/css/dashboard.css?v=phase1-dash" />
+    <title>Admin Dashboard — Denta Care HIS</title>
+    <link rel="stylesheet" href="/css/layout.css?v=phase2-admin" />
+    <link rel="stylesheet" href="/css/dashboard.css?v=phase2-admin" />
+    <link rel="stylesheet" href="/css/patients.css?v=phase2-admin" />
 </head>
 <body>
 <div class="protected-content" hidden>
@@ -72,32 +73,33 @@
             <main class="page-container">
                 <section class="page-heading">
                     <div>
-                        <p class="eyebrow">ADMINISTRATION <span>·</span> OVERVIEW</p>
-                        <h1>Admin Overview</h1>
-                        <p class="muted">Summary of clinic Doctor and Staff accounts.</p>
+                        <p class="eyebrow">ADMINISTRATION <span>·</span> ANALYTICS</p>
+                        <h1>Admin Dashboard</h1>
+                        <p class="muted">Live clinic analytics, doctor workload, and incoming contact messages.</p>
                     </div>
                     <a class="button button--primary" href="/pages/staff.html">Manage Staff &amp; Doctors</a>
                 </section>
 
                 <p id="overview-status" class="status-message" role="status" aria-live="polite"></p>
 
-                <section class="stats-grid" aria-label="Account summary statistics">
+                <!-- KPI Stats Grid -->
+                <section class="stats-grid" aria-label="Clinic summary statistics">
                     <div class="stat-card">
                         <div class="stat-card__icon" aria-hidden="true">
-                            <svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 1 5 5v2a5 5 0 0 1-10 0V7a5 5 0 0 1 5-5z" /><path d="M4 21v-1a7 7 0 0 1 14 0v1" /></svg>
+                            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M15 8h2M15 12h2M7 16h10" /></svg>
                         </div>
                         <div class="stat-card__body">
-                            <strong id="stat-doctors">—</strong>
-                            <span>Total Doctors</span>
+                            <strong id="stat-patients">—</strong>
+                            <span>Total Patients</span>
                         </div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-card__icon stat-card__icon--cyan" aria-hidden="true">
-                            <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /></svg>
+                            <svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 1 5 5v2a5 5 0 0 1-10 0V7a5 5 0 0 1 5-5z" /><path d="M4 21v-1a7 7 0 0 1 14 0v1" /></svg>
                         </div>
                         <div class="stat-card__body">
-                            <strong id="stat-staff">—</strong>
-                            <span>Total Staff</span>
+                            <strong id="stat-doctors">—</strong>
+                            <span id="stat-doctors-sub">Total Doctors</span>
                         </div>
                     </div>
                     <div class="stat-card">
@@ -105,44 +107,213 @@
                             <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12" /></svg>
                         </div>
                         <div class="stat-card__body">
-                            <strong id="stat-active">—</strong>
-                            <span>Active Accounts</span>
+                            <strong id="stat-completed-visits">—</strong>
+                            <span>Completed Visits</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card__icon stat-card__icon--orange" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" /><polyline points="22,6 12,13 2,6" /></svg>
+                        </div>
+                        <div class="stat-card__body">
+                            <strong id="stat-unread-messages">—</strong>
+                            <span>Unread Messages</span>
                         </div>
                     </div>
                     <div class="stat-card">
                         <div class="stat-card__icon stat-card__icon--cyan" aria-hidden="true">
-                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><line x1="9" y1="9" x2="15" y2="15" /><line x1="15" y1="9" x2="9" y2="15" /></svg>
+                            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>
                         </div>
                         <div class="stat-card__body">
-                            <strong id="stat-inactive">—</strong>
-                            <span>Inactive Accounts</span>
+                            <strong id="stat-appointments">—</strong>
+                            <span>Total Appointments</span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-card__icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /></svg>
+                        </div>
+                        <div class="stat-card__body">
+                            <strong id="stat-staff">—</strong>
+                            <span>Total Staff</span>
                         </div>
                     </div>
                 </section>
 
-                <section class="panel" aria-labelledby="admin-summary-title">
+                <!-- Analytics Charts -->
+                <section class="analytics-grid" aria-label="Clinic analytics charts">
+                    <article class="panel">
+                        <div class="panel__heading">
+                            <div>
+                                <h2>Appointments by Status</h2>
+                                <p class="muted">Distribution across booked, completed, cancelled, and no-show.</p>
+                            </div>
+                        </div>
+                        <div class="chart-box">
+                            <canvas id="chart-appointments" aria-label="Appointments by status chart" role="img"></canvas>
+                            <div id="chart-appointments-fallback" class="chart-fallback" hidden></div>
+                        </div>
+                        <div id="appointments-status-pills" class="status-pills"></div>
+                    </article>
+
+                    <article class="panel">
+                        <div class="panel__heading">
+                            <div>
+                                <h2>Completed Visits per Month</h2>
+                                <p class="muted">Excludes superseded visit amendments.</p>
+                            </div>
+                            <label class="range-field">
+                                <span class="visually-hidden">Month range</span>
+                                <select id="months-range">
+                                    <option value="6">Last 6 months</option>
+                                    <option value="12" selected>Last 12 months</option>
+                                    <option value="24">Last 24 months</option>
+                                </select>
+                            </label>
+                        </div>
+                        <div class="chart-box">
+                            <canvas id="chart-monthly-visits" aria-label="Completed visits per month chart" role="img"></canvas>
+                            <div id="chart-visits-fallback" class="chart-fallback" hidden></div>
+                        </div>
+                    </article>
+                </section>
+
+                <!-- Doctor Workload -->
+                <section class="panel" aria-labelledby="workload-title">
                     <div class="panel__heading">
                         <div>
-                            <h2 id="admin-summary-title">Administrative Summary</h2>
-                            <p class="muted">Quick overview of clinic workspaces and account administration.</p>
+                            <h2 id="workload-title">Doctor Workload</h2>
+                            <p class="muted">Appointments and visits handled by each doctor.</p>
                         </div>
                     </div>
-                    <div class="profile-grid">
-                        <div class="profile-field">
-                            <span>Total Managed Accounts</span>
-                            <strong id="overview-total-accounts">—</strong>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                            <tr>
+                                <th scope="col">Doctor</th>
+                                <th scope="col">Specialty</th>
+                                <th scope="col">Account</th>
+                                <th scope="col">Appointments</th>
+                                <th scope="col">Upcoming</th>
+                                <th scope="col">In Progress</th>
+                                <th scope="col">Completed</th>
+                            </tr>
+                            </thead>
+                            <tbody id="workload-table-body"></tbody>
+                        </table>
+                    </div>
+                    <div id="workload-empty" class="empty-state" hidden>
+                        <h3>No doctors found</h3>
+                        <p>Add doctor accounts under Staff &amp; Doctors to see workload metrics.</p>
+                    </div>
+                </section>
+
+                <!-- Contact Messages Inbox -->
+                <section class="panel" id="messages-section" aria-labelledby="messages-title">
+                    <div class="panel__heading">
+                        <div>
+                            <h2 id="messages-title">Contact Messages Inbox</h2>
+                            <p class="muted">Messages submitted from the public clinic homepage.</p>
                         </div>
-                        <div class="profile-field">
-                            <span>Clinic Workspace Access</span>
-                            <strong>Doctors &amp; Staff active accounts</strong>
+                        <div class="inbox-controls">
+                            <label class="range-field">
+                                <span class="visually-hidden">Filter messages by status</span>
+                                <select id="messages-filter">
+                                    <option value="all" selected>All Messages</option>
+                                    <option value="unread">Unread Only</option>
+                                    <option value="read">Read Only</option>
+                                </select>
+                            </label>
+                            <label class="search-field">
+                                <span class="visually-hidden">Search contact messages</span>
+                                <input id="messages-search" type="search" placeholder="Search name, email, subject..." autocomplete="off" />
+                            </label>
+                            <button id="refresh-messages-btn" class="button button--secondary" type="button">Refresh</button>
                         </div>
+                    </div>
+
+                    <p id="messages-status" class="status-message" role="status" aria-live="polite"></p>
+
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead>
+                            <tr>
+                                <th scope="col">Status</th>
+                                <th scope="col">Sender</th>
+                                <th scope="col">Subject / Message</th>
+                                <th scope="col">Received</th>
+                                <th scope="col">Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody id="messages-table-body"></tbody>
+                        </table>
+                    </div>
+
+                    <div id="messages-empty" class="empty-state" hidden>
+                        <h3>No contact messages found</h3>
+                        <p>Try clearing your filter or check back when new inquiries arrive.</p>
+                    </div>
+
+                    <div id="messages-pagination" class="table-pagination" hidden>
+                        <button id="messages-prev-btn" class="button button--small button--secondary" type="button">Previous</button>
+                        <span id="messages-page-info" class="muted">Page 1 of 1</span>
+                        <button id="messages-next-btn" class="button button--small button--secondary" type="button">Next</button>
                     </div>
                 </section>
             </main>
         </div>
     </div>
 </div>
+
+<!-- View Contact Message Modal -->
+<dialog id="message-view-modal" class="staff-modal" aria-labelledby="msg-modal-title">
+    <div class="staff-modal__body">
+        <div class="staff-modal__header">
+            <h2 id="msg-modal-title">Contact Message</h2>
+            <button id="close-message-modal" class="button button--small button--secondary" type="button">Close</button>
+        </div>
+
+        <div class="profile-grid">
+            <div class="profile-field">
+                <span>Sender Name</span>
+                <strong id="msg-view-name">—</strong>
+            </div>
+            <div class="profile-field">
+                <span>Email</span>
+                <strong id="msg-view-email">—</strong>
+            </div>
+            <div class="profile-field">
+                <span>Phone</span>
+                <strong id="msg-view-phone">Not provided</strong>
+            </div>
+            <div class="profile-field">
+                <span>Received</span>
+                <strong id="msg-view-date">—</strong>
+            </div>
+            <div class="profile-field">
+                <span>Subject</span>
+                <strong id="msg-view-subject">General inquiry</strong>
+            </div>
+            <div class="profile-field">
+                <span>Status</span>
+                <strong id="msg-view-status">—</strong>
+            </div>
+        </div>
+
+        <div class="message-body-box">
+            <span>Message</span>
+            <p id="msg-view-body"></p>
+        </div>
+
+        <div class="form-actions">
+            <button id="msg-view-toggle-read" class="button button--secondary" type="button">Mark as Unread</button>
+            <button id="msg-view-delete" class="button button--danger" type="button">Delete</button>
+        </div>
+    </div>
+</dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" crossorigin="anonymous"></script>
 <script src="/js/common.js?v=phase2-3"></script>
-<script src="/js/admin.js?v=phase1-dash"></script>
+<script src="/js/admin.js?v=phase2-admin"></script>
 </body>
 </html>
