@@ -1,5 +1,4 @@
 using DentalClinic.Web.DTOs;
-using DentalClinic.Web.Models.Enums;
 using DentalClinic.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,7 +10,7 @@ namespace DentalClinic.Web.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/users")]
-[Authorize(Roles = nameof(Role.Admin))]
+[Authorize(Policy = "AdminOnly")]
 public class UsersController : ControllerBase
 {
     private readonly UserManagementService _userManagementService;
@@ -38,6 +37,10 @@ public class UsersController : ControllerBase
         catch (StaffEmailConflictException exception)
         {
             return Conflict(new { message = exception.Message, errors = new { email = new[] { exception.Message } } });
+        }
+        catch (DoctorConflictException exception)
+        {
+            return Conflict(new { message = exception.Message, errors = new Dictionary<string, string[]> { [exception.Field] = [exception.Message] } });
         }
     }
 
@@ -73,6 +76,10 @@ public class UsersController : ControllerBase
         catch (StaffEmailConflictException exception)
         {
             return Conflict(new { message = exception.Message, errors = new { email = new[] { exception.Message } } });
+        }
+        catch (DoctorConflictException exception)
+        {
+            return Conflict(new { message = exception.Message, errors = new Dictionary<string, string[]> { [exception.Field] = [exception.Message] } });
         }
     }
 

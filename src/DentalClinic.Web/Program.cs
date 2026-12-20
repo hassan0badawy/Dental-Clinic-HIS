@@ -1,5 +1,6 @@
 using DentalClinic.Web.Data;
 using DentalClinic.Web.Models;
+using DentalClinic.Web.Models.Enums;
 using DentalClinic.Web.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -45,6 +46,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<DoctorService>();
 builder.Services.AddScoped<UserManagementService>();
 builder.Services.AddScoped<PhotoStorageService>();
 builder.Services.AddScoped<PatientRegistrationService>();
@@ -80,6 +82,27 @@ builder.Services.AddAuthentication("CookieAuth")
             return Task.CompletedTask;
         };
     });
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("AdminOnly", policy =>
+        policy.RequireRole(nameof(Role.Admin)));
+
+    options.AddPolicy("DoctorOnly", policy =>
+        policy.RequireRole(nameof(Role.Doctor)));
+
+    options.AddPolicy("StaffOnly", policy =>
+        policy.RequireRole(nameof(Role.Staff)));
+
+    options.AddPolicy("ClinicStaff", policy =>
+        policy.RequireRole(nameof(Role.Admin), nameof(Role.Doctor), nameof(Role.Staff)));
+
+    options.AddPolicy("DoctorOrAdmin", policy =>
+        policy.RequireRole(nameof(Role.Doctor), nameof(Role.Admin)));
+
+    options.AddPolicy("PatientOnly", policy =>
+        policy.RequireRole(nameof(Role.Patient)));
+});
 
 builder.Services.AddOpenApi();
 

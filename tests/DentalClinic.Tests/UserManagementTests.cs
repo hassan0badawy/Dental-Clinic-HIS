@@ -19,11 +19,13 @@ public sealed class UserManagementTests
         var options = new DbContextOptionsBuilder<ApplicationDbContext>()
             .UseNpgsql("Host=localhost;Database=unused_unit_test_db")
             .Options;
-        return new UserManagementService(new ApplicationDbContext(options), new PasswordHasher<User>());
+        var db = new ApplicationDbContext(options);
+        var hasher = new PasswordHasher<User>();
+        return new UserManagementService(db, hasher, new DoctorService(db, hasher));
     }
 
     [Fact]
-    public void UsersController_RequiresAdminRole()
+    public void UsersController_RequiresAdminPolicy()
     {
         var authorizeAttr = typeof(UsersController)
             .GetCustomAttributes(typeof(AuthorizeAttribute), inherit: true)
@@ -31,7 +33,7 @@ public sealed class UserManagementTests
             .FirstOrDefault();
 
         Assert.NotNull(authorizeAttr);
-        Assert.Equal("Admin", authorizeAttr!.Roles);
+        Assert.Equal("AdminOnly", authorizeAttr!.Policy);
     }
 
     [Fact]

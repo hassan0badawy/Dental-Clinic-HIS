@@ -87,4 +87,41 @@ public class AuthController : ControllerBase
 
         return Ok(profile);
     }
+
+    [Authorize(Policy = "AdminOnly")]
+    [HttpPut("me")]
+    public async Task<IActionResult> UpdateMe(
+        [FromBody] UpdateOwnProfileRequest request,
+        CancellationToken cancellationToken)
+    {
+        var rawId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!int.TryParse(rawId, out var userId))
+        {
+            return Unauthorized(new { message = "Invalid authentication session." });
+        }
+
+        var trimmedName = request.FullName?.Trim();
+        if (string.IsNullOrWhiteSpace(trimmedName))
+        {
+            return BadRequest(new
+            {
+                message = "Please correct the submitted fields.",
+                errors = new Dictionary<string, string[]> { ["fullName"] = ["Full name is required."] }
+            });
+        }
+
+        var updated = await _authService.UpdateOwnProfileAsync(
+            userId,
+            trimmedName,
+            request.Phone,
+            request.Address,
+            cancellationToken);
+
+        if (updated is null)
+        {
+            return Unauthorized(new { message = "User account not found." });
+        }
+
+        return Ok(updated);
+    }
 }

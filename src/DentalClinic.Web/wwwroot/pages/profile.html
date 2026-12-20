@@ -28,6 +28,10 @@
                     <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
                     <span>Staff &amp; Doctors</span>
                 </a>
+                <a class="sidebar__link" id="nav-admin-doctors" href="/pages/doctors.html" hidden>
+                    <svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 1 5 5v2a5 5 0 0 1-10 0V7a5 5 0 0 1 5-5z" /><path d="M4 21v-1a7 7 0 0 1 14 0v1" /></svg>
+                    <span>Doctors Management</span>
+                </a>
                 <a class="sidebar__link" id="nav-staff-overview" href="/pages/patients.html" hidden>
                     <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" /></svg>
                     <span>Dashboard / Overview</span>
@@ -39,6 +43,14 @@
                 <a class="sidebar__link" id="nav-register-patient" href="/pages/register.html" hidden>
                     <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="8.5" cy="7" r="4" /><line x1="20" y1="8" x2="20" y2="14" /><line x1="23" y1="11" x2="17" y2="11" /></svg>
                     <span>Register Patient</span>
+                </a>
+                <a class="sidebar__link" id="nav-staff-doctors" href="/pages/doctors.html" hidden>
+                    <svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 1 5 5v2a5 5 0 0 1-10 0V7a5 5 0 0 1 5-5z" /><path d="M4 21v-1a7 7 0 0 1 14 0v1" /></svg>
+                    <span>Doctors Directory</span>
+                </a>
+                <a class="sidebar__link" id="nav-doctor-profile" href="/pages/doctor-profile.html" hidden>
+                    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg>
+                    <span>Doctor Profile</span>
                 </a>
                 <a class="sidebar__link is-active" href="/pages/profile.html">
                     <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
@@ -78,11 +90,14 @@
             <main class="page-container page-container--narrow">
                 <section class="page-heading">
                     <div>
-                        <p class="eyebrow">PERSONAL ACCOUNT <span>·</span> READ-ONLY</p>
+                        <p class="eyebrow" id="profile-eyebrow">PERSONAL ACCOUNT <span>·</span> READ-ONLY</p>
                         <h1>My Profile</h1>
-                        <p class="muted">View your authenticated clinic account details.</p>
+                        <p class="muted" id="profile-subtitle">View your authenticated clinic account details.</p>
                     </div>
-                    <a class="button button--secondary" id="back-to-dashboard" href="/pages/patients.html">Back to Dashboard</a>
+                    <div class="row-actions">
+                        <button class="button button--primary" id="edit-profile-btn" type="button" hidden>Edit Profile</button>
+                        <a class="button button--secondary" id="back-to-dashboard" href="/pages/patients.html">Back to Dashboard</a>
+                    </div>
                 </section>
 
                 <section class="panel" aria-labelledby="profile-name">
@@ -126,6 +141,31 @@
                                 <strong id="profile-created">—</strong>
                             </div>
                         </div>
+
+                        <form id="profile-edit-form" hidden novalidate>
+                            <div id="profile-form-message" class="form-message" role="alert" hidden></div>
+                            <div class="form-grid-2">
+                                <div class="form-field">
+                                    <label for="edit-profile-fullname">Full Name *</label>
+                                    <input id="edit-profile-fullname" name="FullName" type="text" maxlength="100" required />
+                                    <small class="field-error" data-profile-error="FullName"></small>
+                                </div>
+                                <div class="form-field">
+                                    <label for="edit-profile-phone">Phone Number</label>
+                                    <input id="edit-profile-phone" name="Phone" type="tel" maxlength="20" />
+                                    <small class="field-error" data-profile-error="Phone"></small>
+                                </div>
+                                <div class="form-field form-field--wide">
+                                    <label for="edit-profile-address">Address</label>
+                                    <textarea id="edit-profile-address" name="Address" rows="2" maxlength="255"></textarea>
+                                    <small class="field-error" data-profile-error="Address"></small>
+                                </div>
+                            </div>
+                            <div class="form-actions">
+                                <button id="cancel-profile-edit" class="button button--secondary" type="button">Cancel</button>
+                                <button id="save-profile-btn" class="button button--primary" type="submit">Save Changes</button>
+                            </div>
+                        </form>
                     </div>
                 </section>
             </main>
@@ -133,6 +173,6 @@
     </div>
 </div>
 <script src="/js/common.js?v=phase1-dash"></script>
-<script src="/js/profile.js?v=phase1-dash"></script>
+<script src="/js/profile.js?v=phase1-edit"></script>
 </body>
 </html>

@@ -10,6 +10,7 @@ namespace DentalClinic.Web.Data
             DbContextOptions<ApplicationDbContext> options)
             : base(options) { }
 
+        public DbSet<Doctor> Doctors => Set<Doctor>();
         public DbSet<Patient> Patients => Set<Patient>();
         public DbSet<User> Users => Set<User>();
 
@@ -60,9 +61,26 @@ namespace DentalClinic.Web.Data
                    e.HasIndex(p => p.Email).IsUnique();
                    e.Property(p => p.Address).HasMaxLength(255);
                    e.Property(p => p.PhotoPath).HasMaxLength(255);
+            });
 
+            modelBuilder.Entity<Doctor>(e =>
+            {
+                e.ToTable("Doctor");
 
+                e.HasKey(d => d.DoctorId);
+                e.Property(d => d.DoctorId).HasColumnName("DoctorID").ValueGeneratedOnAdd();
 
+                e.Property(d => d.UserId).HasColumnName("UserID").IsRequired();
+                e.HasIndex(d => d.UserId).IsUnique();
+
+                e.Property(d => d.Specialty).HasMaxLength(100).IsRequired();
+                e.Property(d => d.Bio).HasMaxLength(1000);
+                e.Property(d => d.CalendarId).HasMaxLength(255);
+
+                e.HasOne(d => d.User)
+                    .WithOne()
+                    .HasForeignKey<Doctor>(d => d.UserId)
+                    .OnDelete(DeleteBehavior.Restrict);
             });
         }
     }

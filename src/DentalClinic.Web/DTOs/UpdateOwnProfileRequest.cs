@@ -1,0 +1,16 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace DentalClinic.Web.DTOs;
+
+public sealed class UpdateOwnProfileRequest
+{
+    [Required(ErrorMessage = "Full name is required.")]
+    [MaxLength(100, ErrorMessage = "Full name cannot exceed 100 characters.")]
+    public string FullName { get; set; } = string.Empty;
+
+    [MaxLength(20, ErrorMessage = "Phone cannot exceed 20 characters.")]
+    public string? Phone { get; set; }
+
+    [MaxLength(255, ErrorMessage = "Address cannot exceed 255 characters.")]
+    public string? Address { get; set; }
+}

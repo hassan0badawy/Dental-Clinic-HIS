@@ -43,6 +43,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (brandSub) {
                 brandSub.textContent = 'Admin Portal';
             }
+        } else if (user.role === 'Doctor') {
+            document.querySelectorAll('[data-doctor-only-nav]').forEach(el => {
+                el.hidden = false;
+            });
         }
         if (editing) {
             await loadPatient();

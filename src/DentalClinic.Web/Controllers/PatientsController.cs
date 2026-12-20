@@ -8,7 +8,7 @@ namespace DentalClinic.Web.Controllers;
 
 [ApiController]
 [Route("api/patients")]
-[Authorize]
+[Authorize(Policy = "ClinicStaff")]
 public partial class PatientsController : ControllerBase
 {
     private readonly PatientRegistrationService _registrationService;

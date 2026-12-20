@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261208033340_UpdateGenderConstrain";
+    public override string LastMigrationId => "20261220013113_AddDoctorProfile";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,40 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("DentalClinic.Web.Models.Doctor", b =>
+            {
+                var doctorId = b.Property<int>("DoctorId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("DoctorID");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(doctorId);
+
+                b.Property<string>("Bio")
+                    .HasMaxLength(1000)
+                    .HasColumnType("character varying(1000)");
+
+                b.Property<string>("CalendarId")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)");
+
+                b.Property<string>("Specialty")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<int>("UserId")
+                    .HasColumnType("integer")
+                    .HasColumnName("UserID");
+
+                b.HasKey("DoctorId");
+
+                b.HasIndex("UserId")
+                    .IsUnique();
+
+                b.ToTable("Doctor");
+            });
 
         modelBuilder.Entity("DentalClinic.Web.Models.Patient", b =>
             {
@@ -130,6 +164,17 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("CK_User_Role", "\"Role\" IN ('Admin','Doctor','Staff','Patient')");
                     });
+            });
+
+        modelBuilder.Entity("DentalClinic.Web.Models.Doctor", b =>
+            {
+                b.HasOne("DentalClinic.Web.Models.User", "User")
+                    .WithOne()
+                    .HasForeignKey("DentalClinic.Web.Models.Doctor", "UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("User");
             });
 #pragma warning restore 612, 618
     }

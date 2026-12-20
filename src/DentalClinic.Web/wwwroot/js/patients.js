@@ -54,6 +54,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                 brandSub.textContent = 'Admin Portal';
             }
         } else {
+            if (user.role === 'Doctor') {
+                document.querySelectorAll('[data-doctor-only-nav]').forEach(el => {
+                    el.hidden = false;
+                });
+            }
             setupStaffSectionNav();
         }
         await loadPatients();

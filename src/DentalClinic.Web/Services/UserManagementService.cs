@@ -14,11 +14,16 @@ public class UserManagementService
 {
     private readonly ApplicationDbContext _db;
     private readonly IPasswordHasher<User> _passwordHasher;
+    private readonly DoctorService _doctorService;
 
-    public UserManagementService(ApplicationDbContext db, IPasswordHasher<User> passwordHasher)
+    public UserManagementService(
+        ApplicationDbContext db,
+        IPasswordHasher<User> passwordHasher,
+        DoctorService doctorService)
     {
         _db = db;
         _passwordHasher = passwordHasher;
+        _doctorService = doctorService;
     }
 
     /// <summary>
@@ -58,8 +63,45 @@ public class UserManagementService
         };
         user.PasswordHash = _passwordHasher.HashPassword(user, request.Password);
 
-        _db.Users.Add(user);
-        await _db.SaveChangesAsync(cancellationToken);
+        if (role == Role.Doctor)
+        {
+            await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+            try
+            {
+                _db.Users.Add(user);
+                await _db.SaveChangesAsync(cancellationToken);
+
+                await _doctorService.EnsureDoctorProfileForUserAsync(
+                    user.UserId,
+                    "Not specified",
+                    null,
+                    null,
+                    cancellationToken);
+
+                await transaction.CommitAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception) when (DoctorService.IsUniqueViolation(exception, out var constraintName))
+            {
+                if (string.Equals(constraintName, "IX_Doctor_UserID", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new DoctorConflictException("userId", "A doctor profile already exists for this user.");
+                }
+
+                throw new StaffEmailConflictException("A user with this email already exists.");
+            }
+        }
+        else
+        {
+            try
+            {
+                _db.Users.Add(user);
+                await _db.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception) when (DoctorService.IsUniqueViolation(exception, out _))
+            {
+                throw new StaffEmailConflictException("A user with this email already exists.");
+            }
+        }
 
         return StaffUserResponse.FromUser(user);
     }
@@ -136,7 +178,41 @@ public class UserManagementService
         user.Address = NormalizeOptionalText(request.Address);
         user.Role = role;
 
-        await _db.SaveChangesAsync(cancellationToken);
+        if (role == Role.Doctor)
+        {
+            await using var transaction = await _db.Database.BeginTransactionAsync(cancellationToken);
+            try
+            {
+                await _db.SaveChangesAsync(cancellationToken);
+                await _doctorService.EnsureDoctorProfileForUserAsync(
+                    user.UserId,
+                    "Not specified",
+                    null,
+                    null,
+                    cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception) when (DoctorService.IsUniqueViolation(exception, out var constraintName))
+            {
+                if (string.Equals(constraintName, "IX_Doctor_UserID", StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new DoctorConflictException("userId", "A doctor profile already exists for this user.");
+                }
+
+                throw new StaffEmailConflictException("A user with this email already exists.");
+            }
+        }
+        else
+        {
+            try
+            {
+                await _db.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException exception) when (DoctorService.IsUniqueViolation(exception, out _))
+            {
+                throw new StaffEmailConflictException("A user with this email already exists.");
+            }
+        }
 
         return StaffUserResponse.FromUser(user);
     }
