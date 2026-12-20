@@ -16,6 +16,7 @@ namespace DentalClinic.Web.Data
         public DbSet<Appointment> Appointments => Set<Appointment>(); // STAND-IN P2
         public DbSet<Visit> Visits => Set<Visit>();            // P3
         public DbSet<Procedure> Procedures => Set<Procedure>(); // P3
+        public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>(); // P5
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -146,6 +147,24 @@ namespace DentalClinic.Web.Data
                 e.Property(p => p.Name).HasMaxLength(100).IsRequired();
                 e.Property(p => p.Notes).HasMaxLength(500);
                 e.HasOne(p => p.Visit).WithMany(v => v.Procedures).HasForeignKey(p => p.VisitId).OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // ===== P5 (Phase 2): ContactMessage =====
+            modelBuilder.Entity<ContactMessage>(e =>
+            {
+                e.ToTable("ContactMessage");
+                e.HasKey(m => m.ContactMessageId);
+                e.Property(m => m.ContactMessageId).HasColumnName("ContactMessageID").ValueGeneratedOnAdd();
+
+                e.Property(m => m.FullName).HasMaxLength(100).IsRequired();
+                e.Property(m => m.Email).HasMaxLength(100).IsRequired();
+                e.Property(m => m.Phone).HasMaxLength(20);
+                e.Property(m => m.Subject).HasMaxLength(150);
+                e.Property(m => m.Message).HasMaxLength(2000).IsRequired();
+                e.Property(m => m.IsRead).HasDefaultValue(false);
+                e.Property(m => m.CreatedAt).HasDefaultValueSql("NOW()");
+
+                e.HasIndex(m => new { m.IsRead, m.CreatedAt });
             });
         }
     }

@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219203000_AddVisitAmendments";
+    public override string LastMigrationId => "20261220003000_AddContactMessages";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -74,6 +74,55 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     {
                         t.HasCheckConstraint("CK_Appointment_Status", "\"Status\" IN ('Booked','Completed','Cancelled','NoShow')");
                     });
+            });
+
+        modelBuilder.Entity("DentalClinic.Web.Models.ContactMessage", b =>
+            {
+                var contactMessageId = b.Property<int>("ContactMessageId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasColumnName("ContactMessageID");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(contactMessageId);
+
+                b.Property<DateTime>("CreatedAt")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("timestamp with time zone")
+                    .HasDefaultValueSql("NOW()");
+
+                b.Property<string>("Email")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<string>("FullName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)");
+
+                b.Property<bool>("IsRead")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false);
+
+                b.Property<string>("Message")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)");
+
+                b.Property<string>("Phone")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<string>("Subject")
+                    .HasMaxLength(150)
+                    .HasColumnType("character varying(150)");
+
+                b.HasKey("ContactMessageId");
+
+                b.HasIndex("IsRead", "CreatedAt");
+
+                b.ToTable("ContactMessage");
             });
 
         modelBuilder.Entity("DentalClinic.Web.Models.Doctor", b =>
