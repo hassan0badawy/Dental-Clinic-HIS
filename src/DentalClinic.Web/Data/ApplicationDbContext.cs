@@ -93,21 +93,30 @@ namespace DentalClinic.Web.Data
             });
 
 
-            // ===== STAND-IN: Appointment (P2) - replace with the teammate's real version once pushed =====
+            // ===== P3 (Phase 2): Appointment scheduling =====
             modelBuilder.Entity<Appointment>(e =>
             {
                 var statuses = string.Join(",", Enum.GetNames<AppointmentStatus>().Select(x => $"'{x}'"));
+                var syncStatuses = string.Join(",", Enum.GetNames<CalendarSyncStatus>().Select(x => $"'{x}'"));
                 e.ToTable("Appointment", t =>
-                    t.HasCheckConstraint("CK_Appointment_Status", $"\"Status\" IN ({statuses})"));
+                {
+                    t.HasCheckConstraint("CK_Appointment_Status", $"\"Status\" IN ({statuses})");
+                    t.HasCheckConstraint("CK_Appointment_CalendarSyncStatus", $"\"CalendarSyncStatus\" IN ({syncStatuses})");
+                });
                 e.HasKey(a => a.AppointmentId);
                 e.Property(a => a.AppointmentId).HasColumnName("AppointmentID").ValueGeneratedOnAdd();
                 e.Property(a => a.PatientId).HasColumnName("PatientID");
                 e.Property(a => a.DoctorId).HasColumnName("DoctorID");
                 e.Property(a => a.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
                 e.Property(a => a.GoogleEventId).HasMaxLength(255);
+                e.Property(a => a.CalendarSyncStatus).HasConversion<string>().HasMaxLength(20).IsRequired();
+                e.Property(a => a.CalendarSyncError).HasMaxLength(500);
+                e.Property(a => a.Notes).HasMaxLength(500);
                 e.Property(a => a.CreatedAt).HasDefaultValueSql(nowSql);
                 e.HasOne(a => a.Patient).WithMany().HasForeignKey(a => a.PatientId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne(a => a.Doctor).WithMany().HasForeignKey(a => a.DoctorId).OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(a => new { a.DoctorId, a.StartTime });
+                e.HasIndex(a => new { a.PatientId, a.StartTime });
             });
 
             // ===== P3 (Phase 2): Visit + Procedure =====

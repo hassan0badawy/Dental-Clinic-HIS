@@ -37,6 +37,21 @@ Validation (`400`) and conflict (`409`) responses use a consistent JSON envelope
 | `POST/PUT/PATCH /api/visits*` | 401 | 403 | Own visits | Allow |
 | `/api/admin/*` | 401 | 403 | 403 | Allow |
 
+## Appointments (`/api/appointments`)
+
+All appointment endpoints require authentication. Admin and Staff may book and manage any appointment. Doctors may view and manage only their own appointments.
+
+| Method | Route | Access | Description |
+| --- | --- | --- | --- |
+| `GET` | `/api/appointments?doctorId=&patientId=&from=&to=&status=&page=&pageSize=` | Authenticated | Paged appointment list; doctors are automatically restricted to their own appointments |
+| `GET` | `/api/appointments/{id}` | Admin, Staff, own Doctor | Get one appointment |
+| `POST` | `/api/appointments` | Admin, Staff | Book `{ patientId, doctorId, startTime, durationMinutes, notes }` |
+| `PUT` | `/api/appointments/{id}/reschedule` | Admin, Staff, own Doctor | Reschedule `{ startTime, durationMinutes }` |
+| `POST` | `/api/appointments/{id}/cancel` | Admin, Staff, own Doctor | Soft-cancel a booked appointment |
+| `PATCH` | `/api/appointments/{id}/status` | Admin, Staff, own Doctor | Set a booked appointment to `Completed` or `NoShow` |
+| `POST` | `/api/appointments/{id}/resync` | Admin, Staff | Retry Google Calendar synchronization |
+| `GET` | `/api/doctors/{doctorId}/availability?date=YYYY-MM-DD` | Authenticated | Return free UTC slots for the requested clinic date |
+
 ## Authentication (`/api/auth`)
 
 | Method | Route | Access | Description |
@@ -100,7 +115,7 @@ All endpoints require an Admin, Doctor, or Staff account. Files are stored outsi
 
 | Method | Route | Access | Description |
 | --- | --- | --- | --- |
-| `GET` | `/api/patients/{id}/profile` | Clinic staff | Patient details, visit history, and file metadata in one response |
+| `GET` | `/api/patients/{id}/profile` | Clinic staff | Patient details, appointment history, visit history, and file metadata in one response |
 | `GET` | `/api/patients/{id}/files` | Clinic staff | List the patient's files, newest first |
 | `POST` | `/api/patients/{id}/files` | Clinic staff | Upload multipart form data with `File`, optional `Category`, `VisitId`, and `Description` |
 | `GET` | `/api/files/{id}/download` | Clinic staff | Download a file; add `?inline=true` to view it in the browser |

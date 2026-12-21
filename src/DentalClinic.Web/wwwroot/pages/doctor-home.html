@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="/css/layout.css?v=phase2-3" />
     <link rel="stylesheet" href="/css/dashboard.css?v=phase2-3" />
     <link rel="stylesheet" href="/css/patients.css?v=phase2-3" />
-    <link rel="stylesheet" href="/css/visits.css?v=phase2-5" />
+    <link rel="stylesheet" href="/css/visits.css?v=phase2-6" />
 </head>
 <body>
 <div class="protected-content" hidden>
@@ -151,6 +151,18 @@
                         <p class="muted" style="margin-top:14px"><a href="/pages/patients.html">View all patients →</a></p>
                     </section>
 
+                    <section class="panel" style="margin-top:24px" aria-labelledby="home-appointments-title">
+                        <div class="panel__heading">
+                            <div>
+                                <h2 id="home-appointments-title">Upcoming appointments</h2>
+                                <p class="muted">Your next 5 booked appointments.</p>
+                            </div>
+                            <a class="button button--secondary" href="/pages/appointments.html">Manage appointments →</a>
+                        </div>
+                        <p id="home-appointments-status" class="status-message" role="status" aria-live="polite"></p>
+                        <div id="home-appointments"></div>
+                    </section>
+
                     <section class="panel" style="margin-top:24px" aria-labelledby="home-visits-title">
                         <div class="panel__heading">
                             <div>
@@ -167,6 +179,6 @@
     </div>
 </div>
 <script src="/js/common.js?v=phase2-6"></script>
-<script src="/js/doctor-home.js?v=phase2-5"></script>
+<script src="/js/doctor-home.js?v=phase2-6"></script>
 </body>
 </html>

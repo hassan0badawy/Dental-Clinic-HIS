@@ -59,5 +59,6 @@ public sealed record PatientFileResponse(
 // GET /api/patients/{id}/profile : everything the profile page needs in one request
 public sealed record PatientProfileResponse(
     PatientResponse Patient,
+    IReadOnlyList<AppointmentResponse> Appointments,
     IReadOnlyList<VisitResponse> Visits,
     IReadOnlyList<PatientFileResponse> Files);

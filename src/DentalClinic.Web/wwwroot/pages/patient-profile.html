@@ -96,6 +96,9 @@
 
                 <div class="tabs" role="tablist" aria-label="Patient sections">
                     <button class="tabs__tab is-active" type="button" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-tab="overview">Overview</button>
+                    <button class="tabs__tab" type="button" role="tab" id="tab-appointments" aria-controls="panel-appointments" aria-selected="false" data-tab="appointments" tabindex="-1">
+                        Appointments <span class="tabs__count" id="appointment-count" hidden></span>
+                    </button>
                     <button class="tabs__tab" type="button" role="tab" id="tab-visits" aria-controls="panel-visits" aria-selected="false" data-tab="visits" tabindex="-1">
                         Visit history <span class="tabs__count" id="visit-count" hidden></span>
                     </button>
@@ -144,6 +147,16 @@
                     <!-- P3: visit history (rendered by /js/visits.js, patient id comes from ?id=) -->
                     <section id="visit-history" class="visit-history"></section>
                 </div>
+                <div id="panel-appointments" class="tab-panel" role="tabpanel" aria-labelledby="tab-appointments" hidden>
+                    <h2>Appointment history</h2>
+                    <p id="patient-appointments-empty" class="empty-state" hidden>No appointments for this patient yet.</p>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead><tr><th>Date and time</th><th>Doctor</th><th>Status</th><th>Calendar sync</th></tr></thead>
+                            <tbody id="patient-appointments"></tbody>
+                        </table>
+                    </div>
+                </div>
                 <div id="panel-files" class="tab-panel patient-files" role="tabpanel" aria-labelledby="tab-files" hidden>
                     <h2>Patient files</h2>
                     <form id="patient-file-form" enctype="multipart/form-data" class="patient-files__form">
@@ -164,7 +177,7 @@
     </div>
 </div>
 <script src="/js/common.js?v=phase2-3"></script>
-<script src="/js/patient-profile.js?v=phase2-3"></script>
+<script src="/js/patient-profile.js?v=phase2-4"></script>
 <script src="/js/visits.js?v=phase2-5"></script>
 <script src="/js/patient-files.js?v=1"></script>
 </body>

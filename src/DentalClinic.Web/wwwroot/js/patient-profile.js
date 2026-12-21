@@ -43,7 +43,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     });
     function tabFromHash() {
-        return location.hash === '#visits' ? 'visits' : location.hash === '#files' ? 'files' : 'overview';
+        return location.hash === '#appointments' ? 'appointments'
+            : location.hash === '#visits' ? 'visits'
+                : location.hash === '#files' ? 'files'
+                    : 'overview';
     }
     window.addEventListener('hashchange', () => showTab(tabFromHash(), false));
     // visits.js tells us how many visits there are (shown as a small counter on the tab)
@@ -52,8 +55,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         badge.textContent = event.detail.count;
         badge.hidden = false;
     });
-    if (location.hash === '#visits' || location.hash === '#files' || search.get('highlight')) {
-        showTab(location.hash === '#files' ? 'files' : 'visits', false);
+    if (location.hash === '#appointments' || location.hash === '#visits' || location.hash === '#files' || search.get('highlight')) {
+        showTab(location.hash === '#appointments' ? 'appointments' : location.hash === '#files' ? 'files' : 'visits', false);
     }
 
     let user;
@@ -70,6 +73,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
 
         const patient = results[1].patient;
+        renderAppointments(results[1].appointments || []);
         document.title = `${patient.fullName || 'Patient details'} — Dental Clinic HIS`;
         document.getElementById('patient-name').textContent = patient.fullName || 'Patient';
         document.getElementById('patient-id').textContent = `Patient ID #${patient.patientId}`;
@@ -108,6 +112,30 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function setField(id, value) {
         document.getElementById(id).textContent = value || '—';
+    }
+
+    function renderAppointments(appointments) {
+        const badge = document.getElementById('appointment-count');
+        const empty = document.getElementById('patient-appointments-empty');
+        const body = document.getElementById('patient-appointments');
+        badge.textContent = String(appointments.length);
+        badge.hidden = false;
+        empty.hidden = appointments.length > 0;
+        body.replaceChildren();
+
+        appointments.forEach(appointment => {
+            const row = document.createElement('tr');
+            const dateCell = document.createElement('td');
+            dateCell.textContent = new Date(appointment.startTime).toLocaleString();
+            const doctorCell = document.createElement('td');
+            doctorCell.textContent = appointment.doctorName || '—';
+            const statusCell = document.createElement('td');
+            statusCell.textContent = appointment.status;
+            const syncCell = document.createElement('td');
+            syncCell.textContent = appointment.calendarSyncStatus;
+            row.append(dateCell, doctorCell, statusCell, syncCell);
+            body.append(row);
+        });
     }
 
     function formatDate(value) {

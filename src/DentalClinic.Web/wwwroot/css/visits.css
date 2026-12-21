@@ -32,15 +32,37 @@
 .visit-card__top {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     gap: 10px;
     justify-content: space-between;
+}
+
+.visit-card__identity {
+    display: grid;
+    flex: 1 1 240px;
+    min-width: 0;
+    gap: 5px;
+}
+
+.visit-card__datetime {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 14px;
 }
 
 .visit-card__date {
     margin: 0;
     font-size: 15px;
     font-weight: 700;
+    white-space: nowrap;
+}
+
+.visit-card__time {
+    color: var(--color-muted);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
 }
 
 .visit-card__doctor {
@@ -209,13 +231,31 @@
 }
 
 .visit-card__patient {
+    display: inline-block;
+    max-width: 100%;
     font-weight: 600;
     color: #0b6fb5;
     text-decoration: none;
+    overflow-wrap: anywhere;
 }
 
 .visit-card__patient:hover {
     text-decoration: underline;
+}
+
+.appointment-card__datetime {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin-top: 6px;
+    color: var(--color-muted);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.appointment-card__datetime > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 /* ---------- patient profile tabs ---------- */

@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220183259_AddPatientFiles";
+    public override string LastMigrationId => "20261220215957_RealAppointmentScheduling";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -36,6 +36,15 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(appointmentId);
 
+                b.Property<string>("CalendarSyncError")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
+                b.Property<string>("CalendarSyncStatus")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
                 b.Property<DateTime>("CreatedAt")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("timestamp with time zone")
@@ -52,6 +61,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(255)
                     .HasColumnType("character varying(255)");
 
+                b.Property<string>("Notes")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)");
+
                 b.Property<int>("PatientId")
                     .HasColumnType("integer")
                     .HasColumnName("PatientID");
@@ -66,12 +79,14 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("AppointmentId");
 
-                b.HasIndex("DoctorId");
+                b.HasIndex("DoctorId", "StartTime");
 
-                b.HasIndex("PatientId");
+                b.HasIndex("PatientId", "StartTime");
 
                 b.ToTable("Appointment", t =>
                     {
+                        t.HasCheckConstraint("CK_Appointment_CalendarSyncStatus", "\"CalendarSyncStatus\" IN ('NotSynced','Synced','Failed')");
+
                         t.HasCheckConstraint("CK_Appointment_Status", "\"Status\" IN ('Booked','Completed','Cancelled','NoShow')");
                     });
             });
@@ -208,12 +223,12 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("DentalClinic.Web.Models.PatientFile", b =>
             {
-                b.Property<int>("PatientFileId")
+                var patientFileId = b.Property<int>("PatientFileId")
                     .ValueGeneratedOnAdd()
                     .HasColumnType("integer")
                     .HasColumnName("PatientFileID");
 
-                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("PatientFileId"));
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(patientFileId);
 
                 b.Property<string>("Category")
                     .IsRequired()

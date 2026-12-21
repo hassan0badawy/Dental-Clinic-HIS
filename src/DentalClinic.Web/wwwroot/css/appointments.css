@@ -1,0 +1,19 @@
+.appointment-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.appointment-grid label { display: grid; gap: 6px; font-weight: 700; }
+.appointment-grid input, .appointment-grid select { width: 100%; }
+.slot-list { display: flex; flex-wrap: wrap; gap: 8px; min-height: 36px; }
+.slot-button { border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); padding: 8px 10px; cursor: pointer; }
+.slot-button.is-selected { background: var(--color-primary); color: white; border-color: var(--color-primary); }
+.sync-warning { color: #b45309; font-weight: 700; }
+.status-badge { display: inline-block; border-radius: 999px; padding: 4px 8px; font-size: 12px; font-weight: 800; }
+.status-badge--Booked { background: #dbeafe; color: #1d4ed8; }
+.status-badge--Completed { background: #dcfce7; color: #166534; }
+.status-badge--Cancelled { background: #fee2e2; color: #991b1b; }
+.status-badge--NoShow { background: #fef3c7; color: #92400e; }
+.agenda-list { display: grid; gap: 10px; }
+.agenda-item { border: 1px solid var(--color-border); border-radius: 12px; padding: 12px; }
+.appointment-dialog { width: min(560px, calc(100% - 32px)); border: 1px solid var(--color-border); border-radius: 16px; padding: 0; }
+.appointment-dialog::backdrop { background: rgb(15 23 42 / 45%); }
+.appointment-dialog__content { display: grid; gap: 12px; padding: 24px; }
+.appointment-dialog__actions { display: flex; justify-content: flex-end; gap: 10px; }
+@media (max-width: 760px) { .appointment-grid { grid-template-columns: 1fr; } }

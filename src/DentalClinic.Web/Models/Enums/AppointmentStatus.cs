@@ -1,6 +1,8 @@
-// STAND-IN for P2's work (local testing only)
+using System.Text.Json.Serialization;
+
 namespace DentalClinic.Web.Models.Enums
 {
+    [JsonConverter(typeof(JsonStringEnumConverter))]
     public enum AppointmentStatus
     {
         Booked,
