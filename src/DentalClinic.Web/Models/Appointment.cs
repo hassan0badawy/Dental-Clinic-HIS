@@ -1,4 +1,3 @@
-// STAND-IN for P2's work (local testing only). Replace it with P2's real Appointment.cs once it is pushed.
 using System.ComponentModel.DataAnnotations;
 using DentalClinic.Web.Models.Enums;
 
@@ -21,6 +20,14 @@ namespace DentalClinic.Web.Models
         public AppointmentStatus Status { get; set; } = AppointmentStatus.Booked;
 
         public string? GoogleEventId { get; set; }
+
+        public CalendarSyncStatus CalendarSyncStatus { get; set; } = CalendarSyncStatus.NotSynced;
+
+        [MaxLength(500)]
+        public string? CalendarSyncError { get; set; }
+
+        [MaxLength(500)]
+        public string? Notes { get; set; }
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }

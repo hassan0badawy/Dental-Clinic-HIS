@@ -7,6 +7,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const $ = id => document.getElementById(id);
     const statusMsg = $('home-status');
     const visitsBody = $('home-visits');
+    const appointmentsBody = $('home-appointments');
+    const appointmentsStatus = $('home-appointments-status');
     const patientsBody = $('home-patients-body');
     const patientsStatus = $('home-patients-status');
     let visits = [];
@@ -20,12 +22,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         return node;
     }
 
-    function formatDateTime(value) {
+    function formatTimestampDate(value) {
         const date = new Date(value);
         return Number.isNaN(date.getTime())
             ? '—'
             : new Intl.DateTimeFormat('en-GB', {
-                day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                day: '2-digit', month: 'short', year: 'numeric'
+            }).format(date);
+    }
+
+    function formatTime(value) {
+        const date = new Date(value);
+        return Number.isNaN(date.getTime())
+            ? '—'
+            : new Intl.DateTimeFormat('en-GB', {
+                hour: '2-digit',
+                minute: '2-digit'
             }).format(date);
     }
 
@@ -98,7 +110,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         const left = el('div');
         const patient = el('a', 'visit-card__patient', visit.patientName || `Patient #${visit.patientId}`);
         patient.href = `/pages/patient-profile.html?id=${visit.patientId}#visits`;
-        left.append(el('p', 'visit-card__date', formatDateTime(visit.visitDate)), patient);
+        const dateTime = el('div', 'visit-card__datetime');
+        dateTime.append(
+            el('span', 'visit-card__date', formatTimestampDate(visit.visitDate)),
+            el('span', 'visit-card__time', formatTime(visit.visitDate)));
+        left.append(dateTime, patient);
 
         const badges = el('div', 'visit-card__badges');
         badges.append(
@@ -145,6 +161,66 @@ document.addEventListener('DOMContentLoaded', async () => {
         visitsBody.replaceChildren(list);
     }
 
+    function renderAppointment(appointment) {
+        const item = el('li', 'visit-card appointment-card');
+        const top = el('div', 'visit-card__top');
+        const identity = el('div', 'visit-card__identity');
+        const patient = el('a', 'visit-card__patient', appointment.patientName || `Patient #${appointment.patientId}`);
+        patient.href = `/pages/patient-profile.html?id=${appointment.patientId}#appointments`;
+
+        const dateTime = el('div', 'appointment-card__datetime');
+        dateTime.append(
+            el('div', null, `Date: ${formatTimestampDate(appointment.startTime)}`),
+            el('div', null, `Time: ${formatTime(appointment.startTime)} – ${formatTime(appointment.endTime)}`));
+        identity.append(patient, dateTime);
+
+        const badges = el('div', 'visit-card__badges');
+        badges.append(el('span', 'badge badge--inprogress', 'Booked'));
+        if (appointment.calendarSyncStatus === 'Failed') {
+            badges.append(el('span', 'badge badge--cancelled', 'Calendar sync failed'));
+        }
+        top.append(identity, badges);
+        item.append(top);
+
+        const actions = el('div', 'visit-card__actions');
+        const profile = el('a', 'button button--secondary button--small', 'Patient profile');
+        profile.href = `/pages/patient-profile.html?id=${appointment.patientId}#appointments`;
+        const manage = el('a', 'button button--secondary button--small', 'Reschedule or cancel');
+        manage.href = '/pages/appointments.html';
+        actions.append(profile, manage);
+        item.append(actions);
+        return item;
+    }
+
+    async function loadAppointments() {
+        appointmentsStatus.textContent = 'Loading upcoming appointments...';
+        appointmentsStatus.classList.remove('status-message--error');
+        try {
+            const query = new URLSearchParams({
+                from: new Date().toISOString(),
+                status: 'Booked',
+                page: '1',
+                pageSize: '5'
+            });
+            const result = await window.apiFetch(`/api/appointments?${query}`);
+            const items = result.items || [];
+            appointmentsBody.replaceChildren();
+            if (items.length === 0) {
+                appointmentsStatus.textContent = 'No upcoming appointments.';
+                return;
+            }
+
+            appointmentsStatus.textContent = '';
+            const list = el('ul', 'visit-list');
+            items.forEach(appointment => list.append(renderAppointment(appointment)));
+            appointmentsBody.append(list);
+        } catch (error) {
+            appointmentsBody.replaceChildren();
+            appointmentsStatus.textContent = error.message || 'Unable to load appointments.';
+            appointmentsStatus.classList.add('status-message--error');
+        }
+    }
+
     try {
         await window.requireRole(['Doctor']);
         const home = await window.apiFetch('/api/visits/mine');
@@ -154,6 +230,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (home.specialty) $('home-subtitle').textContent = home.specialty;
         renderStats();
         renderVisitList();
+        await loadAppointments();
         $('home-patient-search').addEventListener('input', () => {
             window.clearTimeout(searchTimer);
             searchTimer = window.setTimeout(loadPatients, 300);

@@ -2,6 +2,7 @@ using DentalClinic.Web.Data;
 using DentalClinic.Web.Models;
 using DentalClinic.Web.Models.Enums;
 using DentalClinic.Web.Services;
+using DentalClinic.Web.Services.Calendar;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Http.Features;
@@ -55,6 +56,18 @@ builder.Services.AddScoped<FileService>(); // P4
 builder.Services.AddScoped<VisitService>(); // P3
 builder.Services.AddScoped<StatsService>(); // P5
 builder.Services.AddScoped<ContactService>(); // P5
+builder.Services.AddScoped<AppointmentService>();
+
+var googleCalendarEnabled = builder.Configuration.GetValue<bool>("GoogleCalendar:Enabled");
+var credentialsPath = builder.Configuration["GoogleCalendar:CredentialsPath"];
+if (googleCalendarEnabled && !string.IsNullOrWhiteSpace(credentialsPath) && File.Exists(credentialsPath))
+{
+    builder.Services.AddSingleton<ICalendarService>(new GoogleCalendarService(credentialsPath));
+}
+else
+{
+    builder.Services.AddSingleton<ICalendarService, FakeCalendarService>();
+}
 
 builder.Services.AddAuthentication("CookieAuth")
     .AddCookie("CookieAuth", options =>

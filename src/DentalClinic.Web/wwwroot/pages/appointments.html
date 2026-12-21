@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" class="auth-pending">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Appointments — Denta Care HIS</title>
+    <link rel="stylesheet" href="/css/layout.css?v=phase1-dash" />
+    <link rel="stylesheet" href="/css/dashboard.css?v=phase1-dash" />
+    <link rel="stylesheet" href="/css/appointments.css?v=phase2-appointments" />
+</head>
+<body>
+<div class="protected-content" hidden>
+    <div class="app-shell">
+        <aside class="sidebar" aria-label="Primary navigation">
+            <a class="sidebar__brand" id="appointments-brand-link" href="/pages/patients.html">
+                <img src="/img/tooth-logo.svg" alt="Denta Care logo" />
+                <div class="sidebar__brand-text">
+                    <strong>Denta Care</strong>
+                    <small id="appointments-brand-subtitle">Clinic Workspace</small>
+                </div>
+            </a>
+            <nav class="sidebar__nav">
+                <a class="sidebar__link" data-admin-nav href="/pages/admin.html" hidden>
+                    <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" /></svg>
+                    <span>Dashboard / Overview</span>
+                </a>
+                <a class="sidebar__link" data-admin-nav href="/pages/staff.html" hidden>
+                    <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
+                    <span>Staff &amp; Doctors</span>
+                </a>
+                <a class="sidebar__link" data-admin-nav href="/pages/doctors.html" hidden>
+                    <svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 1 5 5v2a5 5 0 0 1-10 0V7a5 5 0 0 1 5-5z" /><path d="M4 21v-1a7 7 0 0 1 14 0v1" /></svg>
+                    <span>Doctors Management</span>
+                </a>
+                <a class="sidebar__link" data-staff-only-nav href="/pages/patients.html">
+                    <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" /></svg>
+                    <span>Dashboard / Overview</span>
+                </a>
+                <a class="sidebar__link" href="/pages/patients.html#patients-section">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M15 8h2M15 12h2M7 16h10" /></svg>
+                    <span>Patients</span>
+                </a>
+                <a class="sidebar__link" data-appointments-link href="/pages/appointments.html">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>
+                    <span>Appointments</span>
+                </a>
+                <a class="sidebar__link" data-staff-only-nav href="/pages/register.html">
+                    <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="8.5" cy="7" r="4" /><line x1="20" y1="8" x2="20" y2="14" /><line x1="23" y1="11" x2="17" y2="11" /></svg>
+                    <span>Register Patient</span>
+                </a>
+                <a class="sidebar__link" data-staff-only-nav href="/pages/doctors.html">
+                    <svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 1 5 5v2a5 5 0 0 1-10 0V7a5 5 0 0 1 5-5z" /><path d="M4 21v-1a7 7 0 0 1 14 0v1" /></svg>
+                    <span>Doctors Directory</span>
+                </a>
+                <a class="sidebar__link" data-doctor-only-nav href="/pages/doctor-profile.html" hidden>
+                    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg>
+                    <span>Doctor Profile</span>
+                </a>
+                <a class="sidebar__link" href="/pages/profile.html">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+                    <span>My Profile</span>
+                </a>
+            </nav>
+            <div class="sidebar__footer">
+                <div class="sidebar__user">
+                    <strong data-user-name>Staff</strong>
+                    <span data-user-role>Staff</span>
+                </div>
+                <button class="sidebar__link sidebar__logout" type="button" data-logout>
+                    <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>
+                    <span>Logout</span>
+                </button>
+            </div>
+        </aside>
+        <div class="sidebar-backdrop" data-sidebar-close></div>
+        <div class="app-main">
+            <header class="topbar">
+                <div class="topbar__left">
+                    <button class="sidebar-toggle" type="button" data-sidebar-toggle aria-label="Toggle navigation menu">
+                        <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6" /><line x1="3" y1="12" x2="21" y2="12" /><line x1="3" y1="18" x2="21" y2="18" /></svg>
+                    </button>
+                    <span class="topbar__title">Appointments</span>
+                </div>
+                <div class="topbar__actions">
+                    <span class="staff-greeting">
+                        Signed in as <strong data-user-name></strong>
+                        <span class="role-pill" data-user-role></span>
+                    </span>
+                </div>
+            </header>
+            <main class="page-container">
+                <section class="page-heading">
+                    <div><p class="eyebrow">SCHEDULING</p><h1>Appointments</h1></div>
+                </section>
+                <section class="panel" id="booking-panel">
+                    <h2>Book appointment</h2>
+                    <form id="booking-form" class="appointment-grid">
+                        <label>Patient<select id="patient-select" required></select></label>
+                        <label>Doctor<select id="doctor-select" required></select></label>
+                        <label>Date<input id="appointment-date" type="date" required></label>
+                        <label>Duration<select id="duration-select"><option value="30">30 minutes</option><option value="15">15 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option></select></label>
+                        <label style="grid-column:1/-1">Notes<input id="appointment-notes" maxlength="500"></label>
+                    </form>
+                    <h3>Available slots</h3>
+                    <div id="slot-list" class="slot-list"></div>
+                    <button id="book-button" class="button button--primary" type="button" disabled>Book appointment</button>
+                </section>
+                <section class="panel">
+                    <h2>Appointments list</h2>
+                    <div id="appointments-status" role="status"></div>
+                    <div class="table-wrap">
+                        <table class="data-table">
+                            <thead><tr><th>Patient</th><th>Doctor</th><th>Start</th><th>Status</th><th>Actions</th></tr></thead>
+                            <tbody id="appointments-body"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+</div>
+<dialog id="reschedule-dialog" class="appointment-dialog">
+    <div class="appointment-dialog__content">
+        <h2>Reschedule appointment</h2>
+        <label for="reschedule-date">New date</label>
+        <input id="reschedule-date" type="date" required />
+        <label for="reschedule-duration">Duration</label>
+        <select id="reschedule-duration">
+            <option value="15">15 minutes</option><option value="30">30 minutes</option>
+            <option value="45">45 minutes</option><option value="60">60 minutes</option>
+        </select>
+        <h3>Available slots</h3>
+        <div id="reschedule-slots" class="slot-list"></div>
+        <div class="appointment-dialog__actions">
+            <button id="close-reschedule" class="button button--secondary" type="button">Close</button>
+            <button id="save-reschedule" class="button button--primary" type="button" disabled>Save new time</button>
+        </div>
+    </div>
+</dialog>
+<script src="/js/common.js"></script>
+<script src="/js/appointments.js"></script>
+</body>
+</html>
