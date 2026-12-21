@@ -9,6 +9,8 @@ public sealed class DashboardStatsResponse
     public int ActiveDoctors { get; set; }
     public int TotalStaff { get; set; }
     public int TotalAppointments { get; set; }
+    public int UpcomingAppointments { get; set; }
+    public int CancelledAppointments { get; set; }
     public int TotalCompletedVisits { get; set; }
     public int UnreadContactMessages { get; set; }
 

@@ -17,6 +17,7 @@ public sealed class DoctorVisitItem
     public int VisitId { get; init; }
     public int PatientId { get; init; }
     public string PatientName { get; init; } = string.Empty;
+    public VisitSource VisitSource { get; init; }
     public VisitType VisitType { get; init; }
     public VisitStatus Status { get; init; }
     public DateTime VisitDate { get; init; }

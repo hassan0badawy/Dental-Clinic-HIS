@@ -1,14 +1,24 @@
 let selectedSlot = null;
 let rescheduleAppointment = null;
 let selectedRescheduleSlot = null;
+let currentRole = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
     const user = await requireRole(['Admin', 'Doctor', 'Staff']);
     configureSidebar(user.role);
-    if (user.role === 'Doctor') {
-        document.getElementById('booking-panel').hidden = true;
-    } else {
+    currentRole = user.role;
+    {
         await loadSelects();
+        if (user.role === 'Doctor') {
+            // a doctor books on their own calendar only (the server enforces this too)
+            const select = document.getElementById('doctor-select');
+            try {
+                select.value = (await apiFetch('/api/visits/my-doctor')).doctorId;
+                select.disabled = true;
+            } catch (error) {
+                document.getElementById('booking-panel').hidden = true;
+            }
+        }
         document.getElementById('doctor-select').addEventListener('change', loadSlots);
         document.getElementById('appointment-date').addEventListener('change', loadSlots);
         document.getElementById('duration-select').addEventListener('change', loadSlots);
@@ -45,6 +55,10 @@ async function loadSelects() {
         apiFetch('/api/patients?pageSize=50'),
         apiFetch('/api/doctors')
     ]);
+    // the list is paged: load the remaining pages so every patient can be booked
+    for (let page = 2; page <= (patients.totalPages || 1); page++) {
+        patients.items.push(...(await apiFetch(`/api/patients?pageSize=50&page=${page}`)).items);
+    }
 
     const patientSelect = document.getElementById('patient-select');
     patients.items.forEach(patient => {
@@ -116,6 +130,9 @@ function renderSlots(slots, list, onSelect) {
 
 async function bookAppointment() {
     if (!selectedSlot) return;
+    const button = document.getElementById('book-button');
+    button.disabled = true;
+    button.textContent = 'Booking...';
     try {
         await apiFetch('/api/appointments', {
             method: 'POST',
@@ -133,6 +150,9 @@ async function bookAppointment() {
         await loadAppointments();
     } catch (error) {
         showToast(error.message, 'error');
+        button.disabled = false;
+    } finally {
+        button.textContent = 'Book appointment';
     }
 }
 
@@ -240,18 +260,19 @@ async function loadAppointments() {
         const statusCell = document.createElement('td');
         const status = document.createElement('span');
         status.className = `status-badge status-badge--${appointment.status}`;
-        status.textContent = appointment.status;
+        status.textContent = appointment.status === 'Booked' ? 'Scheduled' : appointment.status;
         statusCell.append(status);
-        if (appointment.calendarSyncStatus === 'Failed') {
-            const warning = document.createElement('div');
-            warning.className = 'sync-warning';
-            warning.textContent = 'Calendar sync failed';
-            statusCell.append(warning);
-        }
+        const sync = document.createElement('div');
+        sync.className = appointment.calendarSyncStatus === 'Failed' ? 'sync-warning' : 'muted';
+        sync.textContent = { Synced: 'Calendar: synced', NotSynced: 'Calendar: not synced', Failed: 'Calendar sync failed' }
+            [appointment.calendarSyncStatus] || appointment.calendarSyncStatus;
+        statusCell.append(sync);
         row.append(statusCell);
 
         const actions = document.createElement('td');
-        if (appointment.status === 'Booked') {
+        const visitLink = appointmentVisitLink(appointment, currentRole);
+        if (visitLink) actions.append(visitLink);
+        if (appointment.status === 'Booked' && !appointment.visitId) {
             const reschedule = document.createElement('button');
             reschedule.className = 'button button--secondary';
             reschedule.type = 'button';
@@ -277,4 +298,20 @@ async function loadAppointments() {
         row.append(actions);
         body.append(row);
     });
+}
+
+// "Start visit" (Scheduled visit) or "Open visit" for one appointment.
+function appointmentVisitLink(appointment, role) {
+    const link = document.createElement('a');
+    link.className = 'button button--primary';
+    if (appointment.visitId) {
+        link.textContent = 'Open visit';
+        link.href = `/pages/visit.html?id=${appointment.visitId}`;
+        return link;
+    }
+    const usable = appointment.status === 'Booked' || appointment.status === 'Completed';
+    if (!usable || (role !== 'Admin' && role !== 'Doctor')) return null;
+    link.textContent = 'Start visit';
+    link.href = `/pages/visit.html?patientId=${appointment.patientId}&appointmentId=${appointment.appointmentId}`;
+    return link;
 }

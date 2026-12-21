@@ -44,9 +44,16 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Admin,Staff")]
+    [Authorize(Roles = "Admin,Doctor,Staff")]
     public async Task<IActionResult> Book([FromBody] BookAppointmentRequest request, CancellationToken ct)
     {
+        // A doctor can only book on their own calendar.
+        if (User.IsInRole("Doctor"))
+        {
+            var myDoctorId = await CurrentDoctorIdAsync(ct);
+            if (myDoctorId is null) return StatusCode(403, new { message = "No doctor profile is linked to this account." });
+            request.DoctorId = myDoctorId.Value;
+        }
         try
         {
             var result = await _appointments.BookAsync(request, ct);
@@ -106,9 +113,13 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     [HttpPost("{id:int}/resync")]
-    [Authorize(Roles = "Admin,Staff")]
+    [Authorize(Roles = "Admin,Doctor,Staff")]
     public async Task<IActionResult> Resync(int id, CancellationToken ct)
     {
+        var existing = await _appointments.GetByIdAsync(id, ct);
+        if (existing is null) return NotFound(new { message = "Appointment not found." });
+        var denied = await EnsureDoctorAccessAsync(existing, ct);
+        if (denied is not null) return denied;
         try
         {
             var result = await _appointments.ReSyncAsync(id, ct);

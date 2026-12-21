@@ -160,6 +160,27 @@ app.Use(async (context, next) =>
     await next();
 });
 
+// Patient photos are medical data: only signed-in clinic staff may open them.
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/uploads"))
+    {
+        var user = context.User;
+        if (user.Identity?.IsAuthenticated != true)
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+        if (!user.IsInRole(nameof(Role.Admin)) && !user.IsInRole(nameof(Role.Doctor)) && !user.IsInRole(nameof(Role.Staff)))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+    }
+
+    await next();
+});
+
 app.UseDefaultFiles();
 app.UseStaticFiles();
 

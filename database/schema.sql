@@ -1,4 +1,4 @@
-﻿DO $EFHistory$
+DO $EFHistory$
 BEGIN
     IF pg_catalog.to_regclass('"__EFMigrationsHistory"') IS NULL THEN
         BEGIN
@@ -250,3 +250,26 @@ VALUES ('20261220215957_RealAppointmentScheduling', '11.0.0');
 
 COMMIT;
 
+START TRANSACTION;
+ALTER TABLE "Visit" DROP CONSTRAINT "FK_Visit_Appointment_AppointmentID";
+
+DROP INDEX "IX_Visit_AppointmentID";
+
+ALTER TABLE "Visit" ADD "VisitSource" character varying(10) NOT NULL DEFAULT 'WalkIn';
+
+UPDATE "Visit" SET "VisitSource" = 'Scheduled' WHERE "AppointmentID" IS NOT NULL;
+
+ALTER TABLE "Visit" ALTER COLUMN "VisitSource" DROP DEFAULT;
+
+CREATE UNIQUE INDEX "IX_Visit_AppointmentID" ON "Visit" ("AppointmentID") WHERE "AppointmentID" IS NOT NULL AND "PreviousVisitID" IS NULL AND "Status" <> 'Cancelled';
+
+ALTER TABLE "Visit" ADD CONSTRAINT "CK_Visit_Source" CHECK ("VisitSource" IN ('Scheduled','WalkIn'));
+
+ALTER TABLE "Visit" ADD CONSTRAINT "CK_Visit_SourceAppointment" CHECK (("VisitSource" = 'Scheduled' AND "AppointmentID" IS NOT NULL) OR ("VisitSource" = 'WalkIn' AND "AppointmentID" IS NULL));
+
+ALTER TABLE "Visit" ADD CONSTRAINT "FK_Visit_Appointment_AppointmentID" FOREIGN KEY ("AppointmentID") REFERENCES "Appointment" ("AppointmentID");
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261221120000_AddVisitSource', '11.0.0');
+
+COMMIT;

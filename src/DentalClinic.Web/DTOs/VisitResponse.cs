@@ -12,6 +12,7 @@ public sealed class VisitResponse
     public int DoctorId { get; init; }
     public string? DoctorName { get; init; }
     public int? AppointmentId { get; init; }
+    public VisitSource VisitSource { get; init; }
     public VisitType VisitType { get; init; }
     public VisitStatus Status { get; init; }
     public DateTime VisitDate { get; init; }
@@ -34,6 +35,7 @@ public sealed class VisitResponse
         DoctorId = v.DoctorId,
         DoctorName = doctorName,
         AppointmentId = v.AppointmentId,
+        VisitSource = v.VisitSource,
         VisitType = v.VisitType,
         Status = v.Status,
         VisitDate = v.VisitDate,

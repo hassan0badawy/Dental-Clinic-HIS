@@ -49,7 +49,7 @@ All appointment endpoints require authentication. Admin and Staff may book and m
 | `PUT` | `/api/appointments/{id}/reschedule` | Admin, Staff, own Doctor | Reschedule `{ startTime, durationMinutes }` |
 | `POST` | `/api/appointments/{id}/cancel` | Admin, Staff, own Doctor | Soft-cancel a booked appointment |
 | `PATCH` | `/api/appointments/{id}/status` | Admin, Staff, own Doctor | Set a booked appointment to `Completed` or `NoShow` |
-| `POST` | `/api/appointments/{id}/resync` | Admin, Staff | Retry Google Calendar synchronization |
+| `POST` | `/api/appointments/{id}/resync` | Admin, Staff, Doctor (own) | Retry calendar sync (cancelled appointments: delete the event) |
 | `GET` | `/api/doctors/{doctorId}/availability?date=YYYY-MM-DD` | Authenticated | Return free UTC slots for the requested clinic date |
 
 ## Authentication (`/api/auth`)
@@ -173,3 +173,12 @@ All `/api/admin/*` endpoints require `Role = Admin`.
   "totalPages": 0
 }
 ```
+
+## Visit source rules
+
+- `POST /api/visits` accepts `visitSource` (`Scheduled` | `WalkIn`); when omitted it is derived from `appointmentId`.
+- `Scheduled` needs an appointment with the same patient and doctor, not cancelled or no-show, with no other visit.
+- `WalkIn` must not send `appointmentId`.
+- An appointment that has a visit cannot be rescheduled, cancelled or marked no-show.
+- `POST /api/appointments` is also allowed for doctors, on their own calendar only.
+- Appointment responses include `visitId` when a visit exists.

@@ -129,6 +129,9 @@ namespace DentalClinic.Web.Data
                 {
                     t.HasCheckConstraint("CK_Visit_Type", $"\"VisitType\" IN ({types})");
                     t.HasCheckConstraint("CK_Visit_Status", $"\"Status\" IN ({statuses})");
+                    t.HasCheckConstraint("CK_Visit_Source", "\"VisitSource\" IN ('Scheduled','WalkIn')");
+                    t.HasCheckConstraint("CK_Visit_SourceAppointment",
+                        "(\"VisitSource\" = 'Scheduled' AND \"AppointmentID\" IS NOT NULL) OR (\"VisitSource\" = 'WalkIn' AND \"AppointmentID\" IS NULL)");
                 });
 
                 e.HasKey(v => v.VisitId);
@@ -137,6 +140,7 @@ namespace DentalClinic.Web.Data
                 e.Property(v => v.DoctorId).HasColumnName("DoctorID");
                 e.Property(v => v.AppointmentId).HasColumnName("AppointmentID");
 
+                e.Property(v => v.VisitSource).HasConversion<string>().HasMaxLength(10).IsRequired();
                 e.Property(v => v.VisitType).HasConversion<string>().HasMaxLength(20).IsRequired();
                 e.Property(v => v.Status).HasConversion<string>().HasMaxLength(20).IsRequired();
                 e.Property(v => v.VisitDate).IsRequired();
@@ -150,7 +154,10 @@ namespace DentalClinic.Web.Data
 
                 e.HasOne(v => v.Patient).WithMany().HasForeignKey(v => v.PatientId).OnDelete(DeleteBehavior.Cascade);
                 e.HasOne(v => v.Doctor).WithMany().HasForeignKey(v => v.DoctorId).OnDelete(DeleteBehavior.Restrict);
-                e.HasOne(v => v.Appointment).WithMany().HasForeignKey(v => v.AppointmentId).OnDelete(DeleteBehavior.SetNull);
+                e.HasOne(v => v.Appointment).WithMany().HasForeignKey(v => v.AppointmentId).OnDelete(DeleteBehavior.NoAction);
+                // One visit per appointment. Amendment versions and cancelled visits do not count.
+                e.HasIndex(v => v.AppointmentId).IsUnique()
+                    .HasFilter("\"AppointmentID\" IS NOT NULL AND \"PreviousVisitID\" IS NULL AND \"Status\" <> 'Cancelled'");
                 e.HasOne(v => v.PreviousVisit).WithMany().HasForeignKey(v => v.PreviousVisitId).OnDelete(DeleteBehavior.Restrict);
                 e.HasIndex(v => v.PreviousVisitId).IsUnique();   // a visit can be amended only once (amend its latest version instead)
                 e.HasIndex(v => new { v.PatientId, v.VisitDate });
