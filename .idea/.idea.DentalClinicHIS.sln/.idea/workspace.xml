@@ -11,10 +11,30 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="b4b01517-eb40-412e-8d91-afc2d8272fdd" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/src/DentalClinic.Web/Controllers/FilesController$.cs" beforeDir="false" afterPath="$PROJECT_DIR$/src/DentalClinic.Web/Controllers/FilesController.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/DentalClinic.Web/Data/ApplicationDbContext.cs" beforeDir="false" afterPath="$PROJECT_DIR$/src/DentalClinic.Web/Data/ApplicationDbContext.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/DentalClinic.Web/Models/PatientFile.cs" beforeDir="false" afterPath="$PROJECT_DIR$/src/DentalClinic.Web/Models/PatientFile.cs" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/DentalClinic.Web/Services/FileService$.cs" beforeDir="false" afterPath="$PROJECT_DIR$/src/DentalClinic.Web/Services/FileService.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/.idea.DentalClinicHIS.sln/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.DentalClinicHIS.sln/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/output/pdf/authentication-authorization-illustrated.pdf" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/output/pdf/authentication-authorization-illustrated.tex" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/output/pdf/database-crash-course.pdf" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/output/pdf/database-crash-course.tex" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/output/pdf/http-backend-illustrated.pdf" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/output/pdf/http-backend-illustrated.tex" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/output/pdf/javascript-illustrated.pdf" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/output/pdf/javascript-illustrated.tex" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/output/pdf/javascript-revision.pdf" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/output/pdf/javascript-revision.tex" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/output/pdf/routing-serialization-illustrated.pdf" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/output/pdf/routing-serialization-illustrated.tex" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/DentalClinic.Web/Controllers/AppointmentsController.cs" beforeDir="false" afterPath="$PROJECT_DIR$/src/DentalClinic.Web/Controllers/AppointmentsController.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/DentalClinic.Web/Controllers/FilesController.cs" beforeDir="false" afterPath="$PROJECT_DIR$/src/DentalClinic.Web/Controllers/FilesController.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/DentalClinic.Web/Controllers/PatientsController.Create.cs" beforeDir="false" afterPath="$PROJECT_DIR$/src/DentalClinic.Web/Controllers/PatientsController.Create.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/DentalClinic.Web/Controllers/PatientsController.Manage.cs" beforeDir="false" afterPath="$PROJECT_DIR$/src/DentalClinic.Web/Controllers/PatientsController.Manage.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/DentalClinic.Web/Controllers/PatientsController.Profile.cs" beforeDir="false" afterPath="$PROJECT_DIR$/src/DentalClinic.Web/Controllers/PatientsController.Profile.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/DentalClinic.Web/Controllers/PatientsController.cs" beforeDir="false" afterPath="$PROJECT_DIR$/src/DentalClinic.Web/Controllers/PatientsController.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/DentalClinic.Web/Controllers/VisitsController.cs" beforeDir="false" afterPath="$PROJECT_DIR$/src/DentalClinic.Web/Controllers/VisitsController.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/DentalClinic.Web/Program.cs" beforeDir="false" afterPath="$PROJECT_DIR$/src/DentalClinic.Web/Program.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/DentalClinic.Web/Services/PatientManagementService.cs" beforeDir="false" afterPath="$PROJECT_DIR$/src/DentalClinic.Web/Services/PatientManagementService.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/DentalClinic.Web/wwwroot/js/appointments.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/DentalClinic.Web/wwwroot/js/appointments.js" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/DentalClinic.Web/wwwroot/js/patient-profile.js" beforeDir="false" afterPath="$PROJECT_DIR$/src/DentalClinic.Web/wwwroot/js/patient-profile.js" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -42,23 +62,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.186827027239418" />
-      <entry key="MS500" value="2.881474156971842" />
-      <entry key="S2" value="4.2811322962083835" />
-      <entry key="S5" value="4.69238206322173" />
-      <entry key="S10" value="4.842613833029503" />
-      <entry key="S30" value="4.946720145190367" />
-      <entry key="S60" value="4.97325638285351" />
-      <entry key="M2" value="4.9866021577597985" />
-      <entry key="M5" value="4.994634603603397" />
-      <entry key="M10" value="4.997556048376965" />
-      <entry key="M15" value="5.008687509651552" />
-      <entry key="M30" value="5.456857844983035" />
-      <entry key="H1" value="8.025287651771606" />
-      <entry key="H2" value="12.805344423834788" />
-      <entry key="H4" value="19.58939496318932" />
-      <entry key="D1" value="106.03878888643781" />
-      <entry key="W1" value="179.64891185118438" />
+      <entry key="MS100" value="1.5089860872532372" />
+      <entry key="MS500" value="4.351587443897845" />
+      <entry key="S2" value="10.980159421913765" />
+      <entry key="S5" value="18.1548668160834" />
+      <entry key="S10" value="22.62169105542335" />
+      <entry key="S30" value="26.63345282580349" />
+      <entry key="S60" value="28.06626098444677" />
+      <entry key="M2" value="29.46533625176475" />
+      <entry key="M5" value="31.125908425699016" />
+      <entry key="M10" value="31.957745428772164" />
+      <entry key="M15" value="32.27903907372635" />
+      <entry key="M30" value="32.62569451197624" />
+      <entry key="H1" value="32.809244170049666" />
+      <entry key="H2" value="32.9153814105605" />
+      <entry key="H4" value="33.66059479287198" />
+      <entry key="D1" value="96.31042316307092" />
+      <entry key="W1" value="210.43931007618338" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -80,23 +100,23 @@
       <entry key="W1" value="0.0" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.08248672162797" />
-      <entry key="MS500" value="2.7790179670337047" />
-      <entry key="S2" value="4.2418133942813805" />
-      <entry key="S5" value="4.675167567592189" />
-      <entry key="S10" value="4.83374035972193" />
-      <entry key="S30" value="4.943701344937049" />
-      <entry key="S60" value="4.971739244468146" />
-      <entry key="M2" value="4.985841645171337" />
-      <entry key="M5" value="4.994329931017863" />
-      <entry key="M10" value="4.997403628973239" />
-      <entry key="M15" value="5.008585734412001" />
-      <entry key="M30" value="5.456803780716012" />
-      <entry key="H1" value="8.025251521020278" />
-      <entry key="H2" value="12.805317452299144" />
-      <entry key="H4" value="19.589360043688696" />
-      <entry key="D1" value="106.03868135065808" />
-      <entry key="W1" value="179.648883933732" />
+      <entry key="MS100" value="1.4141558145639546" />
+      <entry key="MS500" value="4.298361080458313" />
+      <entry key="S2" value="10.947089967513461" />
+      <entry key="S5" value="18.13233154691477" />
+      <entry key="S10" value="22.607439955221878" />
+      <entry key="S30" value="26.627783315715554" />
+      <entry key="S60" value="28.063171889512894" />
+      <entry key="M2" value="29.46357980779492" />
+      <entry key="M5" value="31.125082059404047" />
+      <entry key="M10" value="31.957299201792452" />
+      <entry key="M15" value="32.27873293567656" />
+      <entry key="M30" value="32.6255367385868" />
+      <entry key="H1" value="32.809164031138515" />
+      <entry key="H2" value="32.915340974941145" />
+      <entry key="H4" value="33.66057302329264" />
+      <entry key="D1" value="96.31036021868405" />
+      <entry key="W1" value="210.4392833209368" />
     </decayedShown>
   </component>
   <component name="ProblemsViewState">
@@ -111,25 +131,25 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "RunOnceActivity.MCP Project settings loaded": "true",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.cidr.known.project.marker": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "RunOnceActivity.readMode.enableVisualFormatting": "true",
-    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
-    "cidr.known.project.marker": "true",
-    "codeWithMe.voiceChat.enabledByDefault": "false",
-    "git-widget-placeholder": "feat/patient-files",
-    "node.js.detected.package.eslint": "true",
-    "node.js.detected.package.tslint": "true",
-    "node.js.selected.package.eslint": "(autodetect)",
-    "node.js.selected.package.tslint": "(autodetect)",
-    "nodejs_package_manager_path": "npm"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.MCP Project settings loaded&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.readMode.enableVisualFormatting&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
+    &quot;cidr.known.project.marker&quot;: &quot;true&quot;,
+    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
+    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
+    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
+    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
+    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
+    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;
   }
-}]]></component>
+}</component>
   <component name="TaskManager">
     <task active="true" id="Default" summary="Default task">
       <changelist id="b4b01517-eb40-412e-8d91-afc2d8272fdd" name="Changes" comment="" />
@@ -144,6 +164,29 @@
     <option name="version" value="3" />
   </component>
   <component name="UnityProjectConfiguration" hasMinimizedUI="false" />
+  <component name="Vcs.Log.Tabs.Properties">
+    <option name="TAB_STATES">
+      <map>
+        <entry key="MAIN">
+          <value>
+            <State>
+              <option name="FILTERS">
+                <map>
+                  <entry key="branch">
+                    <value>
+                      <list>
+                        <option value="main" />
+                      </list>
+                    </value>
+                  </entry>
+                </map>
+              </option>
+            </State>
+          </value>
+        </entry>
+      </map>
+    </option>
+  </component>
   <component name="VcsManagerConfiguration">
     <option name="CLEAR_INITIAL_COMMIT_MESSAGE" value="true" />
   </component>

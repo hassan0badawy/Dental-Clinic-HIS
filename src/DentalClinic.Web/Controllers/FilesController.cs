@@ -12,12 +12,18 @@ namespace DentalClinic.Web.Controllers;
 public sealed class FilesController : ControllerBase
 {
     private readonly FileService _files;
+    private readonly DoctorPatientAccessService _access;
 
-    public FilesController(FileService files) => _files = files;
+    public FilesController(FileService files, DoctorPatientAccessService access)
+    {
+        _files = files;
+        _access = access;
+    }
 
     [HttpGet("patients/{patientId:int}/files")]
     public async Task<IActionResult> List(int patientId, CancellationToken ct)
     {
+        if (!await _access.CanAccessPatientAsync(User, patientId, ct)) return Forbid();
         var files = await _files.ListForPatientAsync(patientId, ct);
         return files is null ? NotFound(new { message = "Patient not found." }) : Ok(files);
     }
@@ -28,6 +34,7 @@ public sealed class FilesController : ControllerBase
     [RequestFormLimits(MultipartBodyLengthLimit = FileService.MaxFileSize)]
     public async Task<IActionResult> Upload(int patientId, [FromForm] UploadPatientFileRequest request, CancellationToken ct)
     {
+        if (!await _access.CanAccessPatientAsync(User, patientId, ct)) return Forbid();
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Unauthorized();
 
@@ -47,6 +54,7 @@ public sealed class FilesController : ControllerBase
     [HttpGet("files/{fileId:int}/download")]
     public async Task<IActionResult> Download(int fileId, [FromQuery] bool inline, CancellationToken ct)
     {
+        if (!await _access.CanAccessFileAsync(User, fileId, ct)) return Forbid();
         var file = await _files.OpenAsync(fileId, ct);
         if (file is null) return NotFound(new { message = "File not found." });
 
@@ -63,6 +71,7 @@ public sealed class FilesController : ControllerBase
     [HttpDelete("files/{fileId:int}")]
     public async Task<IActionResult> Delete(int fileId, CancellationToken ct)
     {
+        if (!await _access.CanAccessFileAsync(User, fileId, ct)) return Forbid();
         if (!int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
             return Unauthorized();
 

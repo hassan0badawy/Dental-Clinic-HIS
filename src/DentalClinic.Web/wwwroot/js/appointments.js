@@ -7,18 +7,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const user = await requireRole(['Admin', 'Doctor', 'Staff']);
     configureSidebar(user.role);
     currentRole = user.role;
-    {
+    if (user.role === 'Doctor') {
+        document.getElementById('booking-panel').hidden = true;
+    } else {
         await loadSelects();
-        if (user.role === 'Doctor') {
-            // a doctor books on their own calendar only (the server enforces this too)
-            const select = document.getElementById('doctor-select');
-            try {
-                select.value = (await apiFetch('/api/visits/my-doctor')).doctorId;
-                select.disabled = true;
-            } catch (error) {
-                document.getElementById('booking-panel').hidden = true;
-            }
-        }
         document.getElementById('doctor-select').addEventListener('change', loadSlots);
         document.getElementById('appointment-date').addEventListener('change', loadSlots);
         document.getElementById('duration-select').addEventListener('change', loadSlots);
@@ -300,7 +292,7 @@ async function loadAppointments() {
     });
 }
 
-// "Start visit" (Scheduled visit) or "Open visit" for one appointment.
+// "Start Diagnosis" (scheduled visit) or "Open visit" for one appointment.
 function appointmentVisitLink(appointment, role) {
     const link = document.createElement('a');
     link.className = 'button button--primary';
@@ -311,7 +303,7 @@ function appointmentVisitLink(appointment, role) {
     }
     const usable = appointment.status === 'Booked' || appointment.status === 'Completed';
     if (!usable || (role !== 'Admin' && role !== 'Doctor')) return null;
-    link.textContent = 'Start visit';
+    link.textContent = 'Start Diagnosis';
     link.href = `/pages/visit.html?patientId=${appointment.patientId}&appointmentId=${appointment.appointmentId}`;
     return link;
 }

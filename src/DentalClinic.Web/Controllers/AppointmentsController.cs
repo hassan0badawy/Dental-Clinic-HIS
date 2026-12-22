@@ -44,16 +44,9 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Admin,Doctor,Staff")]
+    [Authorize(Roles = "Admin,Staff")]
     public async Task<IActionResult> Book([FromBody] BookAppointmentRequest request, CancellationToken ct)
     {
-        // A doctor can only book on their own calendar.
-        if (User.IsInRole("Doctor"))
-        {
-            var myDoctorId = await CurrentDoctorIdAsync(ct);
-            if (myDoctorId is null) return StatusCode(403, new { message = "No doctor profile is linked to this account." });
-            request.DoctorId = myDoctorId.Value;
-        }
         try
         {
             var result = await _appointments.BookAsync(request, ct);

@@ -139,7 +139,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (appointment.visitId || (usable && WRITE_ROLES.includes(user?.role))) {
                 const link = document.createElement('a');
                 link.className = 'button button--secondary button--small';
-                link.textContent = appointment.visitId ? 'Open visit' : 'Start visit';
+                link.textContent = appointment.visitId ? 'Open visit' : 'Start Diagnosis';
                 link.href = appointment.visitId
                     ? `/pages/visit.html?id=${appointment.visitId}`
                     : `/pages/visit.html?patientId=${appointment.patientId}&appointmentId=${appointment.appointmentId}`;

@@ -13,12 +13,15 @@ public partial class PatientsController : ControllerBase
 {
     private readonly PatientRegistrationService _registrationService;
     private readonly PatientManagementService _managementService;
+    private readonly DoctorPatientAccessService _access;
 
     public PatientsController(
         PatientRegistrationService registrationService,
-        PatientManagementService managementService)
+        PatientManagementService managementService,
+        DoctorPatientAccessService access)
     {
         _registrationService = registrationService;
         _managementService = managementService;
+        _access = access;
     }
 }

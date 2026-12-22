@@ -3,6 +3,7 @@
 using DentalClinic.Web.Data;
 using DentalClinic.Web.DTOs;
 using DentalClinic.Web.Models;
+using DentalClinic.Web.Models.Enums;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -25,11 +26,17 @@ public sealed class PatientManagementService
         int page,
         int pageSize,
         string? search,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        int? doctorId = null)
     {
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 50);
         var query = _db.Patients.AsNoTracking().AsQueryable();
+        if (doctorId is int id)
+            query = query.Where(p => _db.Visits.Any(v => v.PatientId == p.PatientId && v.DoctorId == id
+                    && v.Status != VisitStatus.Cancelled)
+                || _db.Appointments.Any(a => a.PatientId == p.PatientId && a.DoctorId == id
+                    && a.Status == AppointmentStatus.Booked));
         var term = search?.Trim();
         if (!string.IsNullOrEmpty(term))
         {

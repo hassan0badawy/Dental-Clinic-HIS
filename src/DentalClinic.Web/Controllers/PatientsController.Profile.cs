@@ -14,6 +14,7 @@ public partial class PatientsController
         [FromServices] FileService files,
         CancellationToken ct)
     {
+        if (!await _access.CanAccessPatientAsync(User, id, ct)) return Forbid();
         var patient = await _managementService.GetByIdAsync(id, ct);
         if (patient is null) return NotFound(new { message = "Patient not found." });
 
@@ -21,6 +22,12 @@ public partial class PatientsController
         var visitHistory = await visits.GetByPatientAsync(id, ct);
         if (visitHistory is null) return NotFound(new { message = "Patient not found." });
         var appointmentHistory = await appointments.GetByPatientAsync(id, ct);
+        if (User.IsInRole("Doctor"))
+        {
+            var doctorId = await _access.GetDoctorIdAsync(User, ct);
+            visitHistory = visitHistory.Where(v => v.DoctorId == doctorId).ToList();
+            appointmentHistory = appointmentHistory.Where(a => a.DoctorId == doctorId).ToList();
+        }
         var patientFiles = await files.ListForPatientAsync(id, ct);
         if (patientFiles is null) return NotFound(new { message = "Patient not found." });
 
