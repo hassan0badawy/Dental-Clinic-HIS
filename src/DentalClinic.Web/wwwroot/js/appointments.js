@@ -1,86 +1,151 @@
+const FIXED_DURATION_MINUTES = 30;
+const PAGE_SIZE = 10;
+
 let selectedSlot = null;
 let rescheduleAppointment = null;
 let selectedRescheduleSlot = null;
 let currentRole = null;
+let currentPage = 1;
+let filterDoctorId = '';
+let filterPatientId = '';
+let loadSequence = 0;
 
 document.addEventListener('DOMContentLoaded', async () => {
-    const user = await requireRole(['Admin', 'Doctor', 'Staff']);
+    const user = await requireRole(['Doctor', 'Staff']);
     configureSidebar(user.role);
     currentRole = user.role;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialDoctorId = urlParams.get('doctorId') || '';
+    const initialPatientId = urlParams.get('patientId') || '';
+
     if (user.role === 'Doctor') {
         document.getElementById('booking-panel').hidden = true;
+        document.getElementById('filter-doctor-wrap').hidden = true;
     } else {
-        await loadSelects();
         document.getElementById('doctor-select').addEventListener('change', loadSlots);
         document.getElementById('appointment-date').addEventListener('change', loadSlots);
-        document.getElementById('duration-select').addEventListener('change', loadSlots);
         document.getElementById('book-button').addEventListener('click', bookAppointment);
     }
 
+    await loadSelects(user.role, initialDoctorId, initialPatientId);
+
+    document.getElementById('filter-doctor').addEventListener('change', event => {
+        filterDoctorId = event.target.value;
+        currentPage = 1;
+        loadAppointments();
+    });
+    document.getElementById('filter-patient').addEventListener('change', event => {
+        filterPatientId = event.target.value;
+        currentPage = 1;
+        loadAppointments();
+    });
+    document.getElementById('clear-filters-btn').addEventListener('click', () => {
+        filterDoctorId = '';
+        filterPatientId = '';
+        document.getElementById('filter-doctor').value = '';
+        document.getElementById('filter-patient').value = '';
+        currentPage = 1;
+        loadAppointments();
+    });
+
     document.getElementById('reschedule-date').addEventListener('change', loadRescheduleSlots);
-    document.getElementById('reschedule-duration').addEventListener('change', loadRescheduleSlots);
     document.getElementById('close-reschedule').addEventListener('click', () => {
         document.getElementById('reschedule-dialog').close();
     });
     document.getElementById('save-reschedule').addEventListener('click', saveReschedule);
+
     await loadAppointments();
 });
 
 function configureSidebar(role) {
-    if (role === 'Admin') {
-        document.querySelectorAll('[data-admin-nav]').forEach(link => { link.hidden = false; });
-        document.querySelectorAll('[data-staff-only-nav], [data-doctor-only-nav]').forEach(link => { link.hidden = true; });
-        document.getElementById('appointments-brand-link').href = '/pages/admin.html';
-        document.getElementById('appointments-brand-subtitle').textContent = 'Admin Portal';
+    const brandLink = document.getElementById('appointments-brand-link');
+    const brandSubtitle = document.getElementById('appointments-brand-subtitle');
+    if (role === 'Doctor') {
+        document.querySelectorAll('[data-doctor-only-nav]').forEach(link => { link.hidden = false; });
+        brandLink.href = '/pages/doctor-home.html';
+        brandSubtitle.textContent = 'Doctor Workspace';
         return;
     }
 
-    if (role === 'Doctor') {
-        document.querySelectorAll('[data-doctor-only-nav]').forEach(link => { link.hidden = false; });
-        document.getElementById('appointments-brand-link').href = '/pages/doctor-home.html';
-        document.getElementById('appointments-brand-subtitle').textContent = 'Doctor Workspace';
-    }
+    brandLink.href = '/pages/staff-home.html';
+    brandSubtitle.textContent = 'Clinic Workspace';
 }
 
-async function loadSelects() {
-    const [patients, doctors] = await Promise.all([
-        apiFetch('/api/patients?pageSize=50'),
-        apiFetch('/api/doctors')
-    ]);
-    // the list is paged: load the remaining pages so every patient can be booked
-    for (let page = 2; page <= (patients.totalPages || 1); page++) {
-        patients.items.push(...(await apiFetch(`/api/patients?pageSize=50&page=${page}`)).items);
+async function loadAllPatients() {
+    const patients = await apiFetch('/api/patients?pageSize=50');
+    const items = [...(patients.items || [])];
+    for (let page = 2; page <= (patients.totalPages || 1); page += 1) {
+        const next = await apiFetch(`/api/patients?pageSize=50&page=${page}`);
+        items.push(...(next.items || []));
+    }
+    return items;
+}
+
+async function loadSelects(role, initialDoctorId, initialPatientId) {
+    const requests = [loadAllPatients()];
+    if (role === 'Staff') {
+        requests.push(apiFetch('/api/doctors'));
     }
 
-    const patientSelect = document.getElementById('patient-select');
-    patients.items.forEach(patient => {
-        const option = document.createElement('option');
-        option.value = patient.patientId;
-        option.textContent = patient.fullName;
-        patientSelect.append(option);
+    const [patients, doctors] = await Promise.all(requests);
+
+    const filterPatientSelect = document.getElementById('filter-patient');
+    const bookingPatientSelect = document.getElementById('patient-select');
+
+    patients.forEach(patient => {
+        const filterOption = document.createElement('option');
+        filterOption.value = String(patient.patientId);
+        filterOption.textContent = patient.fullName;
+        filterPatientSelect.append(filterOption);
+
+        if (role === 'Staff' && bookingPatientSelect) {
+            const bookingOption = document.createElement('option');
+            bookingOption.value = String(patient.patientId);
+            bookingOption.textContent = patient.fullName;
+            bookingPatientSelect.append(bookingOption);
+        }
     });
 
-    const doctorSelect = document.getElementById('doctor-select');
-    doctors.forEach(doctor => {
-        const option = document.createElement('option');
-        option.value = doctor.doctorId;
-        option.textContent = `${doctor.fullName} — ${doctor.specialty}`;
-        doctorSelect.append(option);
-    });
+    if (initialPatientId && [...filterPatientSelect.options].some(opt => opt.value === initialPatientId)) {
+        filterPatientSelect.value = initialPatientId;
+        filterPatientId = initialPatientId;
+    }
+
+    if (role === 'Staff' && Array.isArray(doctors)) {
+        const filterDoctorSelect = document.getElementById('filter-doctor');
+        const bookingDoctorSelect = document.getElementById('doctor-select');
+
+        doctors.forEach(doctor => {
+            const filterOption = document.createElement('option');
+            filterOption.value = String(doctor.doctorId);
+            filterOption.textContent = `${doctor.fullName} — ${doctor.specialty}`;
+            filterDoctorSelect.append(filterOption);
+
+            const bookingOption = document.createElement('option');
+            bookingOption.value = String(doctor.doctorId);
+            bookingOption.textContent = `${doctor.fullName} — ${doctor.specialty}`;
+            bookingDoctorSelect.append(bookingOption);
+        });
+
+        if (initialDoctorId && [...filterDoctorSelect.options].some(opt => opt.value === initialDoctorId)) {
+            filterDoctorSelect.value = initialDoctorId;
+            filterDoctorId = initialDoctorId;
+        }
+    }
 }
 
 async function loadSlots() {
     selectedSlot = null;
     const doctorId = document.getElementById('doctor-select').value;
     const date = document.getElementById('appointment-date').value;
-    const duration = document.getElementById('duration-select').value;
     const list = document.getElementById('slot-list');
     list.textContent = '';
     document.getElementById('book-button').disabled = true;
     if (!doctorId || !date) return;
 
     try {
-        const slots = await getAvailableSlots(doctorId, date, duration);
+        const slots = await getAvailableSlots(doctorId, date, FIXED_DURATION_MINUTES);
         renderSlots(slots, list, slot => {
             selectedSlot = slot;
             document.getElementById('book-button').disabled = false;
@@ -91,14 +156,14 @@ async function loadSlots() {
 }
 
 async function getAvailableSlots(doctorId, date, duration) {
-    const query = new URLSearchParams({ date, durationMinutes: duration });
+    const query = new URLSearchParams({ date, durationMinutes: String(duration) });
     return apiFetch(`/api/doctors/${doctorId}/availability?${query}`);
 }
 
 function renderSlots(slots, list, onSelect) {
     if (slots.length === 0) {
         const empty = document.createElement('p');
-        empty.textContent = 'No available slots for this date and duration.';
+        empty.textContent = 'No available slots for this date.';
         list.append(empty);
         return;
     }
@@ -133,7 +198,7 @@ async function bookAppointment() {
                 patientId: Number(document.getElementById('patient-select').value),
                 doctorId: Number(document.getElementById('doctor-select').value),
                 startTime: selectedSlot.start,
-                durationMinutes: Number(document.getElementById('duration-select').value),
+                durationMinutes: FIXED_DURATION_MINUTES,
                 notes: document.getElementById('appointment-notes').value
             })
         });
@@ -152,8 +217,6 @@ async function openReschedule(appointment) {
     rescheduleAppointment = appointment;
     selectedRescheduleSlot = null;
     document.getElementById('reschedule-date').value = clinicDate(appointment.startTime);
-    document.getElementById('reschedule-duration').value =
-        String((new Date(appointment.endTime) - new Date(appointment.startTime)) / 60000);
     document.getElementById('save-reschedule').disabled = true;
     document.getElementById('reschedule-dialog').showModal();
     await loadRescheduleSlots();
@@ -165,13 +228,12 @@ async function loadRescheduleSlots() {
     const saveButton = document.getElementById('save-reschedule');
     const list = document.getElementById('reschedule-slots');
     const date = document.getElementById('reschedule-date').value;
-    const duration = document.getElementById('reschedule-duration').value;
     list.textContent = '';
     saveButton.disabled = true;
     if (!date) return;
 
     try {
-        const slots = await getAvailableSlots(rescheduleAppointment.doctorId, date, duration);
+        const slots = await getAvailableSlots(rescheduleAppointment.doctorId, date, FIXED_DURATION_MINUTES);
         renderSlots(slots, list, slot => {
             selectedRescheduleSlot = slot;
             saveButton.disabled = false;
@@ -189,7 +251,7 @@ async function saveReschedule() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 startTime: selectedRescheduleSlot.start,
-                durationMinutes: Number(document.getElementById('reschedule-duration').value)
+                durationMinutes: FIXED_DURATION_MINUTES
             })
         });
         document.getElementById('reschedule-dialog').close();
@@ -236,73 +298,156 @@ async function retryCalendarSync(appointmentId) {
 }
 
 async function loadAppointments() {
-    const data = await apiFetch('/api/appointments?pageSize=50');
+    const requestId = ++loadSequence;
+    const statusEl = document.getElementById('appointments-status');
+    const emptyEl = document.getElementById('appointments-empty');
+    const paginationEl = document.getElementById('appointments-pagination');
     const body = document.getElementById('appointments-body');
-    body.textContent = '';
 
-    data.items.forEach(appointment => {
-        const row = document.createElement('tr');
-        [appointment.patientName, appointment.doctorName, new Date(appointment.startTime).toLocaleString()]
-            .forEach(value => {
-                const cell = document.createElement('td');
-                cell.textContent = value;
-                row.append(cell);
-            });
+    statusEl.textContent = 'Loading appointments...';
+    statusEl.classList.remove('status-message--error');
+    emptyEl.hidden = true;
+    paginationEl.replaceChildren();
 
-        const statusCell = document.createElement('td');
-        const status = document.createElement('span');
-        status.className = `status-badge status-badge--${appointment.status}`;
-        status.textContent = appointment.status === 'Booked' ? 'Scheduled' : appointment.status;
-        statusCell.append(status);
-        const sync = document.createElement('div');
-        sync.className = appointment.calendarSyncStatus === 'Failed' ? 'sync-warning' : 'muted';
-        sync.textContent = { Synced: 'Calendar: synced', NotSynced: 'Calendar: not synced', Failed: 'Calendar sync failed' }
-            [appointment.calendarSyncStatus] || appointment.calendarSyncStatus;
-        statusCell.append(sync);
-        row.append(statusCell);
-
-        const actions = document.createElement('td');
-        const visitLink = appointmentVisitLink(appointment, currentRole);
-        if (visitLink) actions.append(visitLink);
-        if (appointment.status === 'Booked' && !appointment.visitId) {
-            const reschedule = document.createElement('button');
-            reschedule.className = 'button button--secondary';
-            reschedule.type = 'button';
-            reschedule.textContent = 'Reschedule';
-            reschedule.addEventListener('click', () => openReschedule(appointment));
-            actions.append(reschedule);
-
-            const cancel = document.createElement('button');
-            cancel.className = 'button button--secondary';
-            cancel.type = 'button';
-            cancel.textContent = 'Cancel';
-            cancel.addEventListener('click', () => cancelAppointment(appointment));
-            actions.append(cancel);
-        }
-        if (appointment.calendarSyncStatus === 'Failed') {
-            const retry = document.createElement('button');
-            retry.className = 'button button--secondary';
-            retry.type = 'button';
-            retry.textContent = 'Retry sync';
-            retry.addEventListener('click', () => retryCalendarSync(appointment.appointmentId));
-            actions.append(retry);
-        }
-        row.append(actions);
-        body.append(row);
+    const query = new URLSearchParams({
+        page: String(currentPage),
+        pageSize: String(PAGE_SIZE)
     });
+    if (filterDoctorId && currentRole === 'Staff') query.set('doctorId', filterDoctorId);
+    if (filterPatientId) query.set('patientId', filterPatientId);
+
+    try {
+        const data = await apiFetch(`/api/appointments?${query.toString()}`);
+        if (requestId !== loadSequence) return;
+
+        const items = data.items || [];
+        if (items.length === 0 && currentPage > 1) {
+            currentPage -= 1;
+            await loadAppointments();
+            return;
+        }
+
+        const totalCount = data.totalCount ?? items.length;
+        const totalPages = Math.max(data.totalPages ?? 1, 1);
+
+        if (totalCount === 0) {
+            statusEl.textContent = '0 appointments';
+        } else {
+            const start = (currentPage - 1) * PAGE_SIZE + 1;
+            const end = start + items.length - 1;
+            statusEl.textContent = `Showing ${start}–${end} of ${totalCount} appointment${totalCount === 1 ? '' : 's'}`;
+        }
+
+        body.replaceChildren();
+        emptyEl.hidden = items.length > 0;
+
+        items.forEach(appointment => {
+            const row = document.createElement('tr');
+            [appointment.patientName, appointment.doctorName, new Date(appointment.startTime).toLocaleString()]
+                .forEach(value => {
+                    const cell = document.createElement('td');
+                    cell.textContent = value;
+                    row.append(cell);
+                });
+
+            const statusCell = document.createElement('td');
+            const status = document.createElement('span');
+            status.className = `status-badge status-badge--${appointment.status}`;
+            status.textContent = appointment.status === 'Booked' ? 'Scheduled' : appointment.status;
+            statusCell.append(status);
+            const sync = document.createElement('div');
+            sync.className = appointment.calendarSyncStatus === 'Failed' ? 'sync-warning' : 'muted';
+            sync.textContent = { Synced: 'Calendar: synced', NotSynced: 'Calendar: not synced', Failed: 'Calendar sync failed' }
+                [appointment.calendarSyncStatus] || appointment.calendarSyncStatus;
+            statusCell.append(sync);
+            row.append(statusCell);
+
+            const actions = document.createElement('td');
+            actions.className = 'row-actions';
+            const visitLink = appointmentVisitLink(appointment, currentRole);
+            if (visitLink) actions.append(visitLink);
+            if (appointment.status === 'Booked' && !appointment.visitId) {
+                const reschedule = document.createElement('button');
+                reschedule.className = 'button button--secondary button--small';
+                reschedule.type = 'button';
+                reschedule.textContent = 'Reschedule';
+                reschedule.addEventListener('click', () => openReschedule(appointment));
+                actions.append(reschedule);
+
+                const cancel = document.createElement('button');
+                cancel.className = 'button button--danger button--small';
+                cancel.type = 'button';
+                cancel.textContent = 'Cancel';
+                cancel.addEventListener('click', () => cancelAppointment(appointment));
+                actions.append(cancel);
+            }
+            if (appointment.calendarSyncStatus === 'Failed') {
+                const retry = document.createElement('button');
+                retry.className = 'button button--secondary button--small';
+                retry.type = 'button';
+                retry.textContent = 'Retry sync';
+                retry.addEventListener('click', () => retryCalendarSync(appointment.appointmentId));
+                actions.append(retry);
+            }
+            row.append(actions);
+            body.append(row);
+        });
+
+        renderPagination(totalPages);
+    } catch (error) {
+        if (requestId !== loadSequence) return;
+        body.replaceChildren();
+        emptyEl.hidden = true;
+        statusEl.textContent = error.message || 'Unable to load appointments.';
+        statusEl.classList.add('status-message--error');
+    }
+}
+
+function renderPagination(totalPages) {
+    const paginationEl = document.getElementById('appointments-pagination');
+    paginationEl.replaceChildren();
+
+    paginationEl.append(createPageButton('Previous', currentPage - 1, currentPage <= 1));
+
+    const first = Math.max(1, currentPage - 2);
+    const last = Math.min(totalPages, currentPage + 2);
+    for (let number = first; number <= last; number += 1) {
+        paginationEl.append(createPageButton(String(number), number, false, number === currentPage));
+    }
+
+    paginationEl.append(createPageButton('Next', currentPage + 1, currentPage >= totalPages));
+
+    const summary = document.createElement('span');
+    summary.className = 'pagination__summary';
+    summary.textContent = `Page ${currentPage} of ${totalPages}`;
+    paginationEl.append(summary);
+}
+
+function createPageButton(label, targetPage, disabled, isCurrent = false) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `pagination__button${isCurrent ? ' is-current' : ''}`;
+    button.textContent = label;
+    button.disabled = disabled;
+    if (isCurrent) button.setAttribute('aria-current', 'page');
+    button.addEventListener('click', () => {
+        currentPage = targetPage;
+        loadAppointments();
+    });
+    return button;
 }
 
 // "Start Diagnosis" (scheduled visit) or "Open visit" for one appointment.
 function appointmentVisitLink(appointment, role) {
     const link = document.createElement('a');
-    link.className = 'button button--primary';
+    link.className = 'button button--primary button--small';
     if (appointment.visitId) {
         link.textContent = 'Open visit';
         link.href = `/pages/visit.html?id=${appointment.visitId}`;
         return link;
     }
     const usable = appointment.status === 'Booked' || appointment.status === 'Completed';
-    if (!usable || (role !== 'Admin' && role !== 'Doctor')) return null;
+    if (!usable || role !== 'Doctor') return null;
     link.textContent = 'Start Diagnosis';
     link.href = `/pages/visit.html?patientId=${appointment.patientId}&appointmentId=${appointment.appointmentId}`;
     return link;

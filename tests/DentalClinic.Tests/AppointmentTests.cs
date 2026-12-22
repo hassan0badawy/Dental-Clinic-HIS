@@ -94,13 +94,13 @@ public sealed class AppointmentTests
         var service = CreateService(db);
         var start = FutureWorkingTime();
 
-        await service.BookAsync(new BookAppointmentRequest { PatientId = patient.PatientId, DoctorId = doctor.DoctorId, StartTime = start, DurationMinutes = 45 });
+        await service.BookAsync(new BookAppointmentRequest { PatientId = patient.PatientId, DoctorId = doctor.DoctorId, StartTime = start, DurationMinutes = 30 });
         await Assert.ThrowsAsync<AppointmentConflictException>(() =>
             service.BookAsync(new BookAppointmentRequest
             {
                 PatientId = patient.PatientId,
                 DoctorId = secondDoctor.DoctorId,
-                StartTime = start.AddMinutes(30),
+                StartTime = start,
                 DurationMinutes = 30
             }));
     }
@@ -329,6 +329,97 @@ public sealed class AppointmentTests
 
         await Assert.ThrowsAsync<AppointmentConflictException>(() =>
             service.UpdateStatusAsync(booked.AppointmentId, new UpdateAppointmentStatusRequest { Status = AppointmentStatus.Cancelled }));
+    }
+
+    [Fact]
+    public async Task NonThirtyMinuteDurationIsRejected()
+    {
+        await using var db = await CreateDbAsync();
+        var (patient, doctor) = await SeedEntitiesAsync(db);
+        var service = CreateService(db);
+        var controller = new DentalClinic.Web.Controllers.AppointmentsController(service)
+        {
+            ControllerContext = new Microsoft.AspNetCore.Mvc.ControllerContext
+            {
+                HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext
+                {
+                    User = new System.Security.Claims.ClaimsPrincipal(
+                        new System.Security.Claims.ClaimsIdentity(
+                            [new System.Security.Claims.Claim(System.Security.Claims.ClaimTypes.Role, "Staff")],
+                            "TestAuth"))
+                }
+            }
+        };
+        var start = FutureWorkingTime();
+        var date = DateOnly.FromDateTime(start);
+
+        foreach (var invalidDuration in new[] { 15, 45, 60 })
+        {
+            var bookInvalid = await controller.Book(new BookAppointmentRequest
+            {
+                PatientId = patient.PatientId,
+                DoctorId = doctor.DoctorId,
+                StartTime = start,
+                DurationMinutes = invalidDuration
+            }, CancellationToken.None);
+            Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(bookInvalid);
+
+            var availInvalid = await controller.Availability(
+                doctor.DoctorId, date.ToString("yyyy-MM-dd"), invalidDuration, CancellationToken.None);
+            Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(availInvalid);
+        }
+
+        var bookDefault = await controller.Book(new BookAppointmentRequest
+        {
+            PatientId = patient.PatientId,
+            DoctorId = doctor.DoctorId,
+            StartTime = start,
+            DurationMinutes = null
+        }, CancellationToken.None);
+        var created = Assert.IsType<Microsoft.AspNetCore.Mvc.CreatedAtActionResult>(bookDefault);
+        var bookedDefault = Assert.IsType<AppointmentResponse>(created.Value);
+        Assert.Equal(TimeSpan.FromMinutes(30), bookedDefault.EndTime - bookedDefault.StartTime);
+
+        foreach (var invalidDuration in new[] { 15, 45, 60 })
+        {
+            var rescheduleInvalid = await controller.Reschedule(bookedDefault.AppointmentId, new RescheduleRequest
+            {
+                StartTime = start.AddHours(1),
+                DurationMinutes = invalidDuration
+            }, CancellationToken.None);
+            Assert.IsType<Microsoft.AspNetCore.Mvc.BadRequestObjectResult>(rescheduleInvalid);
+        }
+
+        var rescheduleDefault = await controller.Reschedule(bookedDefault.AppointmentId, new RescheduleRequest
+        {
+            StartTime = start.AddHours(1),
+            DurationMinutes = null
+        }, CancellationToken.None);
+        var ok = Assert.IsType<Microsoft.AspNetCore.Mvc.OkObjectResult>(rescheduleDefault);
+        var rescheduledDefault = Assert.IsType<AppointmentResponse>(ok.Value);
+        Assert.Equal(TimeSpan.FromMinutes(30), rescheduledDefault.EndTime - rescheduledDefault.StartTime);
+    }
+
+    [Fact]
+    public void AppointmentsControllerRestrictsAdminAndLimitsBookingToStaff()
+    {
+        var controllerType = typeof(DentalClinic.Web.Controllers.AppointmentsController);
+        var classAuth = (Microsoft.AspNetCore.Authorization.AuthorizeAttribute)Attribute.GetCustomAttribute(
+            controllerType, typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute))!;
+        Assert.Equal("Doctor,Staff", classAuth.Roles);
+
+        var bookMethod = controllerType.GetMethod(nameof(DentalClinic.Web.Controllers.AppointmentsController.Book))!;
+        var bookAuth = (Microsoft.AspNetCore.Authorization.AuthorizeAttribute)Attribute.GetCustomAttribute(
+            bookMethod, typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute))!;
+        Assert.Equal("Staff", bookAuth.Roles);
+
+        foreach (var methodName in new[] { "Reschedule", "Cancel", "UpdateStatus", "Resync" })
+        {
+            var method = controllerType.GetMethod(methodName)!;
+            var auth = (Microsoft.AspNetCore.Authorization.AuthorizeAttribute)Attribute.GetCustomAttribute(
+                method, typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute))!;
+            Assert.Equal("Doctor,Staff", auth.Roles);
+        }
     }
 
     private static async Task<ApplicationDbContext> CreateDbAsync()

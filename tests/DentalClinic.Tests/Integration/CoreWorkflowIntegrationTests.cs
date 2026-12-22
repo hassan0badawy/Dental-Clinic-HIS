@@ -106,15 +106,37 @@ public sealed class CoreWorkflowIntegrationTests
         var patient = await patientResp.Content.ReadFromJsonAsync<PatientResponse>();
         Assert.NotNull(patient);
 
-        // 3. Doctor creates and completes a visit
+        // 3. Staff books a 30-minute appointment so the doctor has access to the patient
         using var doctorClient = await factory.CreateAuthenticatedClientAsync(doctorEmail, doctorPassword);
         var myDoctorJson = await doctorClient.GetFromJsonAsync<JsonElement>("/api/visits/my-doctor");
         var doctorId = myDoctorJson.GetProperty("doctorId").GetInt32();
 
-        var visitResp = await doctorClient.PostAsJsonAsync("/api/visits", new CreateVisitRequest
+        var appointmentDate = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(7));
+        if (appointmentDate.DayOfWeek == DayOfWeek.Friday)
+            appointmentDate = appointmentDate.AddDays(1);
+
+        var slots = await staffClient.GetFromJsonAsync<List<AvailabilitySlotResponse>>(
+            $"/api/doctors/{doctorId}/availability?date={appointmentDate:yyyy-MM-dd}&durationMinutes=30");
+        Assert.NotNull(slots);
+        Assert.NotEmpty(slots!);
+
+        var appointmentResp = await staffClient.PostAsJsonAsync("/api/appointments", new BookAppointmentRequest
         {
             PatientId = patient!.PatientId,
             DoctorId = doctorId,
+            StartTime = slots![0].Start,
+            DurationMinutes = 30
+        });
+        Assert.Equal(HttpStatusCode.Created, appointmentResp.StatusCode);
+        var appointment = await appointmentResp.Content.ReadFromJsonAsync<AppointmentResponse>();
+        Assert.NotNull(appointment);
+
+        // 4. Doctor creates and completes the scheduled visit
+        var visitResp = await doctorClient.PostAsJsonAsync("/api/visits", new CreateVisitRequest
+        {
+            PatientId = patient.PatientId,
+            DoctorId = doctorId,
+            AppointmentId = appointment!.AppointmentId,
             VisitType = VisitType.Consultation,
             Diagnosis = "Routine checkup",
             ClinicalNotes = "All teeth healthy."
@@ -128,7 +150,7 @@ public sealed class CoreWorkflowIntegrationTests
             new UpdateVisitStatusRequest { Status = VisitStatus.Completed });
         Assert.Equal(HttpStatusCode.OK, completeResp.StatusCode);
 
-        // 4. Admin Dashboard reflects live patient + completed visit + doctor workload
+        // 5. Admin Dashboard reflects live patient + completed visit + doctor workload
         var stats = await adminClient.GetFromJsonAsync<DashboardStatsResponse>("/api/admin/stats");
         Assert.NotNull(stats);
         Assert.Equal(1, stats!.TotalPatients);

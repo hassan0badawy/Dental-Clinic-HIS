@@ -59,7 +59,7 @@
             return '/pages/doctor-home.html';
         }
         if (role === 'Staff') {
-            return '/pages/patients.html';
+            return '/pages/staff-home.html';
         }
         if (role === 'Patient') {
             return '/pages/patient-portal.html';
@@ -93,7 +93,9 @@
 
         if (nav && user.role !== 'Patient') {
             let appointmentsLink = nav.querySelector('a[href="/pages/appointments.html"]');
-            if (!appointmentsLink) {
+            if (user.role === 'Admin') {
+                if (appointmentsLink) appointmentsLink.remove();
+            } else if (!appointmentsLink) {
                 appointmentsLink = createSidebarLink(
                     '/pages/appointments.html',
                     'Appointments',
@@ -102,7 +104,7 @@
                     pathname.endsWith('/appointments.html')
                 );
                 const registerLink = nav.querySelector('a[href*="register.html"]');
-                const patientsLink = nav.querySelector('a[href="/pages/patients.html"]');
+                const patientsLink = nav.querySelector('a[href^="/pages/patients.html"]');
                 if (registerLink) registerLink.before(appointmentsLink);
                 else if (patientsLink) patientsLink.after(appointmentsLink);
                 else nav.append(appointmentsLink);
@@ -139,6 +141,10 @@
             return;
         }
 
+        if (user.role !== 'Staff' && user.role !== 'Doctor') {
+            return;
+        }
+
         if (user.role === 'Staff' || user.role === 'Doctor') {
             if (nav && !nav.querySelector('a[href="/pages/doctors.html"]')) {
                 const doctorsDirLink = createSidebarLink(
@@ -152,33 +158,31 @@
             }
         }
 
-        if (user.role !== 'Doctor') {
-            return;
-        }
+        if (user.role === 'Doctor') {
+            // Doctors get a "My visits" tab in the sidebar on every page
+            if (nav && !nav.querySelector('[data-my-visits-link]')) {
+                const link = createSidebarLink(
+                    '/pages/my-visits.html',
+                    'My visits',
+                    '<rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /><path d="M8 15l2.5 2.5L16 13" />',
+                    'data-my-visits-link',
+                    pathname.endsWith('/my-visits.html')
+                );
+                // sits right under "Register Patient" (falls back to the end of the menu)
+                const anchor = nav.querySelector('a[href*="register.html"]');
+                if (anchor) anchor.after(link); else nav.append(link);
+            }
 
-        // Doctors get a "My visits" tab in the sidebar on every page
-        if (nav && !nav.querySelector('[data-my-visits-link]')) {
-            const link = createSidebarLink(
-                '/pages/my-visits.html',
-                'My visits',
-                '<rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /><path d="M8 15l2.5 2.5L16 13" />',
-                'data-my-visits-link',
-                pathname.endsWith('/my-visits.html')
-            );
-            // sits right under "Register Patient" (falls back to the end of the menu)
-            const anchor = nav.querySelector('a[href*="register.html"]');
-            if (anchor) anchor.after(link); else nav.append(link);
-        }
-
-        if (nav && !nav.querySelector('a[href="/pages/doctor-profile.html"]')) {
-            const doctorProfileLink = createSidebarLink(
-                '/pages/doctor-profile.html',
-                'Doctor Profile',
-                docProfileIconSvg,
-                'data-doctor-profile-link',
-                pathname.endsWith('/doctor-profile.html')
-            );
-            if (profileLink) profileLink.before(doctorProfileLink); else nav.append(doctorProfileLink);
+            if (nav && !nav.querySelector('a[href="/pages/doctor-profile.html"]')) {
+                const doctorProfileLink = createSidebarLink(
+                    '/pages/doctor-profile.html',
+                    'Doctor Profile',
+                    docProfileIconSvg,
+                    'data-doctor-profile-link',
+                    pathname.endsWith('/doctor-profile.html')
+                );
+                if (profileLink) profileLink.before(doctorProfileLink); else nav.append(doctorProfileLink);
+            }
         }
 
         const onPatientsPage = pathname.endsWith('/patients.html');
@@ -187,8 +191,8 @@
             if (label === 'Dashboard / Overview' && !link.hasAttribute('data-admin-nav') && link.id !== 'nav-admin-dashboard') {
                 link.href = home;
                 link.removeAttribute('data-nav');
-                link.classList.toggle('is-active', pathname.endsWith('/doctor-home.html'));
-            } else if (onPatientsPage && link.id === 'nav-patients-link') {
+                link.classList.toggle('is-active', pathname.endsWith(home));
+            } else if (onPatientsPage && (link.id === 'nav-patients-link' || (link.getAttribute('href')?.startsWith('/pages/patients.html') && !link.hidden))) {
                 link.classList.add('is-active');
             }
         });

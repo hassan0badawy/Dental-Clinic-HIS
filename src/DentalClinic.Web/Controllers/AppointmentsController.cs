@@ -8,10 +8,11 @@ using Microsoft.AspNetCore.Mvc;
 namespace DentalClinic.Web.Controllers;
 
 [ApiController]
-[Authorize(Roles = "Admin,Doctor,Staff")]
+[Authorize(Roles = "Doctor,Staff")]
 [Route("api/appointments")]
 public sealed class AppointmentsController : ControllerBase
 {
+    private const int FixedDurationMinutes = 30;
     private readonly AppointmentService _appointments;
 
     public AppointmentsController(AppointmentService appointments)
@@ -44,9 +45,12 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Roles = "Admin,Staff")]
+    [Authorize(Roles = "Staff")]
     public async Task<IActionResult> Book([FromBody] BookAppointmentRequest request, CancellationToken ct)
     {
+        if (request.DurationMinutes.HasValue && request.DurationMinutes.Value != FixedDurationMinutes)
+            return InvalidFixedDuration();
+        request.DurationMinutes = FixedDurationMinutes;
         try
         {
             var result = await _appointments.BookAsync(request, ct);
@@ -57,13 +61,16 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     [HttpPut("{id:int}/reschedule")]
-    [Authorize(Roles = "Admin,Doctor,Staff")]
+    [Authorize(Roles = "Doctor,Staff")]
     public async Task<IActionResult> Reschedule(int id, [FromBody] RescheduleRequest request, CancellationToken ct)
     {
         var existing = await _appointments.GetByIdAsync(id, ct);
         if (existing is null) return NotFound(new { message = "Appointment not found." });
         var denied = await EnsureDoctorAccessAsync(existing, ct);
         if (denied is not null) return denied;
+        if (request.DurationMinutes.HasValue && request.DurationMinutes.Value != FixedDurationMinutes)
+            return InvalidFixedDuration();
+        request.DurationMinutes = FixedDurationMinutes;
         try
         {
             var result = await _appointments.RescheduleAsync(id, request, ct);
@@ -74,7 +81,7 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     [HttpPost("{id:int}/cancel")]
-    [Authorize(Roles = "Admin,Doctor,Staff")]
+    [Authorize(Roles = "Doctor,Staff")]
     public async Task<IActionResult> Cancel(int id, CancellationToken ct)
     {
         var existing = await _appointments.GetByIdAsync(id, ct);
@@ -90,7 +97,7 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     [HttpPatch("{id:int}/status")]
-    [Authorize(Roles = "Admin,Doctor,Staff")]
+    [Authorize(Roles = "Doctor,Staff")]
     public async Task<IActionResult> UpdateStatus(int id, [FromBody] UpdateAppointmentStatusRequest request, CancellationToken ct)
     {
         var existing = await _appointments.GetByIdAsync(id, ct);
@@ -106,7 +113,7 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     [HttpPost("{id:int}/resync")]
-    [Authorize(Roles = "Admin,Doctor,Staff")]
+    [Authorize(Roles = "Doctor,Staff")]
     public async Task<IActionResult> Resync(int id, CancellationToken ct)
     {
         var existing = await _appointments.GetByIdAsync(id, ct);
@@ -130,6 +137,9 @@ public sealed class AppointmentsController : ControllerBase
     {
         if (!DateOnly.TryParseExact(date, "yyyy-MM-dd", out var parsed))
             return BadRequest(new { message = "Please provide a valid date.", errors = new Dictionary<string, string[]> { ["date"] = ["Date must use yyyy-MM-dd."] } });
+        if (durationMinutes.HasValue && durationMinutes.Value != FixedDurationMinutes)
+            return InvalidFixedDuration();
+        durationMinutes = FixedDurationMinutes;
         try
         {
             var slots = await _appointments.GetAvailabilityAsync(doctorId, parsed, durationMinutes, ct);
@@ -137,6 +147,15 @@ public sealed class AppointmentsController : ControllerBase
         }
         catch (AppointmentValidationException ex) { return BadRequest(new { message = ex.Message, errors = ex.Errors }); }
     }
+
+    private static IActionResult InvalidFixedDuration() => new BadRequestObjectResult(new
+    {
+        message = "Please correct the submitted fields.",
+        errors = new Dictionary<string, string[]>
+        {
+            ["DurationMinutes"] = [$"Appointment duration is fixed at {FixedDurationMinutes} minutes."]
+        }
+    });
 
     private async Task<int?> CurrentDoctorIdAsync(CancellationToken ct)
     {

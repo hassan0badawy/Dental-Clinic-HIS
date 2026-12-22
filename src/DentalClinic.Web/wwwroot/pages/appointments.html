@@ -6,13 +6,13 @@
     <title>Appointments — Denta Care HIS</title>
     <link rel="stylesheet" href="/css/layout.css?v=phase1-dash" />
     <link rel="stylesheet" href="/css/dashboard.css?v=phase1-dash" />
-    <link rel="stylesheet" href="/css/appointments.css?v=phase2-appointments" />
+    <link rel="stylesheet" href="/css/appointments.css?v=phase2-filters" />
 </head>
 <body>
 <div class="protected-content" hidden>
     <div class="app-shell">
         <aside class="sidebar" aria-label="Primary navigation">
-            <a class="sidebar__brand" id="appointments-brand-link" href="/pages/patients.html">
+            <a class="sidebar__brand" id="appointments-brand-link" href="/pages/staff-home.html" data-dashboard-link>
                 <img src="/img/tooth-logo.svg" alt="Denta Care logo" />
                 <div class="sidebar__brand-text">
                     <strong>Denta Care</strong>
@@ -20,27 +20,15 @@
                 </div>
             </a>
             <nav class="sidebar__nav">
-                <a class="sidebar__link" data-admin-nav href="/pages/admin.html" hidden>
+                <a class="sidebar__link" data-staff-only-nav href="/pages/staff-home.html" data-dashboard-link>
                     <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" /></svg>
                     <span>Dashboard / Overview</span>
                 </a>
-                <a class="sidebar__link" data-admin-nav href="/pages/staff.html" hidden>
-                    <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>
-                    <span>Staff &amp; Doctors</span>
-                </a>
-                <a class="sidebar__link" data-admin-nav href="/pages/doctors.html" hidden>
-                    <svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 1 5 5v2a5 5 0 0 1-10 0V7a5 5 0 0 1 5-5z" /><path d="M4 21v-1a7 7 0 0 1 14 0v1" /></svg>
-                    <span>Doctors Management</span>
-                </a>
-                <a class="sidebar__link" data-staff-only-nav href="/pages/patients.html">
-                    <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z" /></svg>
-                    <span>Dashboard / Overview</span>
-                </a>
-                <a class="sidebar__link" href="/pages/patients.html#patients-section">
+                <a class="sidebar__link" href="/pages/patients.html">
                     <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M15 8h2M15 12h2M7 16h10" /></svg>
                     <span>Patients</span>
                 </a>
-                <a class="sidebar__link" data-appointments-link href="/pages/appointments.html">
+                <a class="sidebar__link is-active" data-appointments-link href="/pages/appointments.html">
                     <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /></svg>
                     <span>Appointments</span>
                 </a>
@@ -98,22 +86,48 @@
                         <label>Patient<select id="patient-select" required></select></label>
                         <label>Doctor<select id="doctor-select" required></select></label>
                         <label>Date<input id="appointment-date" type="date" required></label>
-                        <label>Duration<select id="duration-select"><option value="30">30 minutes</option><option value="15">15 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option></select></label>
+                        <label>Duration<input id="duration-display" type="text" value="30 minutes" readonly disabled /></label>
                         <label style="grid-column:1/-1">Notes<input id="appointment-notes" maxlength="500"></label>
                     </form>
                     <h3>Available slots</h3>
                     <div id="slot-list" class="slot-list"></div>
                     <button id="book-button" class="button button--primary" type="button" disabled>Book appointment</button>
                 </section>
-                <section class="panel">
-                    <h2>Appointments list</h2>
-                    <div id="appointments-status" role="status"></div>
+                <section class="panel" aria-labelledby="appointments-list-title">
+                    <div class="panel__heading">
+                        <div>
+                            <h2 id="appointments-list-title">Appointments list</h2>
+                            <p class="muted">Filter by doctor or patient and browse pages.</p>
+                        </div>
+                        <div class="appointments-filters">
+                            <label id="filter-doctor-wrap">
+                                <span>Doctor</span>
+                                <select id="filter-doctor" class="filter-select">
+                                    <option value="">All Doctors</option>
+                                </select>
+                            </label>
+                            <label id="filter-patient-wrap">
+                                <span>Patient</span>
+                                <select id="filter-patient" class="filter-select">
+                                    <option value="">All Patients</option>
+                                </select>
+                            </label>
+                            <button id="clear-filters-btn" class="button button--secondary button--small" type="button">Clear filters</button>
+                        </div>
+                    </div>
+                    <p id="appointments-status" class="status-message" role="status" aria-live="polite"></p>
                     <div class="table-wrap">
                         <table class="data-table">
                             <thead><tr><th>Patient</th><th>Doctor</th><th>Start</th><th>Status</th><th>Actions</th></tr></thead>
                             <tbody id="appointments-body"></tbody>
                         </table>
                     </div>
+                    <div id="appointments-empty" class="empty-state" hidden>
+                        <span class="empty-state__icon" aria-hidden="true">⌕</span>
+                        <h3>No appointments found</h3>
+                        <p>Try adjusting or clearing your filters.</p>
+                    </div>
+                    <nav id="appointments-pagination" class="pagination" aria-label="Appointments pages"></nav>
                 </section>
             </main>
         </div>
@@ -124,11 +138,8 @@
         <h2>Reschedule appointment</h2>
         <label for="reschedule-date">New date</label>
         <input id="reschedule-date" type="date" required />
-        <label for="reschedule-duration">Duration</label>
-        <select id="reschedule-duration">
-            <option value="15">15 minutes</option><option value="30">30 minutes</option>
-            <option value="45">45 minutes</option><option value="60">60 minutes</option>
-        </select>
+        <label for="reschedule-duration-display">Duration</label>
+        <input id="reschedule-duration-display" type="text" value="30 minutes" readonly disabled />
         <h3>Available slots</h3>
         <div id="reschedule-slots" class="slot-list"></div>
         <div class="appointment-dialog__actions">
@@ -137,7 +148,7 @@
         </div>
     </div>
 </dialog>
-<script src="/js/common.js"></script>
-<script src="/js/appointments.js?v=visit-source"></script>
+<script src="/js/common.js?v=phase2-staff-home"></script>
+<script src="/js/appointments.js?v=phase2-filters"></script>
 </body>
 </html>

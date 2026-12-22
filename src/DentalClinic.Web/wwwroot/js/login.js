@@ -50,7 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
                 if (role === 'Staff') {
-                    window.location.href = '/pages/patients.html';
+                    window.location.href = '/pages/staff-home.html';
                     return;
                 }
 
