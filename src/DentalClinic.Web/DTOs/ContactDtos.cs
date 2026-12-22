@@ -17,6 +17,7 @@ public sealed class ContactRequest
     public string Email { get; set; } = string.Empty;
 
     [MaxLength(20, ErrorMessage = "Phone cannot exceed 20 characters.")]
+    [ValidEgyptianPhone]
     public string? Phone { get; set; }
 
     [MaxLength(150, ErrorMessage = "Subject cannot exceed 150 characters.")]

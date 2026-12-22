@@ -203,6 +203,12 @@ async function saveProfile(event) {
     const form = event.currentTarget;
     if (!form.reportValidity()) return;
 
+    const phone = document.getElementById('edit-profile-phone').value.trim();
+    if (!window.isValidEgyptianPhone(phone)) {
+        setProfileFieldError('Phone', window.EGYPTIAN_PHONE_ERROR);
+        return;
+    }
+
     const formData = new FormData(form);
     if (!document.getElementById('edit-profile-photo').files.length) {
         formData.delete('Photo');

@@ -8,6 +8,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     const signupButton = document.getElementById('patient-signup-submit');
     const dateInput = document.getElementById('signup-date');
 
+    const EGYPTIAN_PHONE_ERROR = 'Enter a valid Egyptian mobile number (11 digits starting with 010, 011, 012, or 015, optionally prefixed with +20 or 0020).';
+    function isValidEgyptianPhone(value) {
+        if (typeof value !== 'string') return false;
+        const trimmed = value.trim();
+        if (!trimmed || trimmed.length > 20 || !/^[0-9+() -]+$/.test(trimmed)) return false;
+        if (trimmed.lastIndexOf('+') > 0) return false;
+        let digits = trimmed.replace(/\D/g, '');
+        if (digits.startsWith('0020')) digits = `0${digits.slice(4)}`;
+        else if (digits.startsWith('20')) digits = `0${digits.slice(2)}`;
+        return /^01[0125]\d{8}$/.test(digits);
+    }
+
     const now = new Date();
     dateInput.max = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
@@ -50,6 +62,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!loginForm.reportValidity()) return;
         const email = document.getElementById('login-email').value.trim();
         const phone = document.getElementById('login-phone').value.trim();
+        if (!isValidEgyptianPhone(phone)) {
+            showMessage(EGYPTIAN_PHONE_ERROR);
+            return;
+        }
         loginButton.disabled = true;
         loginButton.textContent = 'Signing in...';
 
@@ -125,8 +141,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function validateSignup() {
         const file = document.getElementById('signup-photo').files[0];
+        const phone = document.getElementById('signup-phone').value.trim();
         if (!dateInput.value || dateInput.value > dateInput.max || dateInput.value < '1900-01-01') {
             showMessage('Enter a date of birth between 1900-01-01 and today.');
+            return false;
+        }
+        if (!isValidEgyptianPhone(phone)) {
+            showMessage(EGYPTIAN_PHONE_ERROR);
             return false;
         }
         if (file) {

@@ -140,6 +140,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             setError('FullName', 'Full name is required (max 100 characters).');
             return;
         }
+        if (phone && !window.isValidEgyptianPhone(phone)) {
+            setError('Phone', window.EGYPTIAN_PHONE_ERROR);
+            return;
+        }
 
         saveBtn.disabled = true;
         saveBtn.textContent = 'Saving...';

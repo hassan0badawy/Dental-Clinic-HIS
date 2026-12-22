@@ -134,7 +134,7 @@ public sealed class SampleTests
         {
             FullName = "Valid Name",
             DateOfBirth = new DateOnly(2000, 1, 1),
-            Phone = "555-0100",
+            Phone = "01012345678",
             Email = "not-an-email"
         };
         var results = new List<ValidationResult>();

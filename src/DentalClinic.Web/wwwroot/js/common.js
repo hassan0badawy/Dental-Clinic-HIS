@@ -343,6 +343,21 @@
         return `/pages/appointments.html?${query.toString()}`;
     }
 
+    const EGYPTIAN_PHONE_ERROR = 'Enter a valid Egyptian mobile number (11 digits starting with 010, 011, 012, or 015, optionally prefixed with +20 or 0020).';
+
+    function isValidEgyptianPhone(value) {
+        if (typeof value !== 'string') return false;
+        const trimmed = value.trim();
+        if (!trimmed || trimmed.length > 20 || !/^[0-9+() -]+$/.test(trimmed)) return false;
+        if (trimmed.lastIndexOf('+') > 0) return false;
+        let digits = trimmed.replace(/\D/g, '');
+        if (digits.startsWith('0020')) digits = `0${digits.slice(4)}`;
+        else if (digits.startsWith('20')) digits = `0${digits.slice(2)}`;
+        return /^01[0125]\d{8}$/.test(digits);
+    }
+
+    window.EGYPTIAN_PHONE_ERROR = EGYPTIAN_PHONE_ERROR;
+    window.isValidEgyptianPhone = isValidEgyptianPhone;
     window.apiFetch = apiFetch;
     window.requireLogin = requireLogin;
     window.requireRole = requireRole;

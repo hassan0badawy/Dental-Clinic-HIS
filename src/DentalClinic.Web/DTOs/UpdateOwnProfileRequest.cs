@@ -9,6 +9,7 @@ public sealed class UpdateOwnProfileRequest
     public string FullName { get; set; } = string.Empty;
 
     [MaxLength(20, ErrorMessage = "Phone cannot exceed 20 characters.")]
+    [ValidEgyptianPhone]
     public string? Phone { get; set; }
 
     [MaxLength(255, ErrorMessage = "Address cannot exceed 255 characters.")]

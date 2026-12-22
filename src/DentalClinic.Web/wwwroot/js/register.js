@@ -193,8 +193,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!date || date < '1900-01-01' || date > dateInput.max) {
             errors.DateOfBirth = 'Enter a date of birth between 1900-01-01 and today.';
         }
-        if (!phone || phone.length > 20 || !/^[0-9+() -]+$/.test(phone)) {
-            errors.Phone = 'Enter a valid phone number (up to 20 characters).';
+        if (!window.isValidEgyptianPhone(phone)) {
+            errors.Phone = window.EGYPTIAN_PHONE_ERROR;
         }
         if (!email || email.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             errors.Email = 'Enter a valid email address (maximum 100 characters).';

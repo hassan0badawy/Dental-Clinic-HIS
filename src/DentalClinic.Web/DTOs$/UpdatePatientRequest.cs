@@ -16,7 +16,7 @@ public class UpdatePatientRequest
 
     [Required]
     [StringLength(20)]
-    [RegularExpression(@"^[0-9+() -]+$", ErrorMessage = "Phone may contain only digits, spaces, +, -, ( and ).")]
+    [ValidEgyptianPhone]
     public string Phone { get; set; } = string.Empty;
 
     [Required]

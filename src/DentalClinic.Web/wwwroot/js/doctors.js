@@ -336,6 +336,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!payload.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) {
             errors.Email = 'Enter a valid email address.';
         }
+        if (payload.phone && !window.isValidEgyptianPhone(payload.phone)) {
+            errors.Phone = window.EGYPTIAN_PHONE_ERROR;
+        }
         if (!payload.specialty || payload.specialty.length > 100) {
             errors.Specialty = 'Specialty is required (max 100 characters).';
         }

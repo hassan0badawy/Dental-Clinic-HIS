@@ -98,6 +98,13 @@ public class DoctorService
         var fullName = NormalizeRequiredText(request.FullName, "fullName", "Full name is required.");
         var email = NormalizeEmail(request.Email);
         var specialty = NormalizeRequiredText(request.Specialty, "specialty", "Specialty is required.");
+        var phone = NormalizeOptionalText(request.Phone);
+        if (phone is not null && !ValidEgyptianPhoneAttribute.IsValid(phone))
+        {
+            throw new DoctorValidationException(
+                "Please correct the submitted fields.",
+                new Dictionary<string, string[]> { ["phone"] = [ValidEgyptianPhoneAttribute.ErrorMessageText] });
+        }
 
         if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 8)
         {
@@ -120,7 +127,7 @@ public class DoctorService
             {
                 FullName = fullName,
                 Email = email,
-                Phone = NormalizeOptionalText(request.Phone),
+                Phone = phone,
                 Address = NormalizeOptionalText(request.Address),
                 Role = Role.Doctor,
                 IsActive = true,
@@ -166,6 +173,13 @@ public class DoctorService
         var fullName = NormalizeRequiredText(request.FullName, "fullName", "Full name is required.");
         var email = NormalizeEmail(request.Email);
         var specialty = NormalizeRequiredText(request.Specialty, "specialty", "Specialty is required.");
+        var phone = NormalizeOptionalText(request.Phone);
+        if (phone is not null && !ValidEgyptianPhoneAttribute.IsValid(phone))
+        {
+            throw new DoctorValidationException(
+                "Please correct the submitted fields.",
+                new Dictionary<string, string[]> { ["phone"] = [ValidEgyptianPhoneAttribute.ErrorMessageText] });
+        }
 
         var emailInUse = await _db.Users
             .AnyAsync(u => u.UserId != doctor.UserId && u.Email.ToLower() == email, cancellationToken);
@@ -179,7 +193,7 @@ public class DoctorService
         {
             doctor.User.FullName = fullName;
             doctor.User.Email = email;
-            doctor.User.Phone = NormalizeOptionalText(request.Phone);
+            doctor.User.Phone = phone;
             doctor.User.Address = NormalizeOptionalText(request.Address);
             if (request.IsActive.HasValue)
             {

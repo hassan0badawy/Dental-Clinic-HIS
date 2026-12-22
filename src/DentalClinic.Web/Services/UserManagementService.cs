@@ -36,6 +36,13 @@ public class UserManagementService
         var role = ParseAllowedStaffRole(request.Role);
         var fullName = NormalizeRequiredText(request.FullName, "FullName", "Full name is required.");
         var email = NormalizeEmail(request.Email);
+        var phone = NormalizeOptionalText(request.Phone);
+        if (phone is not null && !ValidEgyptianPhoneAttribute.IsValid(phone))
+        {
+            throw new StaffValidationException(
+                "Please correct the submitted fields.",
+                new Dictionary<string, string[]> { ["phone"] = [ValidEgyptianPhoneAttribute.ErrorMessageText] });
+        }
 
         if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 8)
         {
@@ -55,7 +62,7 @@ public class UserManagementService
         {
             FullName = fullName,
             Email = email,
-            Phone = NormalizeOptionalText(request.Phone),
+            Phone = phone,
             Address = NormalizeOptionalText(request.Address),
             Role = role,
             IsActive = true,
@@ -164,6 +171,13 @@ public class UserManagementService
         var role = ParseAllowedStaffRole(request.Role);
         var fullName = NormalizeRequiredText(request.FullName, "FullName", "Full name is required.");
         var email = NormalizeEmail(request.Email);
+        var phone = NormalizeOptionalText(request.Phone);
+        if (phone is not null && !ValidEgyptianPhoneAttribute.IsValid(phone))
+        {
+            throw new StaffValidationException(
+                "Please correct the submitted fields.",
+                new Dictionary<string, string[]> { ["phone"] = [ValidEgyptianPhoneAttribute.ErrorMessageText] });
+        }
 
         var emailInUse = await _db.Users
             .AnyAsync(u => u.UserId != id && u.Email.ToLower() == email, cancellationToken);
@@ -174,7 +188,7 @@ public class UserManagementService
 
         user.FullName = fullName;
         user.Email = email;
-        user.Phone = NormalizeOptionalText(request.Phone);
+        user.Phone = phone;
         user.Address = NormalizeOptionalText(request.Address);
         user.Role = role;
 

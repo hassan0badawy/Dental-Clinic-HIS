@@ -63,9 +63,9 @@ public sealed class ContactService
             errors["email"] = ["Invalid email format."];
         }
 
-        if (phone is not null && phone.Length > 20)
+        if (phone is not null && !ValidEgyptianPhoneAttribute.IsValid(phone))
         {
-            errors["phone"] = ["Phone cannot exceed 20 characters."];
+            errors["phone"] = [ValidEgyptianPhoneAttribute.ErrorMessageText];
         }
 
         if (subject is not null && subject.Length > 150)

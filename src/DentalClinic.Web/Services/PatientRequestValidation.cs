@@ -40,26 +40,8 @@ internal static class PatientRequestValidation
     public static string? NormalizeEmail(string? value) =>
         NormalizeOptional(value)?.ToLowerInvariant();
 
-    public static string NormalizePhone(string? phone)
-    {
-        if (string.IsNullOrWhiteSpace(phone))
-        {
-            return string.Empty;
-        }
-
-        var digits = new string(phone.Where(character => character is >= '0' and <= '9').ToArray());
-        if (digits.StartsWith("0020", StringComparison.Ordinal))
-        {
-            return $"0{digits[4..]}";
-        }
-
-        if (digits.StartsWith("20", StringComparison.Ordinal))
-        {
-            return $"0{digits[2..]}";
-        }
-
-        return digits;
-    }
+    public static string NormalizePhone(string? phone) =>
+        DentalClinic.Web.DTOs.ValidEgyptianPhoneAttribute.Normalize(phone);
 
     public static void ValidateNormalizedFields(
         string fullName,
@@ -74,11 +56,9 @@ internal static class PatientRequestValidation
             errors["FullName"] = ["Full name must be between 2 and 100 characters."];
         }
 
-        if (string.IsNullOrWhiteSpace(phone) || phone.Trim().Length > 20 ||
-            !phone.Trim().All(character => char.IsDigit(character) || "+-() ".Contains(character)) ||
-            NormalizePhone(phone).Length == 0)
+        if (!DentalClinic.Web.DTOs.ValidEgyptianPhoneAttribute.IsValid(phone))
         {
-            errors["Phone"] = ["Enter a valid phone number (up to 20 digits and +, -, parentheses or spaces)."];
+            errors["Phone"] = [DentalClinic.Web.DTOs.ValidEgyptianPhoneAttribute.ErrorMessageText];
         }
 
         if (gender is not null && gender.Trim().Length > 10)

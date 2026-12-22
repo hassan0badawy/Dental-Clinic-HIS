@@ -10,6 +10,7 @@ public sealed record PatientPortalSignInRequest
     public string Email { get; init; } = string.Empty;
 
     [Required, StringLength(20)]
+    [ValidEgyptianPhone]
     public string Phone { get; init; } = string.Empty;
 
     public string? Website { get; init; }
@@ -25,7 +26,7 @@ public sealed record PatientPortalSignUpRequest
     public DateOnly DateOfBirth { get; init; }
 
     [Required, StringLength(20)]
-    [RegularExpression(@"^[0-9+() -]+$", ErrorMessage = "Phone may contain only digits, spaces, +, -, ( and ).")]
+    [ValidEgyptianPhone]
     public string Phone { get; init; } = string.Empty;
 
     [Required, StringLength(100), EmailAddress]
@@ -71,7 +72,7 @@ public sealed record PatientPortalProfileUpdateRequest
     public DateOnly? DateOfBirth { get; init; }
 
     [Required, StringLength(20)]
-    [RegularExpression(@"^[0-9+() -]+$", ErrorMessage = "Phone may contain only digits, spaces, +, -, ( and ).")]
+    [ValidEgyptianPhone]
     public string Phone { get; init; } = string.Empty;
 
     [Required, StringLength(100), EmailAddress]

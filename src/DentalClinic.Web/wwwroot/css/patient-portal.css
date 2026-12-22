@@ -29,6 +29,49 @@
     resize: vertical;
 }
 
+.patient-auth-container .tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 4px;
+    margin-bottom: 22px;
+    border: 1px solid #d2e7f3;
+    border-radius: 12px;
+    background: #e7f4fb;
+}
+
+.patient-auth-container .tabs__tab {
+    appearance: none;
+    min-height: 42px;
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 9px;
+    color: #4f7791;
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 650;
+    transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.patient-auth-container .tabs__tab:hover:not(.is-active) {
+    color: #0c4875;
+    background: rgba(255, 255, 255, 0.55);
+}
+
+.patient-auth-container .tabs__tab:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(8, 123, 193, 0.22);
+}
+
+.patient-auth-container .tabs__tab.is-active {
+    color: #086cae;
+    background: #ffffff;
+    font-weight: 750;
+    box-shadow: 0 4px 12px rgba(9, 72, 112, 0.12), inset 0 0 0 1px rgba(8, 123, 193, 0.14);
+}
+
 .portal-form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

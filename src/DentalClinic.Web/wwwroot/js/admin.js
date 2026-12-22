@@ -260,6 +260,9 @@ async function initStaffManagementPage(tableBody) {
         if (!payload.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(payload.email)) {
             errors.Email = 'Enter a valid email address.';
         }
+        if (payload.phone && !window.isValidEgyptianPhone(payload.phone)) {
+            errors.Phone = window.EGYPTIAN_PHONE_ERROR;
+        }
         if (payload.role !== 'Doctor' && payload.role !== 'Staff') {
             errors.Role = 'Role must be Doctor or Staff.';
         }
