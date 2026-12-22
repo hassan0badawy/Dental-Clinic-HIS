@@ -37,9 +37,9 @@ public sealed class PatientAuthController : ControllerBase
             request.Email, request.Phone, cancellationToken);
         if (patient is null)
         {
-            return NotFound(new
+            return Unauthorized(new
             {
-                message = "Those details could not be verified. Please create a patient account.",
+                message = "Email or phone number is incorrect. Check them, or create an account.",
                 errors = new { }
             });
         }
@@ -93,7 +93,7 @@ public sealed class PatientAuthController : ControllerBase
         {
             return BadRequest(new { message = exception.Message, errors = exception.Errors });
         }
-        catch (PatientEmailConflictException)
+        catch (Exception exception) when (exception is PatientEmailConflictException or PatientPhoneConflictException)
         {
             return Conflict(new
             {

@@ -82,10 +82,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         const [currentUser, profile] = await Promise.all([window.patientProfileUser, window.patientProfilePromise]);
         user = currentUser;
         if (!profile || !user) throw new Error('Unable to load patient profile.');
-        for (const visit of profile.visits) {
-            const option = element('option', null, `Visit #${visit.visitId} · ${new Date(visit.visitDate).toLocaleDateString()}`);
-            option.value = String(visit.visitId);
-            visitSelect.append(option);
+        if (user.role === 'Staff') {
+            const visitWrap = visitSelect.closest('label');
+            if (visitWrap) visitWrap.hidden = true;
+        } else {
+            for (const visit of profile.visits) {
+                const option = element('option', null, `Visit #${visit.visitId} · ${new Date(visit.visitDate).toLocaleDateString()}`);
+                option.value = String(visit.visitId);
+                visitSelect.append(option);
+            }
         }
         render(profile.files);
     } catch (error) {

@@ -75,7 +75,9 @@ public sealed class PatientPortalIntegrationTests
             email = patient.Email,
             phone = "01099999999"
         });
-        Assert.Equal(HttpStatusCode.NotFound, mismatch.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, mismatch.StatusCode);
+        var mismatchBody = await mismatch.Content.ReadAsStringAsync();
+        Assert.Contains("Email or phone number is incorrect.", mismatchBody);
         Assert.Equal(HttpStatusCode.Unauthorized,
             (await wrongClient.GetAsync("/api/auth/me")).StatusCode);
     }
@@ -126,7 +128,7 @@ public sealed class PatientPortalIntegrationTests
         using var client = await SignInAsync(factory, patient.Email!, patient.Phone);
         var profile = await client.GetFromJsonAsync<JsonElement>("/api/patient-portal/me");
         Assert.Equal(patient.FullName, profile.GetProperty("fullName").GetString());
-        Assert.Equal(patient.PhotoPath, profile.GetProperty("photoUrl").GetString());
+        Assert.Equal("/api/patient-portal/me/photo", profile.GetProperty("photoUrl").GetString());
 
         var appointments = await client.GetFromJsonAsync<JsonElement[]>("/api/patient-portal/appointments");
         var appointment = Assert.Single(appointments!);
@@ -172,11 +174,17 @@ public sealed class PatientPortalIntegrationTests
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             var profile = await response.Content.ReadFromJsonAsync<JsonElement>();
             Assert.Equal(patient.PatientId, profile.GetProperty("patientId").GetInt32());
-            Assert.Equal("Updated Patient Name", profile.GetProperty("fullName").GetString());
+            // Read-only fields (FullName, DateOfBirth, Gender) are ignored and preserved
+            Assert.Equal(patient.FullName, profile.GetProperty("fullName").GetString());
             Assert.Equal("updated-profile@example.test", profile.GetProperty("email").GetString());
             Assert.Equal("Updated clinic address", profile.GetProperty("address").GetString());
-            savedPhotoPath = profile.GetProperty("photoUrl").GetString();
-            Assert.StartsWith("/uploads/patients/", savedPhotoPath);
+            Assert.Equal("/api/patient-portal/me/photo", profile.GetProperty("photoUrl").GetString());
+
+            var photoResponse = await client.GetAsync("/api/patient-portal/me/photo");
+            Assert.Equal(HttpStatusCode.OK, photoResponse.StatusCode);
+
+            using var otherClient = await SignInAsync(factory, otherPatient.Email!, otherPatient.Phone);
+            Assert.Equal(HttpStatusCode.NotFound, (await otherClient.GetAsync("/api/patient-portal/me/photo")).StatusCode);
 
             var duplicateEmailForm = new MultipartFormDataContent();
             AddProfileFields(duplicateEmailForm, "Updated Patient Name",
@@ -198,7 +206,9 @@ public sealed class PatientPortalIntegrationTests
                 .SingleAsync(item => item.PatientId == otherPatient.PatientId);
             Assert.Equal("updated-profile@example.test", storedOwner.Email);
             Assert.Equal("Updated clinic address", storedOwner.Address);
-            Assert.Equal(savedPhotoPath, storedOwner.PhotoPath);
+            Assert.Equal(patient.FullName, storedOwner.FullName);
+            savedPhotoPath = storedOwner.PhotoPath;
+            Assert.False(string.IsNullOrWhiteSpace(savedPhotoPath));
             Assert.Equal(otherPatient.Email, storedOther.Email);
             Assert.Equal(otherPatient.FullName, storedOther.FullName);
         }
@@ -255,7 +265,27 @@ public sealed class PatientPortalIntegrationTests
         {
             db.Patients.AddRange(patient, otherPatient);
             db.Doctors.AddRange(doctor, otherDoctor);
-            db.Visits.AddRange(ownVisit, otherVisit);
+            db.Visits.AddRange(
+                ownVisit,
+                otherVisit,
+                new Visit
+                {
+                    Patient = patient,
+                    Doctor = doctor,
+                    VisitType = VisitType.Consultation,
+                    Status = VisitStatus.InProgress,
+                    VisitDate = DateTime.UtcNow.AddHours(-1),
+                    Diagnosis = "HIDDEN IN PROGRESS"
+                },
+                new Visit
+                {
+                    Patient = patient,
+                    Doctor = doctor,
+                    VisitType = VisitType.Consultation,
+                    Status = VisitStatus.Cancelled,
+                    VisitDate = DateTime.UtcNow.AddDays(-3),
+                    Diagnosis = "HIDDEN CANCELLED"
+                });
             await db.SaveChangesAsync();
             otherFile = new PatientFile
             {
@@ -302,16 +332,16 @@ public sealed class PatientPortalIntegrationTests
             var visit = Assert.Single(visits!);
             Assert.Equal("Dental diagnosis", visit.GetProperty("diagnosis").GetString());
             Assert.Equal("Dr History", visit.GetProperty("doctorName").GetString());
+            Assert.Equal("PRIVATE INTERNAL CLINICAL NOTES", visit.GetProperty("clinicalNotes").GetString());
+            Assert.Equal("PRIVATE FOLLOW-UP NOTE", visit.GetProperty("followUpNotes").GetString());
+            Assert.Equal("PRIVATE PROCEDURE NOTE", visit.GetProperty("procedures")[0].GetProperty("notes").GetString());
             Assert.False(visit.TryGetProperty("patientId", out _));
             Assert.False(visit.TryGetProperty("doctorId", out _));
-            Assert.False(visit.TryGetProperty("clinicalNotes", out _));
-            Assert.False(visit.TryGetProperty("followUpNotes", out _));
             Assert.False(visit.TryGetProperty("amendmentReason", out _));
             Assert.False(visit.TryGetProperty("appointmentId", out _));
-            Assert.False(visit.GetProperty("procedures")[0].TryGetProperty("notes", out _));
 
             var visitBody = visit.GetRawText();
-            Assert.DoesNotContain("PRIVATE", visitBody, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("PRIVATE AMENDMENT REASON", visitBody, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("history-doctor@example.test", visitBody, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("private-calendar@example.test", visitBody, StringComparison.OrdinalIgnoreCase);
             Assert.DoesNotContain("OTHER PATIENT", visitBody, StringComparison.OrdinalIgnoreCase);
@@ -401,6 +431,33 @@ public sealed class PatientPortalIntegrationTests
         Assert.Equal(HttpStatusCode.OK, cancelOwn.StatusCode);
         var cancelled = await cancelOwn.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("Cancelled", cancelled.GetProperty("status").GetString());
+
+        // Non-30-minute booking and rescheduling are rejected
+        var invalidDuration = await client.PostAsJsonAsync("/api/patient-portal/appointments", new
+        {
+            doctorId = doctor.DoctorId,
+            startTime = start.AddDays(1),
+            durationMinutes = 45
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, invalidDuration.StatusCode);
+
+        // Changing a past scheduled appointment is rejected
+        Appointment pastAppointment = null!;
+        await factory.SeedAsync(db =>
+        {
+            pastAppointment = NewAppointment(patient.PatientId, doctor.DoctorId, DateTime.UtcNow.AddHours(-2), "past");
+            db.Appointments.Add(pastAppointment);
+            return Task.CompletedTask;
+        });
+
+        var cancelPast = await client.PostAsync(
+            $"/api/patient-portal/appointments/{pastAppointment.AppointmentId}/cancel", null);
+        Assert.Equal(HttpStatusCode.Conflict, cancelPast.StatusCode);
+
+        var reschedulePast = await client.PutAsJsonAsync(
+            $"/api/patient-portal/appointments/{pastAppointment.AppointmentId}/reschedule",
+            new { startTime = start.AddDays(2), durationMinutes = 30 });
+        Assert.Equal(HttpStatusCode.Conflict, reschedulePast.StatusCode);
     }
 
     [Fact]
@@ -459,7 +516,7 @@ public sealed class PatientPortalIntegrationTests
                 email = "missing@example.test",
                 phone = "01012345678"
             });
-            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         }
 
         var limited = await limitedClient.PostAsJsonAsync("/api/patient-auth/login", new
@@ -471,6 +528,53 @@ public sealed class PatientPortalIntegrationTests
         var body = await limited.Content.ReadAsStringAsync();
         Assert.Contains("\"message\"", body);
         Assert.Contains("\"errors\"", body);
+    }
+
+    [Fact]
+    public async Task PatientVisits_ShowsPreviousCompletedVersionWhileAmendmentIsInProgress()
+    {
+        using var factory = new CustomWebApplicationFactory();
+        var patient = NewPatient("amend-patient@example.test", "01077776666");
+        var doctor = NewDoctor("Dr Amend", "amend-doc@example.test", null);
+        var original = new Visit
+        {
+            Patient = patient,
+            Doctor = doctor,
+            VisitType = VisitType.Consultation,
+            Status = VisitStatus.Completed,
+            VisitDate = DateTime.UtcNow.AddDays(-3),
+            Diagnosis = "Original completed diagnosis",
+            ClinicalNotes = "Original clinical notes",
+            Version = 1
+        };
+        Visit inProgressAmendment = null!;
+        await factory.SeedAsync(async db =>
+        {
+            db.Patients.Add(patient);
+            db.Doctors.Add(doctor);
+            db.Visits.Add(original);
+            await db.SaveChangesAsync();
+
+            inProgressAmendment = new Visit
+            {
+                PatientId = patient.PatientId,
+                DoctorId = doctor.DoctorId,
+                VisitType = VisitType.Consultation,
+                Status = VisitStatus.InProgress,
+                VisitDate = DateTime.UtcNow.AddHours(-1),
+                Diagnosis = "Draft amendment",
+                PreviousVisitId = original.VisitId,
+                Version = 2,
+                AmendmentReason = "Updating diagnosis"
+            };
+            db.Visits.Add(inProgressAmendment);
+        });
+
+        using var client = await SignInAsync(factory, patient.Email!, patient.Phone);
+        var visits = await client.GetFromJsonAsync<JsonElement[]>("/api/patient-portal/visits");
+        var shown = Assert.Single(visits!);
+        Assert.Equal("Original completed diagnosis", shown.GetProperty("diagnosis").GetString());
+        Assert.Equal("Original clinical notes", shown.GetProperty("clinicalNotes").GetString());
     }
 
     private static async Task<HttpClient> SignInAsync(

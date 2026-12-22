@@ -61,4 +61,5 @@ public sealed record PatientProfileResponse(
     PatientResponse Patient,
     IReadOnlyList<AppointmentResponse> Appointments,
     IReadOnlyList<VisitResponse> Visits,
-    IReadOnlyList<PatientFileResponse> Files);
+    IReadOnlyList<PatientFileResponse> Files,
+    bool CanAccessRecord = true);

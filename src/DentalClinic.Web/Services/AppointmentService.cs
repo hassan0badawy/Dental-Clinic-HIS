@@ -41,7 +41,8 @@ public sealed class AppointmentService
     }
 
     public async Task<PagedResult<AppointmentResponse>> GetAsync(int? doctorId, int? patientId,
-        DateTime? from, DateTime? to, AppointmentStatus? status, int page, int pageSize, CancellationToken ct)
+        DateTime? from, DateTime? to, AppointmentStatus? status, int page, int pageSize, CancellationToken ct,
+        string? view = null, DateOnly? date = null)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 50);
@@ -52,8 +53,34 @@ public sealed class AppointmentService
         if (to.HasValue) query = query.Where(a => a.StartTime <= ToUtc(to.Value));
         if (status.HasValue) query = query.Where(a => a.Status == status.Value);
 
+        var sortDesc = false;
+        if (date.HasValue)
+        {
+            var zone = GetTimeZone();
+            var localStart = date.Value.ToDateTime(TimeOnly.MinValue);
+            var startUtc = TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(localStart, DateTimeKind.Unspecified), zone);
+            var endUtc = TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(localStart.AddDays(1), DateTimeKind.Unspecified), zone);
+            query = query.Where(a => a.StartTime >= startUtc && a.StartTime < endUtc);
+        }
+        else if (string.Equals(view, "upcoming", StringComparison.OrdinalIgnoreCase))
+        {
+            var zone = GetTimeZone();
+            var localToday = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone).Date;
+            var todayStartUtc = TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(localToday, DateTimeKind.Unspecified), zone);
+            query = query.Where(a => a.StartTime >= todayStartUtc);
+        }
+        else if (string.Equals(view, "past", StringComparison.OrdinalIgnoreCase))
+        {
+            var zone = GetTimeZone();
+            var localToday = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone).Date;
+            var todayStartUtc = TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(localToday, DateTimeKind.Unspecified), zone);
+            query = query.Where(a => a.StartTime < todayStartUtc);
+            sortDesc = true;
+        }
+
         var total = await query.CountAsync(ct);
-        var items = await query.OrderBy(a => a.StartTime).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        var ordered = sortDesc ? query.OrderByDescending(a => a.StartTime) : query.OrderBy(a => a.StartTime);
+        var items = await ordered.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
         var responses = items.Select(ToResponse).ToList();
         await AttachVisitIdsAsync(responses, ct);
         return new PagedResult<AppointmentResponse>(

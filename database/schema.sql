@@ -273,3 +273,73 @@ INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
 VALUES ('20261221120000_AddVisitSource', '11.0.0');
 
 COMMIT;
+
+START TRANSACTION;
+DO $$
+DECLARE
+    missing_email_count integer;
+    dup_email_count integer;
+    empty_phone_count integer;
+    dup_phone_count integer;
+BEGIN
+    SELECT COUNT(*) INTO missing_email_count
+    FROM "Patient"
+    WHERE "Email" IS NULL OR btrim("Email") = '';
+
+    IF missing_email_count > 0 THEN
+        RAISE EXCEPTION 'Migration aborted: % patient row(s) have a missing or empty Email. Populate all patient emails before enforcing Email NOT NULL.', missing_email_count;
+    END IF;
+
+    SELECT COUNT(*) INTO dup_email_count
+    FROM (
+        SELECT lower(btrim("Email")) AS norm_email
+        FROM "Patient"
+        GROUP BY lower(btrim("Email"))
+        HAVING COUNT(*) > 1
+    ) d;
+
+    IF dup_email_count > 0 THEN
+        RAISE EXCEPTION 'Migration aborted: % duplicate patient Email group(s) exist (case-insensitive). Resolve duplicate emails before applying this migration.', dup_email_count;
+    END IF;
+
+    UPDATE "Patient"
+    SET "Email" = lower(btrim("Email"));
+
+    UPDATE "Patient"
+    SET "Phone" = CASE
+        WHEN regexp_replace("Phone", '[^0-9]', '', 'g') LIKE '0020%'
+            THEN '0' || substr(regexp_replace("Phone", '[^0-9]', '', 'g'), 5)
+        WHEN regexp_replace("Phone", '[^0-9]', '', 'g') LIKE '20%'
+            THEN '0' || substr(regexp_replace("Phone", '[^0-9]', '', 'g'), 3)
+        ELSE regexp_replace("Phone", '[^0-9]', '', 'g')
+    END;
+
+    SELECT COUNT(*) INTO empty_phone_count
+    FROM "Patient"
+    WHERE "Phone" IS NULL OR "Phone" = '';
+
+    IF empty_phone_count > 0 THEN
+        RAISE EXCEPTION 'Migration aborted: % patient row(s) have an empty Phone after normalization. Fix phone numbers before applying this migration.', empty_phone_count;
+    END IF;
+
+    SELECT COUNT(*) INTO dup_phone_count
+    FROM (
+        SELECT "Phone"
+        FROM "Patient"
+        GROUP BY "Phone"
+        HAVING COUNT(*) > 1
+    ) d;
+
+    IF dup_phone_count > 0 THEN
+        RAISE EXCEPTION 'Migration aborted: % duplicate normalized patient Phone group(s) exist. Resolve duplicate phone numbers before enforcing uniqueness.', dup_phone_count;
+    END IF;
+END $$;
+
+ALTER TABLE "Patient" ALTER COLUMN "Email" SET NOT NULL;
+
+CREATE UNIQUE INDEX "IX_Patient_Phone" ON "Patient" ("Phone");
+
+INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
+VALUES ('20261222072322_RequireAndUniquePatientEmailAndPhone', '11.0.0');
+
+COMMIT;

@@ -30,12 +30,21 @@ public sealed class PatientRegistrationService
             request.Gender,
             request.Address);
 
-        var email = PatientRequestValidation.NormalizeEmail(request.Email);
-        if (email is not null && await _db.Patients.AnyAsync(
-                patient => patient.Email != null && patient.Email.ToLower() == email,
+        var email = PatientRequestValidation.NormalizeEmail(request.Email)!;
+        var phone = PatientRequestValidation.NormalizePhone(request.Phone);
+
+        if (await _db.Patients.AnyAsync(
+                patient => patient.Email.ToLower() == email,
                 cancellationToken))
         {
             throw new PatientEmailConflictException();
+        }
+
+        if (await _db.Patients.AnyAsync(
+                patient => patient.Phone == phone,
+                cancellationToken))
+        {
+            throw new PatientPhoneConflictException();
         }
 
         string? photoPath = null;
@@ -46,7 +55,7 @@ public sealed class PatientRegistrationService
             {
                 FullName = request.FullName.Trim(),
                 DateOfBirth = request.DateOfBirth,
-                Phone = request.Phone.Trim(),
+                Phone = phone,
                 Email = email,
                 Gender = PatientRequestValidation.NormalizeOptional(request.Gender),
                 Address = PatientRequestValidation.NormalizeOptional(request.Address),
@@ -60,7 +69,7 @@ public sealed class PatientRegistrationService
         catch (DbUpdateException exception) when (IsUniqueViolation(exception))
         {
             _photoStorage.Delete(photoPath);
-            throw new PatientEmailConflictException();
+            throw await ResolveUniqueConflictAsync(email, phone, exception, cancellationToken);
         }
         catch
         {
@@ -69,9 +78,32 @@ public sealed class PatientRegistrationService
         }
     }
 
-    private static bool IsUniqueViolation(DbUpdateException exception) =>
-        exception.InnerException is PostgresException
+    private async Task<Exception> ResolveUniqueConflictAsync(
+        string email,
+        string phone,
+        DbUpdateException exception,
+        CancellationToken cancellationToken)
+    {
+        if (exception.InnerException is PostgresException pg &&
+            !string.IsNullOrEmpty(pg.ConstraintName))
         {
-            SqlState: PostgresErrorCodes.UniqueViolation
-        };
+            if (pg.ConstraintName.Contains("Phone", StringComparison.OrdinalIgnoreCase))
+                return new PatientPhoneConflictException();
+            if (pg.ConstraintName.Contains("Email", StringComparison.OrdinalIgnoreCase))
+                return new PatientEmailConflictException();
+        }
+
+        if (await _db.Patients.AsNoTracking().AnyAsync(p => p.Phone == phone, cancellationToken))
+            return new PatientPhoneConflictException();
+
+        if (await _db.Patients.AsNoTracking().AnyAsync(p => p.Email.ToLower() == email, cancellationToken))
+            return new PatientEmailConflictException();
+
+        return new PatientEmailConflictException();
+    }
+
+    private static bool IsUniqueViolation(DbUpdateException exception) =>
+        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }
+        || (exception.InnerException?.GetType().Name == "SqliteException"
+            && exception.InnerException.Message.Contains("UNIQUE constraint failed", StringComparison.OrdinalIgnoreCase));
 }

@@ -15,24 +15,17 @@ public partial class PatientsController
         [FromQuery] string? search = null,
         CancellationToken cancellationToken = default)
     {
-        int? doctorId = null;
-        if (User.IsInRole("Doctor"))
-        {
-            doctorId = await _access.GetDoctorIdAsync(User, cancellationToken);
-            if (doctorId is null) return Forbid();
-        }
         var result = await _managementService.GetPagedAsync(
             Math.Max(page, 1),
             Math.Clamp(pageSize, 1, 50),
             search,
-            cancellationToken, doctorId);
+            cancellationToken);
         return Ok(result);
     }
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<PatientResponse>> GetById(int id, CancellationToken cancellationToken)
     {
-        if (!await _access.CanAccessPatientAsync(User, id, cancellationToken)) return Forbid();
         var patient = await _managementService.GetByIdAsync(id, cancellationToken);
         return patient is null ? NotFound() : Ok(patient);
     }
@@ -59,6 +52,10 @@ public partial class PatientsController
         catch (PatientEmailConflictException exception)
         {
             return Conflict(new { message = exception.Message, errors = new { email = new[] { exception.Message } } });
+        }
+        catch (PatientPhoneConflictException exception)
+        {
+            return Conflict(new { message = exception.Message, errors = new { phone = new[] { exception.Message } } });
         }
     }
 

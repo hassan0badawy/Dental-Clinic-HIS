@@ -1,6 +1,8 @@
 document.addEventListener('DOMContentLoaded', async () => {
     const loginForm = document.getElementById('patient-login-form');
     const signupForm = document.getElementById('patient-signup-form');
+    const tabSignin = document.getElementById('tab-signin');
+    const tabSignup = document.getElementById('tab-signup');
     const message = document.getElementById('portal-message');
     const loginButton = document.getElementById('patient-login-submit');
     const signupButton = document.getElementById('patient-signup-submit');
@@ -8,6 +10,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const now = new Date();
     dateInput.max = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+    tabSignin.addEventListener('click', () => switchTab('signin'));
+    tabSignup.addEventListener('click', () => switchTab('signup'));
 
     try {
         const response = await fetch('/api/auth/me', { credentials: 'same-origin' });
@@ -20,6 +25,23 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     } catch {
         showMessage('Unable to verify your current session. You can still sign in below.');
+    }
+
+    function switchTab(mode) {
+        clearMessage();
+        const isSignin = mode === 'signin';
+        loginForm.hidden = !isSignin;
+        signupForm.hidden = isSignin;
+        tabSignin.classList.toggle('is-active', isSignin);
+        tabSignin.setAttribute('aria-selected', String(isSignin));
+        tabSignup.classList.toggle('is-active', !isSignin);
+        tabSignup.setAttribute('aria-selected', String(!isSignin));
+        document.getElementById('portal-title').textContent = isSignin
+            ? 'Welcome back'
+            : 'Create your patient account';
+        document.getElementById('portal-description').textContent = isSignin
+            ? 'Sign in with the email and phone number registered with the clinic.'
+            : 'Enter your profile details to register and continue to your patient portal.';
     }
 
     loginForm.addEventListener('submit', async event => {
@@ -47,8 +69,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                 window.location.assign('/pages/patient-portal.html');
                 return;
             }
-            if (response.status === 404) {
-                showSignup(email, phone);
+            if (response.status === 429) {
+                showMessage('Too many sign-in attempts. Please wait a minute and try again.');
+                return;
+            }
+            if (response.status === 401 || response.status === 404) {
+                showMessage('Email or phone number is incorrect. Check them, or create an account.');
                 return;
             }
             showMessage(formatServerErrors(data, 'Unable to sign in. Please check your details.'));
@@ -80,6 +106,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                 window.location.assign('/pages/patient-portal.html');
                 return;
             }
+            if (response.status === 429) {
+                showMessage('Too many attempts. Please wait a minute and try again.');
+                return;
+            }
+            if (response.status === 409) {
+                showMessage('Unable to create an account with those details. If you already have an account, please sign in.');
+                return;
+            }
             showMessage(formatServerErrors(data, 'Unable to create your account.'));
         } catch {
             showMessage('Unable to connect to the server. Please try again.');
@@ -88,19 +122,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             signupButton.textContent = 'Create account';
         }
     });
-
-    function showSignup(email, phone) {
-        loginForm.hidden = true;
-        signupForm.hidden = false;
-        document.getElementById('portal-title').textContent = 'Create your patient account';
-        document.getElementById('portal-description').textContent =
-            'Enter your profile details to register and continue to your patient portal.';
-        document.getElementById('signup-email').value = email;
-        document.getElementById('signup-phone').value = phone;
-        message.className = 'portal-info';
-        showMessage('We could not verify those details. Complete the form to create your account.');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
 
     function validateSignup() {
         const file = document.getElementById('signup-photo').files[0];

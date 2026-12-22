@@ -14,23 +14,36 @@ public partial class PatientsController
         [FromServices] FileService files,
         CancellationToken ct)
     {
-        if (!await _access.CanAccessPatientAsync(User, id, ct)) return Forbid();
         var patient = await _managementService.GetByIdAsync(id, ct);
         if (patient is null) return NotFound(new { message = "Patient not found." });
 
-        // These services share a scoped DbContext, so await each query in sequence.
-        var visitHistory = await visits.GetByPatientAsync(id, ct);
-        if (visitHistory is null) return NotFound(new { message = "Patient not found." });
-        var appointmentHistory = await appointments.GetByPatientAsync(id, ct);
-        if (User.IsInRole("Doctor"))
+        var canAccess = await _access.CanAccessPatientAsync(User, id, ct);
+        if (!canAccess)
         {
-            var doctorId = await _access.GetDoctorIdAsync(User, ct);
-            visitHistory = visitHistory.Where(v => v.DoctorId == doctorId).ToList();
-            appointmentHistory = appointmentHistory.Where(a => a.DoctorId == doctorId).ToList();
+            return Ok(new PatientProfileResponse(
+                patient,
+                Array.Empty<AppointmentResponse>(),
+                Array.Empty<VisitResponse>(),
+                Array.Empty<PatientFileResponse>(),
+                false));
         }
+
+        // These services share a scoped DbContext, so await each query in sequence.
+        IReadOnlyList<VisitResponse> visitHistory;
+        if (User.IsInRole("Staff"))
+        {
+            visitHistory = Array.Empty<VisitResponse>();
+        }
+        else
+        {
+            var loadedVisits = await visits.GetByPatientAsync(id, ct);
+            if (loadedVisits is null) return NotFound(new { message = "Patient not found." });
+            visitHistory = loadedVisits;
+        }
+        var appointmentHistory = await appointments.GetByPatientAsync(id, ct);
         var patientFiles = await files.ListForPatientAsync(id, ct);
         if (patientFiles is null) return NotFound(new { message = "Patient not found." });
 
-        return Ok(new PatientProfileResponse(patient, appointmentHistory, visitHistory, patientFiles));
+        return Ok(new PatientProfileResponse(patient, appointmentHistory, visitHistory, patientFiles, true));
     }
 }

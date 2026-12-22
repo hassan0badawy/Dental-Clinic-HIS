@@ -73,15 +73,6 @@
                         </svg>
                         <span>Doctors Directory</span>
                     </a>
-                    <a class="sidebar__link" id="nav-doctor-profile" href="/pages/doctor-profile.html" hidden>
-                        <svg viewBox="0 0 24 24">
-                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                            <polyline points="14 2 14 8 20 8" />
-                            <line x1="16" y1="13" x2="8" y2="13" />
-                            <line x1="16" y1="17" x2="8" y2="17" />
-                        </svg>
-                        <span>Doctor Profile</span>
-                    </a>
                     <a class="sidebar__link is-active" href="/pages/profile.html">
                         <svg viewBox="0 0 24 24">
                             <circle cx="12" cy="8" r="4" />
@@ -185,7 +176,39 @@
                                     <span>Account Created</span>
                                     <strong id="profile-created">—</strong>
                                 </div>
+                                <div class="profile-field" id="doctor-specialty-field" hidden>
+                                    <span>Specialty</span>
+                                    <strong id="profile-specialty">—</strong>
+                                </div>
+                                <div class="profile-field form-field--wide" id="doctor-bio-field" hidden>
+                                    <span>Professional Bio</span>
+                                    <strong id="profile-bio">—</strong>
+                                </div>
                             </div>
+
+                            <form id="doctor-edit-form" hidden novalidate>
+                                <div id="doctor-form-message" class="form-message" role="alert" hidden></div>
+                                <div class="form-grid-2">
+                                    <div class="form-field form-field--wide">
+                                        <label for="edit-doctor-specialty">Specialty *</label>
+                                        <input id="edit-doctor-specialty" name="Specialty" type="text" maxlength="100"
+                                            required />
+                                        <small class="field-error" data-doctor-error="Specialty"></small>
+                                    </div>
+                                    <div class="form-field form-field--wide">
+                                        <label for="edit-doctor-bio">Professional Bio</label>
+                                        <textarea id="edit-doctor-bio" name="Bio" rows="4" maxlength="1000"
+                                            placeholder="Brief clinical background or focus areas..."></textarea>
+                                        <small class="field-error" data-doctor-error="Bio"></small>
+                                    </div>
+                                </div>
+                                <div class="form-actions">
+                                    <button id="cancel-doctor-edit" class="button button--secondary"
+                                        type="button">Cancel</button>
+                                    <button id="save-doctor-btn" class="button button--primary" type="submit">Save
+                                        Changes</button>
+                                </div>
+                            </form>
 
                             <form id="profile-edit-form" hidden novalidate>
                                 <div id="profile-form-message" class="form-message" role="alert" hidden></div>
@@ -222,8 +245,8 @@
         </div>
     </div>
 
-    <script src="/js/common.js?v=phase2-staff-home"></script>
-    <script src="/js/profile.js?v=phase1-edit"></script>
+    <script src="/js/common.js?v=staff-v1"></script>
+    <script src="/js/profile.js?v=doctor-v2"></script>
 </body>
 
 </html>

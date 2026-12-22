@@ -22,7 +22,7 @@ public sealed class DoctorPatientAccessService(ApplicationDbContext db)
         return await db.Visits.AnyAsync(v => v.PatientId == patientId && v.DoctorId == doctorId
                 && v.Status != VisitStatus.Cancelled, ct)
             || await db.Appointments.AnyAsync(a => a.PatientId == patientId && a.DoctorId == doctorId
-                && a.Status == AppointmentStatus.Booked, ct);
+                && (a.Status == AppointmentStatus.Booked || a.Status == AppointmentStatus.Completed), ct);
     }
 
     public async Task<bool> CanAccessFileAsync(ClaimsPrincipal user, int fileId, CancellationToken ct)

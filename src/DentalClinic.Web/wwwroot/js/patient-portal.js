@@ -1,20 +1,41 @@
+const FIXED_DURATION_MINUTES = 30;
+
 let selectedSlot = null;
 let rescheduleAppointment = null;
 let selectedRescheduleSlot = null;
 let patientProfile = null;
 let photoPreviewUrl = null;
+let allAppointments = [];
+let appointmentFilter = 'upcoming';
 
 document.addEventListener('DOMContentLoaded', async () => {
     try {
         await window.requireRole(['Patient']);
+
+        document.querySelectorAll('[data-portal-section]').forEach(link => {
+            link.addEventListener('click', event => {
+                event.preventDefault();
+                showSection(link.dataset.portalSection);
+                document.body.classList.remove('sidebar-open');
+            });
+        });
+
+        document.getElementById('home-book-btn').addEventListener('click', () => {
+            showSection('appointments');
+        });
+
+        document.getElementById('appt-tab-upcoming').addEventListener('click', () => setAppointmentFilter('upcoming'));
+        document.getElementById('appt-tab-past').addEventListener('click', () => setAppointmentFilter('past'));
+
         document.getElementById('doctor-select').addEventListener('change', loadSlots);
         document.getElementById('appointment-date').addEventListener('change', loadSlots);
-        document.getElementById('duration-select').addEventListener('change', loadSlots);
         document.getElementById('book-button').addEventListener('click', bookAppointment);
         document.getElementById('reschedule-date').addEventListener('change', loadRescheduleSlots);
-        document.getElementById('reschedule-duration').addEventListener('change', loadRescheduleSlots);
         document.getElementById('close-reschedule').addEventListener('click', () => {
             document.getElementById('reschedule-dialog').close();
+        });
+        document.getElementById('close-visit-detail').addEventListener('click', () => {
+            document.getElementById('visit-detail-dialog').close();
         });
         document.getElementById('save-reschedule').addEventListener('click', saveReschedule);
         document.getElementById('edit-profile').addEventListener('click', openProfileEditor);
@@ -24,11 +45,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('edit-profile-photo').addEventListener('change', previewSelectedPhoto);
         document.getElementById('remove-profile-photo').addEventListener('click', removeProfilePhoto);
         document.getElementById('profile-dialog').addEventListener('close', clearPhotoPreviewUrl);
+
         setDateMinimums();
+        const initialSection = ['home', 'appointments', 'records', 'profile'].includes(location.hash.slice(1))
+            ? location.hash.slice(1)
+            : 'home';
+        showSection(initialSection, false);
+
         await Promise.all([
             loadProfile(),
             loadDoctors(),
             loadAppointments(),
+            loadFollowUps(),
             loadVisits(),
             loadPatientFiles()
         ]);
@@ -39,11 +67,32 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 });
 
+function showSection(name, updateHash = true) {
+    document.querySelectorAll('[data-portal-panel]').forEach(panel => {
+        panel.hidden = panel.dataset.portalPanel !== name;
+    });
+    document.querySelectorAll('[data-portal-section]').forEach(link => {
+        link.classList.toggle('is-active', link.dataset.portalSection === name);
+    });
+    if (updateHash) {
+        history.replaceState(null, '', `#${name}`);
+    }
+}
+
+function setAppointmentFilter(mode) {
+    appointmentFilter = mode;
+    const isUpcoming = mode === 'upcoming';
+    document.getElementById('appt-tab-upcoming').classList.toggle('is-active', isUpcoming);
+    document.getElementById('appt-tab-upcoming').setAttribute('aria-selected', String(isUpcoming));
+    document.getElementById('appt-tab-past').classList.toggle('is-active', !isUpcoming);
+    document.getElementById('appt-tab-past').setAttribute('aria-selected', String(!isUpcoming));
+    renderAppointmentsList();
+}
+
 function setDateMinimums() {
     const today = clinicDate(new Date());
     document.getElementById('appointment-date').min = today;
     document.getElementById('reschedule-date').min = today;
-    document.getElementById('edit-profile-dob').max = today;
 }
 
 async function loadProfile() {
@@ -63,10 +112,11 @@ function renderProfile(profile) {
     document.getElementById('profile-address').textContent = profile.address || '—';
     document.getElementById('patient-photo-placeholder').textContent = initials || 'DC';
 
+    const photoSrc = profile.photoUrl ? `${profile.photoUrl}?v=${Date.now()}` : '';
     const image = document.getElementById('patient-photo');
-    image.hidden = !profile.photoUrl;
-    image.src = profile.photoUrl || '';
-    document.getElementById('patient-photo-placeholder').hidden = Boolean(profile.photoUrl);
+    image.hidden = !photoSrc;
+    image.src = photoSrc;
+    document.getElementById('patient-photo-placeholder').hidden = Boolean(photoSrc);
     document.querySelectorAll('[data-user-name]').forEach(element => {
         element.textContent = name;
     });
@@ -79,13 +129,13 @@ function openProfileEditor() {
     document.getElementById('profile-form-message').hidden = true;
     document.getElementById('edit-profile-fullname').value = patientProfile.fullName || '';
     document.getElementById('edit-profile-dob').value = patientProfile.dateOfBirth || '';
+    document.getElementById('edit-profile-gender').value = patientProfile.gender || '';
     document.getElementById('edit-profile-email').value = patientProfile.email || '';
     document.getElementById('edit-profile-phone').value = patientProfile.phone || '';
-    document.getElementById('edit-profile-gender').value = patientProfile.gender || '';
     document.getElementById('edit-profile-address').value = patientProfile.address || '';
     document.getElementById('remove-photo-value').value = 'false';
     document.getElementById('edit-profile-photo').value = '';
-    setPhotoPreview(patientProfile.photoUrl || null);
+    setPhotoPreview(patientProfile.photoUrl ? `${patientProfile.photoUrl}?v=${Date.now()}` : null);
     document.getElementById('remove-profile-photo').hidden = !patientProfile.photoUrl;
     document.getElementById('profile-dialog').showModal();
 }
@@ -233,7 +283,6 @@ async function loadSlots() {
     selectedSlot = null;
     const doctorId = document.getElementById('doctor-select').value;
     const date = document.getElementById('appointment-date').value;
-    const duration = document.getElementById('duration-select').value;
     const list = document.getElementById('slot-list');
     const button = document.getElementById('book-button');
     list.textContent = '';
@@ -241,7 +290,7 @@ async function loadSlots() {
     if (!doctorId || !date) return;
 
     try {
-        const slots = await getAvailableSlots(doctorId, date, duration);
+        const slots = await getAvailableSlots(doctorId, date);
         renderSlots(slots, list, slot => {
             selectedSlot = slot;
             button.disabled = false;
@@ -251,8 +300,8 @@ async function loadSlots() {
     }
 }
 
-async function getAvailableSlots(doctorId, date, duration) {
-    const query = new URLSearchParams({ date, durationMinutes: duration });
+async function getAvailableSlots(doctorId, date) {
+    const query = new URLSearchParams({ date, durationMinutes: String(FIXED_DURATION_MINUTES) });
     return window.apiFetch(`/api/patient-portal/doctors/${doctorId}/availability?${query}`);
 }
 
@@ -261,7 +310,7 @@ function renderSlots(slots, list, onSelect) {
     if (slots.length === 0) {
         const empty = document.createElement('p');
         empty.className = 'portal-muted';
-        empty.textContent = 'No available times for this date and duration.';
+        empty.textContent = 'No available times for this date.';
         list.append(empty);
         return;
     }
@@ -289,62 +338,136 @@ async function bookAppointment() {
             body: JSON.stringify({
                 doctorId: Number(document.getElementById('doctor-select').value),
                 startTime: selectedSlot.start,
-                durationMinutes: Number(document.getElementById('duration-select').value)
+                durationMinutes: FIXED_DURATION_MINUTES
             })
         });
         window.showToast('Appointment booked.');
-        await Promise.all([loadSlots(), loadAppointments()]);
+        await Promise.all([loadSlots(), loadAppointments(), loadFollowUps()]);
     } catch (error) {
         showMessage(error.message);
     }
 }
 
 async function loadAppointments() {
-    const appointments = await window.apiFetch('/api/patient-portal/appointments');
-    const list = document.getElementById('appointments-list');
-    list.textContent = '';
-    if (appointments.length === 0) {
-        const empty = document.createElement('p');
-        empty.className = 'portal-muted';
-        empty.textContent = 'You do not have any appointments yet.';
-        list.append(empty);
+    allAppointments = await window.apiFetch('/api/patient-portal/appointments');
+    renderHomeNextAppointment();
+    renderAppointmentsList();
+}
+
+function renderHomeNextAppointment() {
+    const container = document.getElementById('home-next-appointment');
+    container.replaceChildren();
+    const now = Date.now();
+    const upcoming = allAppointments
+        .filter(a => a.status === 'Booked' && new Date(a.startTime).getTime() > now)
+        .sort((a, b) => new Date(a.startTime) - new Date(b.startTime));
+
+    if (upcoming.length === 0) {
+        container.append(createPortalElement('p', 'portal-muted', 'You have no upcoming scheduled appointments.'));
         return;
     }
 
-    appointments.forEach(appointment => {
-        const card = document.createElement('article');
-        card.className = 'portal-appointment';
-        const details = document.createElement('div');
-        const doctor = document.createElement('h3');
-        doctor.textContent = appointment.doctorName;
-        const specialty = document.createElement('p');
-        specialty.className = 'portal-muted';
-        specialty.textContent = appointment.specialty;
-        const date = document.createElement('p');
-        date.className = 'portal-appointment__date';
-        date.textContent = formatDateTime(appointment.startTime);
-        details.append(doctor, specialty, date);
+    const next = upcoming[0];
+    const card = createPortalElement('article', 'portal-appointment');
+    const details = createPortalElement('div');
+    details.append(
+        createPortalElement('h3', null, next.doctorName),
+        createPortalElement('p', 'portal-muted', next.specialty),
+        createPortalElement('p', 'portal-appointment__date', formatDateTime(next.startTime)));
+    const status = createPortalElement('span', 'portal-status portal-status--booked', 'Scheduled');
+    const top = createPortalElement('div', 'portal-appointment__top');
+    top.append(details, status);
+    card.append(top);
+    container.append(card);
+}
 
-        const status = document.createElement('span');
-        status.className = `portal-status portal-status--${appointment.status.toLowerCase()}`;
-        status.textContent = appointment.status;
-        const content = document.createElement('div');
-        content.className = 'portal-appointment__top';
+async function loadFollowUps() {
+    const container = document.getElementById('home-followups');
+    container.replaceChildren();
+    try {
+        const items = await window.apiFetch('/api/patient-portal/follow-ups');
+        if (!items || items.length === 0) {
+            container.append(createPortalElement('p', 'portal-muted', 'No follow-ups due right now.'));
+            return;
+        }
+        items.forEach(item => {
+            const card = createPortalElement('article', 'portal-appointment');
+            const details = createPortalElement('div');
+            details.append(
+                createPortalElement('h3', null, formatDoctorName(item.doctorName)),
+                createPortalElement('p', 'portal-appointment__date', `Due: ${formatDate(item.followUpDate)}`),
+                item.followUpNotes ? createPortalElement('p', 'portal-muted', item.followUpNotes) : null);
+            const actions = createPortalElement('div', 'portal-appointment__actions');
+            const bookBtn = createPortalElement('button', 'button button--primary button--small', 'Book follow-up');
+            bookBtn.type = 'button';
+            bookBtn.addEventListener('click', () => startFollowUpBooking(item));
+            actions.append(bookBtn);
+            card.append(details, actions);
+            container.append(card);
+        });
+    } catch {
+        container.append(createPortalElement('p', 'portal-muted', 'Unable to load follow-ups.'));
+    }
+}
+
+async function startFollowUpBooking(followUp) {
+    const today = clinicDate(new Date());
+    let targetDate = followUp.followUpDate && followUp.followUpDate >= today
+        ? followUp.followUpDate
+        : today;
+    const [y, m, d] = targetDate.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    if (dt.getUTCDay() === 5) { // Friday -> Saturday
+        dt.setUTCDate(dt.getUTCDate() + 1);
+        targetDate = dt.toISOString().slice(0, 10);
+    }
+
+    showSection('appointments');
+    document.getElementById('doctor-select').value = String(followUp.doctorId);
+    document.getElementById('appointment-date').value = targetDate;
+    await loadSlots();
+}
+
+function renderAppointmentsList() {
+    const list = document.getElementById('appointments-list');
+    list.replaceChildren();
+    const now = Date.now();
+
+    const filtered = appointmentFilter === 'upcoming'
+        ? allAppointments
+            .filter(a => a.status === 'Booked' && new Date(a.startTime).getTime() > now)
+            .sort((a, b) => new Date(a.startTime) - new Date(b.startTime))
+        : allAppointments
+            .filter(a => !(a.status === 'Booked' && new Date(a.startTime).getTime() > now))
+            .sort((a, b) => new Date(b.startTime) - new Date(a.startTime));
+
+    if (filtered.length === 0) {
+        list.append(createPortalElement('p', 'portal-muted',
+            appointmentFilter === 'upcoming' ? 'No upcoming appointments.' : 'No past appointments.'));
+        return;
+    }
+
+    filtered.forEach(appointment => {
+        const card = createPortalElement('article', 'portal-appointment');
+        const details = createPortalElement('div');
+        details.append(
+            createPortalElement('h3', null, appointment.doctorName),
+            createPortalElement('p', 'portal-muted', appointment.specialty),
+            createPortalElement('p', 'portal-appointment__date', formatDateTime(appointment.startTime)));
+
+        const statusLabel = appointment.status === 'Booked' ? 'Scheduled' : appointment.status;
+        const status = createPortalElement('span', `portal-status portal-status--${appointment.status.toLowerCase()}`, statusLabel);
+        const content = createPortalElement('div', 'portal-appointment__top');
         content.append(details, status);
         card.append(content);
 
-        if (appointment.status === 'Booked') {
-            const actions = document.createElement('div');
-            actions.className = 'portal-appointment__actions';
-            const reschedule = document.createElement('button');
+        if (appointment.status === 'Booked' && new Date(appointment.startTime).getTime() > now) {
+            const actions = createPortalElement('div', 'portal-appointment__actions');
+            const reschedule = createPortalElement('button', 'button button--secondary button--small', 'Reschedule');
             reschedule.type = 'button';
-            reschedule.className = 'button button--secondary button--small';
-            reschedule.textContent = 'Reschedule';
             reschedule.addEventListener('click', () => openReschedule(appointment));
-            const cancel = document.createElement('button');
+            const cancel = createPortalElement('button', 'button button--secondary button--small', 'Cancel');
             cancel.type = 'button';
-            cancel.className = 'button button--secondary button--small';
-            cancel.textContent = 'Cancel';
             cancel.addEventListener('click', () => cancelAppointment(appointment));
             actions.append(reschedule, cancel);
             card.append(actions);
@@ -362,7 +485,7 @@ async function loadVisits() {
         list.replaceChildren();
 
         if (visits.length === 0) {
-            list.append(recordMessage('No visits have been recorded yet.'));
+            list.append(recordMessage('No completed visits have been recorded yet.'));
             return;
         }
 
@@ -377,7 +500,7 @@ async function loadVisits() {
 function renderVisit(visit) {
     const status = String(visit.status || '');
     const typeLabels = { Consultation: 'Consultation', Treatment: 'Treatment', FollowUp: 'Follow-up' };
-    const statusLabels = { InProgress: 'In progress', Completed: 'Completed', Cancelled: 'Cancelled' };
+    const statusLabels = { Completed: 'Completed' };
     const card = createPortalElement('article', `visit-card visit-card--${status.toLowerCase()}`);
     const top = createPortalElement('div', 'visit-card__top');
     const identity = createPortalElement('div', 'visit-card__identity');
@@ -414,7 +537,55 @@ function renderVisit(visit) {
         details.append(row);
     }
     if (details.children.length) card.append(details);
+
+    const actions = createPortalElement('div', 'portal-appointment__actions');
+    const viewBtn = createPortalElement('button', 'button button--secondary button--small', 'View details');
+    viewBtn.type = 'button';
+    viewBtn.addEventListener('click', () => openVisitDetails(visit));
+    actions.append(viewBtn);
+    card.append(actions);
     return card;
+}
+
+function openVisitDetails(visit) {
+    const typeLabels = { Consultation: 'Consultation', Treatment: 'Treatment', FollowUp: 'Follow-up' };
+    const body = document.getElementById('visit-detail-body');
+    body.replaceChildren();
+
+    const dl = createPortalElement('dl', 'profile-grid');
+    const addField = (label, value) => {
+        const wrap = createPortalElement('div', 'profile-field');
+        wrap.append(
+            createPortalElement('dt', null, label),
+            createPortalElement('dd', null, value || 'Not recorded'));
+        dl.append(wrap);
+    };
+
+    addField('Date', formatDateTime(visit.visitDate));
+    addField('Doctor', formatDoctorName(visit.doctorName));
+    addField('Visit type', typeLabels[visit.visitType] || visit.visitType || 'Not recorded');
+    addField('Diagnosis', visit.diagnosis);
+    addField('Clinical notes', visit.clinicalNotes);
+    addField('Follow-up date', visit.followUpDate ? formatDate(visit.followUpDate) : 'Not recorded');
+    addField('Follow-up notes', visit.followUpNotes);
+    body.append(dl);
+
+    const procHeading = createPortalElement('h3', 'portal-slots-title', 'Procedures');
+    body.append(procHeading);
+
+    if (!visit.procedures || visit.procedures.length === 0) {
+        body.append(createPortalElement('p', 'portal-muted', 'Not recorded'));
+    } else {
+        const ul = createPortalElement('ul', 'visit-procedures');
+        visit.procedures.forEach(p => {
+            const tooth = p.toothNumber != null ? `Tooth #${p.toothNumber}` : 'Tooth: Not recorded';
+            const notes = p.notes ? p.notes : 'Notes: Not recorded';
+            ul.append(createPortalElement('li', null, `${p.name} — ${tooth} — ${notes}`));
+        });
+        body.append(ul);
+    }
+
+    document.getElementById('visit-detail-dialog').showModal();
 }
 
 function addVisitDetail(list, label, value) {
@@ -507,8 +678,6 @@ async function openReschedule(appointment) {
     rescheduleAppointment = appointment;
     selectedRescheduleSlot = null;
     document.getElementById('reschedule-date').value = clinicDate(appointment.startTime);
-    document.getElementById('reschedule-duration').value =
-        String((new Date(appointment.endTime) - new Date(appointment.startTime)) / 60000);
     document.getElementById('save-reschedule').disabled = true;
     document.getElementById('reschedule-dialog').showModal();
     await loadRescheduleSlots();
@@ -520,13 +689,12 @@ async function loadRescheduleSlots() {
     const list = document.getElementById('reschedule-slots');
     const saveButton = document.getElementById('save-reschedule');
     const date = document.getElementById('reschedule-date').value;
-    const duration = document.getElementById('reschedule-duration').value;
     list.textContent = '';
     saveButton.disabled = true;
     if (!date) return;
 
     try {
-        const slots = await getAvailableSlots(rescheduleAppointment.doctorId, date, duration);
+        const slots = await getAvailableSlots(rescheduleAppointment.doctorId, date);
         renderSlots(slots, list, slot => {
             selectedRescheduleSlot = slot;
             saveButton.disabled = false;
@@ -546,13 +714,13 @@ async function saveReschedule() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     startTime: selectedRescheduleSlot.start,
-                    durationMinutes: Number(document.getElementById('reschedule-duration').value)
+                    durationMinutes: FIXED_DURATION_MINUTES
                 })
             });
         document.getElementById('reschedule-dialog').close();
         rescheduleAppointment = null;
         window.showToast('Appointment rescheduled.');
-        await loadAppointments();
+        await Promise.all([loadAppointments(), loadFollowUps()]);
     } catch (error) {
         showMessage(error.message);
     }
@@ -565,7 +733,7 @@ async function cancelAppointment(appointment) {
             `/api/patient-portal/appointments/${appointment.appointmentId}/cancel`,
             { method: 'POST' });
         window.showToast('Appointment cancelled.');
-        await loadAppointments();
+        await Promise.all([loadAppointments(), loadFollowUps()]);
     } catch (error) {
         showMessage(error.message);
     }

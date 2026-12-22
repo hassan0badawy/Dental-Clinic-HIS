@@ -1,6 +1,7 @@
 using DentalClinic.Web.Data;
 using DentalClinic.Web.DTOs;
 using DentalClinic.Web.Models;
+using DentalClinic.Web.Models.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace DentalClinic.Web.Services;
@@ -36,7 +37,7 @@ public sealed class PatientPortalService : IPatientPortalService
         CancellationToken cancellationToken)
     {
         var normalizedEmail = email.Trim().ToLowerInvariant();
-        var normalizedPhone = NormalizePhone(phone);
+        var normalizedPhone = PatientRequestValidation.NormalizePhone(phone);
         if (normalizedPhone.Length == 0)
         {
             return null;
@@ -44,11 +45,11 @@ public sealed class PatientPortalService : IPatientPortalService
 
         var patient = await _db.Patients.AsNoTracking()
             .FirstOrDefaultAsync(
-                item => item.Email != null && item.Email.ToLower() == normalizedEmail,
+                item => item.Email.ToLower() == normalizedEmail,
                 cancellationToken);
 
         return patient is not null &&
-               NormalizePhone(patient.Phone) == normalizedPhone
+               PatientRequestValidation.NormalizePhone(patient.Phone) == normalizedPhone
             ? patient
             : null;
     }
@@ -73,40 +74,63 @@ public sealed class PatientPortalService : IPatientPortalService
     public Task<PatientResponse?> GetProfileAsync(int patientId, CancellationToken cancellationToken) =>
         _patients.GetByIdAsync(patientId, cancellationToken);
 
-    public Task<PatientResponse?> UpdateProfileAsync(
+    public async Task<PatientResponse?> UpdateProfileAsync(
         int patientId,
         PatientPortalProfileUpdateRequest request,
-        CancellationToken cancellationToken) =>
-        _patients.UpdateAsync(patientId, new UpdatePatientRequest
+        CancellationToken cancellationToken)
+    {
+        var existing = await _db.Patients.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.PatientId == patientId, cancellationToken);
+        if (existing is null) return null;
+
+        return await _patients.UpdateAsync(patientId, new UpdatePatientRequest
         {
-            FullName = request.FullName,
-            DateOfBirth = request.DateOfBirth,
+            FullName = existing.FullName,
+            DateOfBirth = existing.DateOfBirth,
             Phone = request.Phone,
             Email = request.Email,
-            Gender = request.Gender,
+            Gender = existing.Gender,
             Address = request.Address,
             Photo = request.Photo,
             RemovePhoto = request.RemovePhoto
         }, cancellationToken);
+    }
 
     public async Task<IReadOnlyList<PatientPortalVisitResponse>?> GetVisitsAsync(
         int patientId,
         CancellationToken cancellationToken)
     {
         var visits = await _visits.GetByPatientAsync(patientId, cancellationToken);
-        return visits?
-            .Where(visit => visit.SupersededByVisitId is null)
+        if (visits is null) return null;
+
+        var byId = visits.ToDictionary(v => v.VisitId);
+        var supersededByCompleted = new HashSet<int>();
+        foreach (var v in visits.Where(v => v.Status == VisitStatus.Completed))
+        {
+            var cur = v.PreviousVisitId;
+            while (cur is int prevId && byId.TryGetValue(prevId, out var prev))
+            {
+                supersededByCompleted.Add(prevId);
+                cur = prev.PreviousVisitId;
+            }
+        }
+
+        return visits
+            .Where(visit => visit.Status == VisitStatus.Completed && !supersededByCompleted.Contains(visit.VisitId))
             .Select(visit => new PatientPortalVisitResponse(
                 visit.DoctorName,
                 visit.VisitType.ToString(),
                 visit.Status.ToString(),
                 visit.VisitDate,
                 visit.Diagnosis,
+                visit.ClinicalNotes,
                 visit.FollowUpDate,
+                visit.FollowUpNotes,
                 visit.Procedures
                     .Select(procedure => new PatientPortalProcedureResponse(
                         procedure.Name,
                         procedure.ToothNumber,
+                        procedure.Notes,
                         procedure.PerformedAt))
                     .ToList()))
             .ToList();
@@ -197,6 +221,10 @@ public sealed class PatientPortalService : IPatientPortalService
         {
             return null;
         }
+        if (appointment.Status != AppointmentStatus.Booked || appointment.StartTime <= DateTime.UtcNow)
+        {
+            throw new AppointmentConflictException("Only upcoming scheduled appointments can be rescheduled.");
+        }
 
         var updated = await _appointments.RescheduleAsync(appointmentId, new RescheduleRequest
         {
@@ -216,6 +244,10 @@ public sealed class PatientPortalService : IPatientPortalService
         {
             return null;
         }
+        if (appointment.Status != AppointmentStatus.Booked || appointment.StartTime <= DateTime.UtcNow)
+        {
+            throw new AppointmentConflictException("Only upcoming scheduled appointments can be cancelled.");
+        }
 
         var cancelled = await _appointments.CancelAsync(appointmentId, cancellationToken);
         return cancelled is null ? null : ToPortalResponse(cancelled);
@@ -230,20 +262,4 @@ public sealed class PatientPortalService : IPatientPortalService
             new DateTimeOffset(DateTime.SpecifyKind(appointment.StartTime, DateTimeKind.Utc)),
             new DateTimeOffset(DateTime.SpecifyKind(appointment.EndTime, DateTimeKind.Utc)),
             appointment.Status);
-
-    private static string NormalizePhone(string phone)
-    {
-        var digits = new string(phone.Where(character => character is >= '0' and <= '9').ToArray());
-        if (digits.StartsWith("0020", StringComparison.Ordinal))
-        {
-            return $"0{digits[4..]}";
-        }
-
-        if (digits.StartsWith("20", StringComparison.Ordinal))
-        {
-            return $"0{digits[2..]}";
-        }
-
-        return digits;
-    }
 }

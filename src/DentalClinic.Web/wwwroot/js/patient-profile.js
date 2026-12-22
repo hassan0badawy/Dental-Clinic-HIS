@@ -60,6 +60,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     let user;
+    let myDoctorId = null;
+    let pendingFollowUps = [];
     try {
         window.patientProfileUser = window.requireLogin();
         window.patientProfilePromise = patientId !== null && Number.isSafeInteger(patientId)
@@ -72,8 +74,54 @@ document.addEventListener('DOMContentLoaded', async () => {
             return;
         }
 
-        const patient = results[1].patient;
-        renderAppointments(results[1].appointments || []);
+        const profileData = results[1];
+        const patient = profileData.patient;
+        const canAccessRecord = profileData.canAccessRecord !== false;
+
+        if (user.role === 'Doctor' && canAccessRecord) {
+            try {
+                const meDoc = await window.apiFetch('/api/visits/my-doctor');
+                myDoctorId = meDoc?.doctorId ?? null;
+            } catch {
+                myDoctorId = null;
+            }
+        }
+
+        if (user.role === 'Staff') {
+            try {
+                const fu = await window.apiFetch(`/api/follow-ups?patientId=${encodeURIComponent(patientId)}`);
+                pendingFollowUps = Array.isArray(fu) ? fu : [];
+            } catch {
+                pendingFollowUps = [];
+            }
+            const tabVisits = document.getElementById('tab-visits');
+            const panelVisits = document.getElementById('panel-visits');
+            if (tabVisits) tabVisits.hidden = true;
+            if (panelVisits) panelVisits.hidden = true;
+            if (location.hash === '#visits') {
+                showTab('overview', false);
+            }
+            if (pendingFollowUps.length > 0) {
+                const actionsWrap = document.querySelector('.patient-profile__actions');
+                if (actionsWrap) {
+                    const fuBtn = document.createElement('a');
+                    fuBtn.className = 'button button--primary';
+                    fuBtn.href = window.getFollowUpBookingUrl(pendingFollowUps[0]);
+                    fuBtn.textContent = 'Book follow-up';
+                    actionsWrap.prepend(fuBtn);
+                }
+            }
+        }
+
+        if (user.role === 'Doctor') {
+            document.getElementById('edit-patient').hidden = true;
+            const syncCol = document.getElementById('patient-appt-sync-col');
+            if (syncCol) syncCol.hidden = true;
+        } else {
+            document.getElementById('edit-patient').href =
+                `/pages/register.html?id=${encodeURIComponent(patient.patientId)}&returnPage=${returnPage}`;
+        }
+
         document.title = `${patient.fullName || 'Patient details'} — Dental Clinic HIS`;
         document.getElementById('patient-name').textContent = patient.fullName || 'Patient';
         document.getElementById('patient-id').textContent = `Patient ID #${patient.patientId}`;
@@ -82,14 +130,26 @@ document.addEventListener('DOMContentLoaded', async () => {
         setField('patient-phone', patient.phone);
         setField('patient-email', patient.email);
         setField('patient-address', patient.address);
+
         const newVisit = document.getElementById('new-visit');
-        if (WRITE_ROLES.includes(user.role)) {
+        if (WRITE_ROLES.includes(user.role) && canAccessRecord) {
             newVisit.href = `/pages/visit.html?patientId=${encodeURIComponent(patient.patientId)}`;
             newVisit.textContent = '+ Walk-in visit';
             newVisit.hidden = false;
         }
-        document.getElementById('edit-patient').href =
-            `/pages/register.html?id=${encodeURIComponent(patient.patientId)}&returnPage=${returnPage}`;
+
+        if (!canAccessRecord) {
+            const lockedNotice = document.getElementById('patient-locked-notice');
+            if (lockedNotice) lockedNotice.hidden = false;
+            const tabsEl = document.getElementById('patient-tabs');
+            if (tabsEl) tabsEl.hidden = true;
+            document.getElementById('panel-appointments').hidden = true;
+            document.getElementById('panel-visits').hidden = true;
+            document.getElementById('panel-files').hidden = true;
+            showTab('overview', false);
+        } else {
+            renderAppointments(profileData.appointments || []);
+        }
 
         if (typeof patient.photoUrl === 'string' &&
             patient.photoUrl.startsWith('/uploads/patients/')) {
@@ -132,20 +192,39 @@ document.addEventListener('DOMContentLoaded', async () => {
             doctorCell.textContent = appointment.doctorName || '—';
             const statusCell = document.createElement('td');
             statusCell.textContent = appointment.status === 'Booked' ? 'Scheduled' : appointment.status;
-            const syncCell = document.createElement('td');
-            syncCell.textContent = appointment.calendarSyncStatus;
             const visitCell = document.createElement('td');
             const usable = appointment.status === 'Booked' || appointment.status === 'Completed';
-            if (appointment.visitId || (usable && WRITE_ROLES.includes(user?.role))) {
-                const link = document.createElement('a');
-                link.className = 'button button--secondary button--small';
-                link.textContent = appointment.visitId ? 'Open visit' : 'Start Diagnosis';
-                link.href = appointment.visitId
-                    ? `/pages/visit.html?id=${appointment.visitId}`
-                    : `/pages/visit.html?patientId=${appointment.patientId}&appointmentId=${appointment.appointmentId}`;
-                visitCell.append(link);
+            if (user?.role === 'Staff') {
+                const matchingFollowUp = pendingFollowUps.find(
+                    f => f.sourceAppointmentId === appointment.appointmentId
+                );
+                if (matchingFollowUp) {
+                    const link = document.createElement('a');
+                    link.className = 'button button--primary button--small';
+                    link.textContent = 'Book follow-up';
+                    link.href = window.getFollowUpBookingUrl(matchingFollowUp);
+                    visitCell.append(link);
+                }
+            } else {
+                const canStartDiagnosis = user?.role === 'Admin'
+                    || (user?.role === 'Doctor' && myDoctorId !== null && appointment.doctorId === myDoctorId);
+                if (appointment.visitId || (usable && canStartDiagnosis)) {
+                    const link = document.createElement('a');
+                    link.className = 'button button--secondary button--small';
+                    link.textContent = appointment.visitId ? 'Open visit' : 'Start Diagnosis';
+                    link.href = appointment.visitId
+                        ? `/pages/visit.html?id=${appointment.visitId}`
+                        : `/pages/visit.html?patientId=${appointment.patientId}&appointmentId=${appointment.appointmentId}`;
+                    visitCell.append(link);
+                }
             }
-            row.append(dateCell, doctorCell, statusCell, syncCell, visitCell);
+            if (user?.role === 'Doctor') {
+                row.append(dateCell, doctorCell, statusCell, visitCell);
+            } else {
+                const syncCell = document.createElement('td');
+                syncCell.textContent = appointment.calendarSyncStatus;
+                row.append(dateCell, doctorCell, statusCell, syncCell, visitCell);
+            }
             body.append(row);
         });
     }

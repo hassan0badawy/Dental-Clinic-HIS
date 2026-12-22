@@ -23,6 +23,7 @@ public sealed class AppointmentsController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll([FromQuery] int? doctorId, [FromQuery] int? patientId,
         [FromQuery] DateTime? from, [FromQuery] DateTime? to, [FromQuery] AppointmentStatus? status,
+        [FromQuery] string? view = null, [FromQuery] string? date = null,
         [FromQuery] int page = 1, [FromQuery] int pageSize = 10, CancellationToken ct = default)
     {
         if (User.IsInRole("Doctor"))
@@ -31,7 +32,14 @@ public sealed class AppointmentsController : ControllerBase
             if (myDoctorId is null) return StatusCode(403, new { message = "No doctor profile is linked to this account." });
             doctorId = myDoctorId;
         }
-        var result = await _appointments.GetAsync(doctorId, patientId, from, to, status, page, pageSize, ct);
+        DateOnly? parsedDate = null;
+        if (!string.IsNullOrWhiteSpace(date))
+        {
+            if (!DateOnly.TryParseExact(date.Trim(), "yyyy-MM-dd", out var d))
+                return BadRequest(new { message = "Please provide a valid date (yyyy-MM-dd)." });
+            parsedDate = d;
+        }
+        var result = await _appointments.GetAsync(doctorId, patientId, from, to, status, page, pageSize, ct, view, parsedDate);
         return Ok(result);
     }
 
@@ -61,7 +69,7 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     [HttpPut("{id:int}/reschedule")]
-    [Authorize(Roles = "Doctor,Staff")]
+    [Authorize(Roles = "Staff")]
     public async Task<IActionResult> Reschedule(int id, [FromBody] RescheduleRequest request, CancellationToken ct)
     {
         var existing = await _appointments.GetByIdAsync(id, ct);
@@ -81,7 +89,7 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     [HttpPost("{id:int}/cancel")]
-    [Authorize(Roles = "Doctor,Staff")]
+    [Authorize(Roles = "Staff")]
     public async Task<IActionResult> Cancel(int id, CancellationToken ct)
     {
         var existing = await _appointments.GetByIdAsync(id, ct);

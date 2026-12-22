@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Patient Portal — Denta Care</title>
     <link rel="stylesheet" href="/css/login.css?v=patient-portal-1" />
-    <link rel="stylesheet" href="/css/patient-portal.css?v=patient-portal-3" />
+    <link rel="stylesheet" href="/css/patient-portal.css?v=patient-portal-4" />
 </head>
 <body class="patient-auth-body">
 <div class="login-orb login-orb--top" aria-hidden="true"></div>
@@ -23,6 +23,11 @@
             <h1 id="portal-title">Welcome back</h1>
             <p id="portal-description">Sign in with the email and phone number registered with the clinic.</p>
         </header>
+
+        <div class="tabs" role="tablist" aria-label="Account mode" style="margin-bottom:16px">
+            <button id="tab-signin" class="tabs__tab is-active" type="button" role="tab" aria-selected="true">Sign in</button>
+            <button id="tab-signup" class="tabs__tab" type="button" role="tab" aria-selected="false">Create account</button>
+        </div>
 
         <div id="portal-message" class="error-message" role="alert" hidden></div>
 
@@ -96,6 +101,6 @@
         </p>
     </section>
 </main>
-<script src="/js/patient-auth.js?v=patient-portal-1"></script>
+<script src="/js/patient-auth.js?v=patient-portal-4"></script>
 </body>
 </html>

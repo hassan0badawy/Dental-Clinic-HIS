@@ -88,6 +88,50 @@
 }
 .pagination__button:hover:not(:disabled),
 .pagination__button.is-current {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #fff;
+}
+
+.patient-picker {
+    position: relative;
+}
+
+.picker-results {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 30;
+    background: #fff;
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(15, 39, 64, 0.12);
+    max-height: 220px;
+    overflow-y: auto;
+    margin-top: 4px;
+}
+
+.picker-result {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 8px 12px;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--color-ink);
+}
+
+.picker-result:hover {
+    background: #f0f7fc;
+}
+
+.picker-result--empty {
+    color: #6a8296;
+    cursor: default;
+}
     border-color: var(--color-primary);
     color: var(--color-primary-dark);
     background: var(--color-primary-soft);

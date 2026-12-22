@@ -44,7 +44,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     function renderStats() {
         $('mv-total').textContent = visits.length;
         $('mv-today').textContent = visits.filter(v => isToday(v.visitDate)).length;
-        $('mv-progress').textContent = visits.filter(v => v.status === 'InProgress').length;
         $('mv-completed').textContent = visits.filter(v => v.status === 'Completed').length;
     }
 
@@ -82,9 +81,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const actions = el('div', 'visit-card__actions');
         const open = el('a', 'button button--secondary button--small', status === 'InProgress' ? 'Edit visit' : 'View visit');
         open.href = `/pages/visit.html?id=${visit.visitId}`;
-        const profile = el('a', 'button button--secondary button--small', 'Patient profile');
-        profile.href = `/pages/patient-profile.html?id=${visit.patientId}#visits`;
-        actions.append(open, profile);
+        actions.append(open);
 
         if (status === 'InProgress') {
             const complete = el('button', 'button button--primary button--small', 'Mark completed');
@@ -143,7 +140,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     : 'Try a different status, type or search.'));
             if (visits.length === 0) {
                 const link = el('a', 'button button--primary', 'Find a patient');
-                link.href = '/pages/doctor-home.html';
+                link.href = '/pages/patients.html';
                 empty.append(link);
             }
             list.replaceChildren(empty);

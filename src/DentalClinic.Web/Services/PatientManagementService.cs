@@ -86,12 +86,21 @@ public sealed class PatientManagementService
             request.Gender,
             request.Address);
 
-        var email = PatientRequestValidation.NormalizeEmail(request.Email);
-        if (email is not null && await _db.Patients.AnyAsync(
-                item => item.PatientId != id && item.Email != null && item.Email.ToLower() == email,
+        var email = PatientRequestValidation.NormalizeEmail(request.Email)!;
+        var phone = PatientRequestValidation.NormalizePhone(request.Phone);
+
+        if (await _db.Patients.AnyAsync(
+                item => item.PatientId != id && item.Email.ToLower() == email,
                 cancellationToken))
         {
             throw new PatientEmailConflictException();
+        }
+
+        if (await _db.Patients.AnyAsync(
+                item => item.PatientId != id && item.Phone == phone,
+                cancellationToken))
+        {
+            throw new PatientPhoneConflictException();
         }
 
         var oldPhotoPath = patient.PhotoPath;
@@ -101,7 +110,7 @@ public sealed class PatientManagementService
             newPhotoPath = await _photoStorage.SaveAsync(request.Photo, cancellationToken);
             patient.FullName = request.FullName.Trim();
             patient.DateOfBirth = request.DateOfBirth;
-            patient.Phone = request.Phone.Trim();
+            patient.Phone = phone;
             patient.Email = email;
             patient.Gender = PatientRequestValidation.NormalizeOptional(request.Gender);
             patient.Address = PatientRequestValidation.NormalizeOptional(request.Address);
@@ -119,7 +128,7 @@ public sealed class PatientManagementService
         catch (DbUpdateException exception) when (IsUniqueViolation(exception))
         {
             _photoStorage.Delete(newPhotoPath);
-            throw new PatientEmailConflictException();
+            throw await ResolveUniqueConflictAsync(id, email, phone, exception, cancellationToken);
         }
         catch
         {
@@ -157,9 +166,30 @@ public sealed class PatientManagementService
     private static string EscapeLikePattern(string value) =>
         value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
 
-    private static bool IsUniqueViolation(DbUpdateException exception) =>
-        exception.InnerException is PostgresException
+    private async Task<Exception> ResolveUniqueConflictAsync(
+        int id,
+        string email,
+        string phone,
+        DbUpdateException exception,
+        CancellationToken cancellationToken)
+    {
+        if (exception.InnerException is PostgresException pg &&
+            !string.IsNullOrEmpty(pg.ConstraintName))
         {
-            SqlState: PostgresErrorCodes.UniqueViolation
-        };
+            if (pg.ConstraintName.Contains("Phone", StringComparison.OrdinalIgnoreCase))
+                return new PatientPhoneConflictException();
+            if (pg.ConstraintName.Contains("Email", StringComparison.OrdinalIgnoreCase))
+                return new PatientEmailConflictException();
+        }
+
+        if (await _db.Patients.AsNoTracking().AnyAsync(p => p.PatientId != id && p.Phone == phone, cancellationToken))
+            return new PatientPhoneConflictException();
+
+        return new PatientEmailConflictException();
+    }
+
+    private static bool IsUniqueViolation(DbUpdateException exception) =>
+        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }
+        || (exception.InnerException?.GetType().Name == "SqliteException"
+            && exception.InnerException.Message.Contains("UNIQUE constraint failed", StringComparison.OrdinalIgnoreCase));
 }

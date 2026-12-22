@@ -255,7 +255,7 @@ public sealed class AppointmentTests
             FullName = "Other Patient",
             DateOfBirth = new DateOnly(1985, 5, 5),
             Gender = "Other",
-            Phone = "555",
+            Phone = "556",
             Email = $"other-{Guid.NewGuid():N}@test.local"
         };
         db.Patients.Add(otherPatient);
@@ -413,7 +413,15 @@ public sealed class AppointmentTests
             bookMethod, typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute))!;
         Assert.Equal("Staff", bookAuth.Roles);
 
-        foreach (var methodName in new[] { "Reschedule", "Cancel", "UpdateStatus", "Resync" })
+        foreach (var methodName in new[] { "Reschedule", "Cancel" })
+        {
+            var method = controllerType.GetMethod(methodName)!;
+            var auth = (Microsoft.AspNetCore.Authorization.AuthorizeAttribute)Attribute.GetCustomAttribute(
+                method, typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute))!;
+            Assert.Equal("Staff", auth.Roles);
+        }
+
+        foreach (var methodName in new[] { "UpdateStatus", "Resync" })
         {
             var method = controllerType.GetMethod(methodName)!;
             var auth = (Microsoft.AspNetCore.Authorization.AuthorizeAttribute)Attribute.GetCustomAttribute(

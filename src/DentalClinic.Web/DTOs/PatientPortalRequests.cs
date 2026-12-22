@@ -66,11 +66,9 @@ public sealed record PatientPortalRescheduleRequest
 /// <summary>Profile fields a patient can update in their own account.</summary>
 public sealed record PatientPortalProfileUpdateRequest
 {
-    [Required, StringLength(100, MinimumLength = 2)]
-    public string FullName { get; init; } = string.Empty;
+    public string? FullName { get; init; }
 
-    [ValidPatientDateOfBirth]
-    public DateOnly DateOfBirth { get; init; }
+    public DateOnly? DateOfBirth { get; init; }
 
     [Required, StringLength(20)]
     [RegularExpression(@"^[0-9+() -]+$", ErrorMessage = "Phone may contain only digits, spaces, +, -, ( and ).")]
@@ -79,8 +77,7 @@ public sealed record PatientPortalProfileUpdateRequest
     [Required, StringLength(100), EmailAddress]
     public string Email { get; init; } = string.Empty;
 
-    [Required, StringLength(10)]
-    public string Gender { get; init; } = string.Empty;
+    public string? Gender { get; init; }
 
     [StringLength(255)]
     public string? Address { get; init; }

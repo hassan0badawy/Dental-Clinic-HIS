@@ -6,6 +6,7 @@ using DentalClinic.Web.DTOs;
 using DentalClinic.Web.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -39,6 +40,18 @@ public class PatientRegistrationTests
             .UseNpgsql("Host=localhost;Database=unused_unit_test_db")
             .Options;
         return new ApplicationDbContext(options);
+    }
+
+    private static async Task<(ApplicationDbContext Db, SqliteConnection Connection)> CreateSqliteDbAsync()
+    {
+        var connection = new SqliteConnection("DataSource=:memory:");
+        await connection.OpenAsync();
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseSqlite(connection)
+            .Options;
+        var db = new ApplicationDbContext(options);
+        await db.Database.EnsureCreatedAsync();
+        return (db, connection);
     }
 
     private static List<ValidationResult> ValidateDto(CreatePatientRequest dto)
@@ -201,7 +214,9 @@ public class PatientRegistrationTests
     [TestMethod]
     public async Task RegisterAsync_InvalidPhoto_ThrowsValidationExceptionAndSavesNoFile()
     {
-        using var db = CreateUnusedDbContext();
+        var (db, connection) = await CreateSqliteDbAsync();
+        await using var _ = connection;
+        await using var __ = db;
         var service = new PatientRegistrationService(db, _photoStorage);
         var fakeBytes = "not a png"u8.ToArray();
         var fakePhoto = new FormFile(new MemoryStream(fakeBytes), 0, fakeBytes.Length, "photo", "fake.png")
@@ -215,12 +230,71 @@ public class PatientRegistrationTests
             {
                 FullName = "Ahmed Hassan",
                 DateOfBirth = new DateOnly(1998, 5, 14),
+                Gender = "Male",
                 Phone = "01012345678",
-                Email = null,
+                Email = "ahmed@example.com",
                 Photo = fakePhoto
             }));
         var uploadsDir = Path.Combine(_tempWebRoot, "uploads", "patients");
         Assert.IsFalse(Directory.Exists(uploadsDir) && Directory.GetFiles(uploadsDir).Length > 0);
+    }
+
+    [TestMethod]
+    public async Task RegisterAsync_MissingEmail_ThrowsValidationException()
+    {
+        using var db = CreateUnusedDbContext();
+        var service = new PatientRegistrationService(db, _photoStorage);
+
+        var ex = await Assert.ThrowsExceptionAsync<PatientValidationException>(() =>
+            service.RegisterAsync(new CreatePatientRequest
+            {
+                FullName = "Ahmed Hassan",
+                DateOfBirth = new DateOnly(1998, 5, 14),
+                Phone = "01012345678",
+                Email = "   "
+            }));
+
+        Assert.IsTrue(ex.Errors.ContainsKey("Email"));
+    }
+
+    [TestMethod]
+    public async Task RegisterAsync_DuplicatePhoneInDifferentFormats_NormalizesAndThrowsPhoneConflict()
+    {
+        var (db, connection) = await CreateSqliteDbAsync();
+        await using var _ = connection;
+        await using var __ = db;
+        var service = new PatientRegistrationService(db, _photoStorage);
+
+        var first = await service.RegisterAsync(new CreatePatientRequest
+        {
+            FullName = "First Patient",
+            DateOfBirth = new DateOnly(1995, 1, 10),
+            Gender = "Male",
+            Phone = "+20 100 123 4567",
+            Email = "first@example.com"
+        });
+
+        Assert.AreEqual("01001234567", first.Phone);
+
+        await Assert.ThrowsExceptionAsync<PatientPhoneConflictException>(() =>
+            service.RegisterAsync(new CreatePatientRequest
+            {
+                FullName = "Second Patient",
+                DateOfBirth = new DateOnly(1996, 2, 15),
+                Gender = "Female",
+                Phone = "00201001234567",
+                Email = "second@example.com"
+            }));
+
+        await Assert.ThrowsExceptionAsync<PatientPhoneConflictException>(() =>
+            service.RegisterAsync(new CreatePatientRequest
+            {
+                FullName = "Third Patient",
+                DateOfBirth = new DateOnly(1997, 3, 20),
+                Gender = "Male",
+                Phone = "0100-123-4567",
+                Email = "third@example.com"
+            }));
     }
 
     private sealed class StubEnv(string webRootPath) : IWebHostEnvironment

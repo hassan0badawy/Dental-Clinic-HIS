@@ -22,7 +22,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     dateInput.max = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
     try {
-        const user = await window.requireRole(['Doctor', 'Staff', 'Admin']);
+        const user = await window.requireRole(['Staff', 'Admin']);
         if (user.role === 'Admin') {
             document.querySelectorAll('[data-admin-nav]').forEach(el => {
                 el.hidden = false;
@@ -43,10 +43,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (brandSub) {
                 brandSub.textContent = 'Admin Portal';
             }
-        } else if (user.role === 'Doctor') {
-            document.querySelectorAll('[data-doctor-only-nav]').forEach(el => {
-                el.hidden = false;
-            });
         }
         if (editing) {
             await loadPatient();
@@ -200,7 +196,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!phone || phone.length > 20 || !/^[0-9+() -]+$/.test(phone)) {
             errors.Phone = 'Enter a valid phone number (up to 20 characters).';
         }
-        if (email.length > 100 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
+        if (!email || email.length > 100 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             errors.Email = 'Enter a valid email address (maximum 100 characters).';
         }
         if (!gender) {
@@ -237,12 +233,19 @@ document.addEventListener('DOMContentLoaded', async () => {
         return '';
     }
 
+    function findErrorElement(field) {
+        const direct = document.querySelector(`[data-error-for="${CSS.escape(field)}"]`);
+        if (direct) return direct;
+        const lower = field.toLowerCase();
+        return [...document.querySelectorAll('[data-error-for]')].find(el => el.dataset.errorFor.toLowerCase() === lower) || null;
+    }
+
     function displayErrors(errors) {
         for (const [field, messages] of Object.entries(errors)) {
             const text = Array.isArray(messages) ? messages.join(' ') : String(messages);
-            const knownField = document.querySelector(`[data-error-for="${CSS.escape(field)}"]`);
+            const knownField = findErrorElement(field);
             if (knownField) {
-                setFieldError(field, text);
+                knownField.textContent = text;
             } else {
                 showMessage(text, 'error');
             }

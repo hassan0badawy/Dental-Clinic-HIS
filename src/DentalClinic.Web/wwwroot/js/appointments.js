@@ -8,6 +8,9 @@ let currentRole = null;
 let currentPage = 1;
 let filterDoctorId = '';
 let filterPatientId = '';
+let filterView = 'upcoming';
+let filterDate = '';
+let pendingFollowUps = [];
 let loadSequence = 0;
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -18,6 +21,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const urlParams = new URLSearchParams(window.location.search);
     const initialDoctorId = urlParams.get('doctorId') || '';
     const initialPatientId = urlParams.get('patientId') || '';
+    const initialDate = urlParams.get('date') || '';
 
     if (user.role === 'Doctor') {
         document.getElementById('booking-panel').hidden = true;
@@ -26,25 +30,46 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('doctor-select').addEventListener('change', loadSlots);
         document.getElementById('appointment-date').addEventListener('change', loadSlots);
         document.getElementById('book-button').addEventListener('click', bookAppointment);
+        setupPatientPicker('patient-search-input', 'patient-select', 'booking-patient-results', () => {
+            loadSlots();
+        });
     }
 
-    await loadSelects(user.role, initialDoctorId, initialPatientId);
-
-    document.getElementById('filter-doctor').addEventListener('change', event => {
-        filterDoctorId = event.target.value;
+    setupPatientPicker('filter-patient-search', 'filter-patient', 'filter-patient-results', selectedId => {
+        filterPatientId = selectedId;
         currentPage = 1;
         loadAppointments();
     });
-    document.getElementById('filter-patient').addEventListener('change', event => {
-        filterPatientId = event.target.value;
+
+    await loadSelects(user.role, initialDoctorId, initialPatientId, initialDate);
+
+    document.getElementById('filter-view').addEventListener('change', event => {
+        filterView = event.target.value || 'upcoming';
+        filterDate = '';
+        document.getElementById('filter-date').value = '';
+        currentPage = 1;
+        loadAppointments();
+    });
+    document.getElementById('filter-date').addEventListener('change', event => {
+        filterDate = event.target.value || '';
+        currentPage = 1;
+        loadAppointments();
+    });
+    document.getElementById('filter-doctor').addEventListener('change', event => {
+        filterDoctorId = event.target.value;
         currentPage = 1;
         loadAppointments();
     });
     document.getElementById('clear-filters-btn').addEventListener('click', () => {
         filterDoctorId = '';
         filterPatientId = '';
+        filterView = 'upcoming';
+        filterDate = '';
+        document.getElementById('filter-view').value = 'upcoming';
+        document.getElementById('filter-date').value = '';
         document.getElementById('filter-doctor').value = '';
         document.getElementById('filter-patient').value = '';
+        document.getElementById('filter-patient-search').value = '';
         currentPage = 1;
         loadAppointments();
     });
@@ -72,47 +97,87 @@ function configureSidebar(role) {
     brandSubtitle.textContent = 'Clinic Workspace';
 }
 
-async function loadAllPatients() {
-    const patients = await apiFetch('/api/patients?pageSize=50');
-    const items = [...(patients.items || [])];
-    for (let page = 2; page <= (patients.totalPages || 1); page += 1) {
-        const next = await apiFetch(`/api/patients?pageSize=50&page=${page}`);
-        items.push(...(next.items || []));
-    }
-    return items;
-}
+function setupPatientPicker(inputId, hiddenId, resultsId, onSelected) {
+    const input = document.getElementById(inputId);
+    const hidden = document.getElementById(hiddenId);
+    const results = document.getElementById(resultsId);
+    if (!input || !hidden || !results) return;
 
-async function loadSelects(role, initialDoctorId, initialPatientId) {
-    const requests = [loadAllPatients()];
-    if (role === 'Staff') {
-        requests.push(apiFetch('/api/doctors'));
-    }
+    let timer = 0;
+    let seq = 0;
 
-    const [patients, doctors] = await Promise.all(requests);
-
-    const filterPatientSelect = document.getElementById('filter-patient');
-    const bookingPatientSelect = document.getElementById('patient-select');
-
-    patients.forEach(patient => {
-        const filterOption = document.createElement('option');
-        filterOption.value = String(patient.patientId);
-        filterOption.textContent = patient.fullName;
-        filterPatientSelect.append(filterOption);
-
-        if (role === 'Staff' && bookingPatientSelect) {
-            const bookingOption = document.createElement('option');
-            bookingOption.value = String(patient.patientId);
-            bookingOption.textContent = patient.fullName;
-            bookingPatientSelect.append(bookingOption);
+    input.addEventListener('input', () => {
+        const term = input.value.trim();
+        if (!term) {
+            const hadValue = hidden.value !== '';
+            hidden.value = '';
+            results.hidden = true;
+            results.replaceChildren();
+            if (hadValue) onSelected('');
+            return;
         }
+        window.clearTimeout(timer);
+        timer = window.setTimeout(async () => {
+            const reqId = ++seq;
+            try {
+                const data = await apiFetch(`/api/patients?search=${encodeURIComponent(term)}&page=1&pageSize=10`);
+                if (reqId !== seq) return;
+                const items = data.items || [];
+                results.replaceChildren();
+                if (items.length === 0) {
+                    const empty = document.createElement('div');
+                    empty.className = 'picker-result picker-result--empty';
+                    empty.textContent = 'No matching patients';
+                    results.append(empty);
+                } else {
+                    items.forEach(p => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'picker-result';
+                        btn.textContent = `${p.fullName} (${p.phone || 'no phone'})`;
+                        btn.addEventListener('click', () => {
+                            hidden.value = String(p.patientId);
+                            input.value = `${p.fullName} (${p.phone || ''})`;
+                            results.hidden = true;
+                            onSelected(String(p.patientId));
+                        });
+                        results.append(btn);
+                    });
+                }
+                results.hidden = false;
+            } catch {
+                results.hidden = true;
+            }
+        }, 250);
     });
 
-    if (initialPatientId && [...filterPatientSelect.options].some(opt => opt.value === initialPatientId)) {
-        filterPatientSelect.value = initialPatientId;
-        filterPatientId = initialPatientId;
+    document.addEventListener('click', event => {
+        if (!input.contains(event.target) && !results.contains(event.target)) {
+            results.hidden = true;
+        }
+    });
+}
+
+async function loadSelects(role, initialDoctorId, initialPatientId, initialDate) {
+    if (initialPatientId) {
+        try {
+            const patient = await apiFetch(`/api/patients/${encodeURIComponent(initialPatientId)}`);
+            const label = `${patient.fullName} (${patient.phone || ''})`;
+            if (role === 'Staff') {
+                document.getElementById('patient-select').value = String(patient.patientId);
+                document.getElementById('patient-search-input').value = label;
+            } else {
+                document.getElementById('filter-patient').value = String(patient.patientId);
+                document.getElementById('filter-patient-search').value = label;
+                filterPatientId = String(patient.patientId);
+            }
+        } catch {
+            // Ignore invalid initial patientId
+        }
     }
 
-    if (role === 'Staff' && Array.isArray(doctors)) {
+    if (role === 'Staff') {
+        const doctors = await apiFetch('/api/doctors');
         const filterDoctorSelect = document.getElementById('filter-doctor');
         const bookingDoctorSelect = document.getElementById('doctor-select');
 
@@ -128,9 +193,14 @@ async function loadSelects(role, initialDoctorId, initialPatientId) {
             bookingDoctorSelect.append(bookingOption);
         });
 
-        if (initialDoctorId && [...filterDoctorSelect.options].some(opt => opt.value === initialDoctorId)) {
-            filterDoctorSelect.value = initialDoctorId;
-            filterDoctorId = initialDoctorId;
+        if (initialDoctorId && [...bookingDoctorSelect.options].some(opt => opt.value === initialDoctorId)) {
+            bookingDoctorSelect.value = initialDoctorId;
+        }
+        if (initialDate) {
+            document.getElementById('appointment-date').value = initialDate;
+        }
+        if (bookingDoctorSelect.value && document.getElementById('appointment-date').value) {
+            await loadSlots();
         }
     }
 }
@@ -187,6 +257,11 @@ function renderSlots(slots, list, onSelect) {
 
 async function bookAppointment() {
     if (!selectedSlot) return;
+    const patientId = Number(document.getElementById('patient-select').value);
+    if (!patientId) {
+        showToast('Please search and select a patient first.', 'error');
+        return;
+    }
     const button = document.getElementById('book-button');
     button.disabled = true;
     button.textContent = 'Booking...';
@@ -195,7 +270,7 @@ async function bookAppointment() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                patientId: Number(document.getElementById('patient-select').value),
+                patientId,
                 doctorId: Number(document.getElementById('doctor-select').value),
                 startTime: selectedSlot.start,
                 durationMinutes: FIXED_DURATION_MINUTES,
@@ -313,12 +388,22 @@ async function loadAppointments() {
         page: String(currentPage),
         pageSize: String(PAGE_SIZE)
     });
+    if (filterDate) {
+        query.set('date', filterDate);
+    } else {
+        query.set('view', filterView);
+    }
     if (filterDoctorId && currentRole === 'Staff') query.set('doctorId', filterDoctorId);
     if (filterPatientId) query.set('patientId', filterPatientId);
 
     try {
-        const data = await apiFetch(`/api/appointments?${query.toString()}`);
+        const requests = [apiFetch(`/api/appointments?${query.toString()}`)];
+        if (currentRole === 'Staff') {
+            requests.push(apiFetch('/api/follow-ups').catch(() => []));
+        }
+        const [data, followUps] = await Promise.all(requests);
         if (requestId !== loadSequence) return;
+        pendingFollowUps = Array.isArray(followUps) ? followUps : [];
 
         const items = data.items || [];
         if (items.length === 0 && currentPage > 1) {
@@ -355,18 +440,19 @@ async function loadAppointments() {
             status.className = `status-badge status-badge--${appointment.status}`;
             status.textContent = appointment.status === 'Booked' ? 'Scheduled' : appointment.status;
             statusCell.append(status);
-            const sync = document.createElement('div');
-            sync.className = appointment.calendarSyncStatus === 'Failed' ? 'sync-warning' : 'muted';
-            sync.textContent = { Synced: 'Calendar: synced', NotSynced: 'Calendar: not synced', Failed: 'Calendar sync failed' }
-                [appointment.calendarSyncStatus] || appointment.calendarSyncStatus;
-            statusCell.append(sync);
+            if (currentRole !== 'Doctor' && appointment.calendarSyncStatus === 'Failed') {
+                const sync = document.createElement('div');
+                sync.className = 'sync-warning';
+                sync.textContent = 'Calendar sync failed';
+                statusCell.append(sync);
+            }
             row.append(statusCell);
 
             const actions = document.createElement('td');
             actions.className = 'row-actions';
             const visitLink = appointmentVisitLink(appointment, currentRole);
             if (visitLink) actions.append(visitLink);
-            if (appointment.status === 'Booked' && !appointment.visitId) {
+            if (currentRole === 'Staff' && appointment.status === 'Booked' && !appointment.visitId) {
                 const reschedule = document.createElement('button');
                 reschedule.className = 'button button--secondary button--small';
                 reschedule.type = 'button';
@@ -381,13 +467,25 @@ async function loadAppointments() {
                 cancel.addEventListener('click', () => cancelAppointment(appointment));
                 actions.append(cancel);
             }
-            if (appointment.calendarSyncStatus === 'Failed') {
-                const retry = document.createElement('button');
-                retry.className = 'button button--secondary button--small';
-                retry.type = 'button';
-                retry.textContent = 'Retry sync';
-                retry.addEventListener('click', () => retryCalendarSync(appointment.appointmentId));
-                actions.append(retry);
+            if (currentRole === 'Staff') {
+                const matchingFollowUp = pendingFollowUps.find(
+                    f => f.sourceAppointmentId === appointment.appointmentId
+                );
+                if (matchingFollowUp) {
+                    const followUpBtn = document.createElement('a');
+                    followUpBtn.className = 'button button--primary button--small';
+                    followUpBtn.href = window.getFollowUpBookingUrl(matchingFollowUp);
+                    followUpBtn.textContent = 'Book follow-up';
+                    actions.append(followUpBtn);
+                }
+                if (appointment.calendarSyncStatus === 'Failed') {
+                    const retry = document.createElement('button');
+                    retry.className = 'button button--secondary button--small';
+                    retry.type = 'button';
+                    retry.textContent = 'Retry sync';
+                    retry.addEventListener('click', () => retryCalendarSync(appointment.appointmentId));
+                    actions.append(retry);
+                }
             }
             row.append(actions);
             body.append(row);
@@ -439,6 +537,7 @@ function createPageButton(label, targetPage, disabled, isCurrent = false) {
 
 // "Start Diagnosis" (scheduled visit) or "Open visit" for one appointment.
 function appointmentVisitLink(appointment, role) {
+    if (role !== 'Doctor') return null;
     const link = document.createElement('a');
     link.className = 'button button--primary button--small';
     if (appointment.visitId) {
@@ -447,7 +546,7 @@ function appointmentVisitLink(appointment, role) {
         return link;
     }
     const usable = appointment.status === 'Booked' || appointment.status === 'Completed';
-    if (!usable || role !== 'Doctor') return null;
+    if (!usable) return null;
     link.textContent = 'Start Diagnosis';
     link.href = `/pages/visit.html?patientId=${appointment.patientId}&appointmentId=${appointment.appointmentId}`;
     return link;

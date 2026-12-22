@@ -145,44 +145,37 @@
             return;
         }
 
-        if (user.role === 'Staff' || user.role === 'Doctor') {
-            if (nav && !nav.querySelector('a[href="/pages/doctors.html"]')) {
-                const doctorsDirLink = createSidebarLink(
-                    '/pages/doctors.html',
-                    'Doctors Directory',
-                    doctorIconSvg,
-                    'data-doctors-dir-link',
-                    pathname.endsWith('/doctors.html')
-                );
-                if (profileLink) profileLink.before(doctorsDirLink); else nav.append(doctorsDirLink);
-            }
+        if (user.role === 'Staff' && nav) {
+            const dashboardIconSvg = '<rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />';
+            const apptIconSvg = '<rect x="3" y="4" width="18" height="17" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />';
+            const patientsIconSvg = '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />';
+            const profileIconSvg = '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />';
+
+            nav.innerHTML = '';
+            nav.append(
+                createSidebarLink('/pages/staff-home.html', 'Dashboard', dashboardIconSvg, 'data-dashboard-link', pathname.endsWith('/staff-home.html')),
+                createSidebarLink('/pages/appointments.html', 'Appointments', apptIconSvg, 'data-appointments-link', pathname.endsWith('/appointments.html')),
+                createSidebarLink('/pages/patients.html', 'Patients', patientsIconSvg, 'data-patients-link', pathname.endsWith('/patients.html')),
+                createSidebarLink('/pages/doctors.html', 'Doctors', doctorIconSvg, 'data-doctors-dir-link', pathname.endsWith('/doctors.html')),
+                createSidebarLink('/pages/profile.html', 'My Profile', profileIconSvg, 'data-profile-link', pathname.endsWith('/profile.html'))
+            );
         }
 
-        if (user.role === 'Doctor') {
-            // Doctors get a "My visits" tab in the sidebar on every page
-            if (nav && !nav.querySelector('[data-my-visits-link]')) {
-                const link = createSidebarLink(
-                    '/pages/my-visits.html',
-                    'My visits',
-                    '<rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /><path d="M8 15l2.5 2.5L16 13" />',
-                    'data-my-visits-link',
-                    pathname.endsWith('/my-visits.html')
-                );
-                // sits right under "Register Patient" (falls back to the end of the menu)
-                const anchor = nav.querySelector('a[href*="register.html"]');
-                if (anchor) anchor.after(link); else nav.append(link);
-            }
+        if (user.role === 'Doctor' && nav) {
+            const dashboardIconSvg = '<rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />';
+            const patientsIconSvg = '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />';
+            const apptIconSvg = '<rect x="3" y="4" width="18" height="17" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" />';
+            const visitsIconSvg = '<rect x="3" y="4" width="18" height="18" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /><path d="M8 15l2.5 2.5L16 13" />';
+            const profileIconSvg = '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />';
 
-            if (nav && !nav.querySelector('a[href="/pages/doctor-profile.html"]')) {
-                const doctorProfileLink = createSidebarLink(
-                    '/pages/doctor-profile.html',
-                    'Doctor Profile',
-                    docProfileIconSvg,
-                    'data-doctor-profile-link',
-                    pathname.endsWith('/doctor-profile.html')
-                );
-                if (profileLink) profileLink.before(doctorProfileLink); else nav.append(doctorProfileLink);
-            }
+            nav.innerHTML = '';
+            nav.append(
+                createSidebarLink('/pages/doctor-home.html', 'Dashboard', dashboardIconSvg, 'data-dashboard-link', pathname.endsWith('/doctor-home.html')),
+                createSidebarLink('/pages/patients.html', 'Patients', patientsIconSvg, 'data-patients-link', pathname.endsWith('/patients.html')),
+                createSidebarLink('/pages/appointments.html', 'Appointments', apptIconSvg, 'data-appointments-link', pathname.endsWith('/appointments.html')),
+                createSidebarLink('/pages/my-visits.html', 'My Visits', visitsIconSvg, 'data-my-visits-link', pathname.endsWith('/my-visits.html')),
+                createSidebarLink('/pages/profile.html', 'My Profile', profileIconSvg, 'data-profile-link', pathname.endsWith('/profile.html'))
+            );
         }
 
         const onPatientsPage = pathname.endsWith('/patients.html');
@@ -322,10 +315,40 @@
         }
     });
 
+    function getCairoTodayKey() {
+        return new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Africa/Cairo',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+        }).format(new Date());
+    }
+
+    function getFollowUpBookingUrl(followUp) {
+        const today = getCairoTodayKey();
+        let targetDate = followUp.followUpDate && followUp.followUpDate >= today
+            ? followUp.followUpDate
+            : today;
+        const [y, m, d] = targetDate.split('-').map(Number);
+        const dt = new Date(Date.UTC(y, m - 1, d));
+        if (dt.getUTCDay() === 5) { // Friday is non-working; advance to Saturday
+            dt.setUTCDate(dt.getUTCDate() + 1);
+            targetDate = dt.toISOString().slice(0, 10);
+        }
+        const query = new URLSearchParams({
+            patientId: String(followUp.patientId),
+            doctorId: String(followUp.doctorId),
+            date: targetDate
+        });
+        return `/pages/appointments.html?${query.toString()}`;
+    }
+
     window.apiFetch = apiFetch;
     window.requireLogin = requireLogin;
     window.requireRole = requireRole;
     window.getDashboardUrlForRole = getDashboardUrlForRole;
+    window.getCairoTodayKey = getCairoTodayKey;
+    window.getFollowUpBookingUrl = getFollowUpBookingUrl;
     window.logout = logout;
     window.confirmDialog = confirmDialog;
     window.showToast = showToast;

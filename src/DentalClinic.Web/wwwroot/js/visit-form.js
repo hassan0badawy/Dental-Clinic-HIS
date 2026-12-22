@@ -77,7 +77,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // ---------- start ----------
     let user;
     try {
-        user = await window.requireLogin();
+        user = await window.requireRole(['Admin', 'Doctor']);
     } catch {
         return;
     }

@@ -31,5 +31,9 @@ public partial class PatientsController
         {
             return Conflict(new { message = exception.Message, errors = new { email = new[] { exception.Message } } });
         }
+        catch (PatientPhoneConflictException exception)
+        {
+            return Conflict(new { message = exception.Message, errors = new { phone = new[] { exception.Message } } });
+        }
     }
 }

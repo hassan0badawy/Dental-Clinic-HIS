@@ -68,6 +68,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 document.querySelectorAll('[data-doctor-only-nav]').forEach(el => {
                     el.hidden = false;
                 });
+                const addBtn = document.getElementById('add-patient-btn');
+                if (addBtn) {
+                    addBtn.hidden = true;
+                }
             }
 
             const brandLink = document.getElementById('patients-brand-link');
@@ -173,11 +177,16 @@ document.addEventListener('DOMContentLoaded', async () => {
             const actions = document.createElement('td');
             actions.className = 'row-actions';
 
-            const view = document.createElement('button');
-            view.className = 'button button--small button--secondary';
-            view.type = 'button';
-            view.textContent = 'View';
-            view.addEventListener('click', () => openViewPatient(patient.patientId));
+            if (currentRole === 'Doctor') {
+                const open = document.createElement('a');
+                open.className = 'button button--small button--primary';
+                open.href = `/pages/patient-profile.html?id=${encodeURIComponent(patient.patientId)}&page=${page}`;
+                open.textContent = 'Open';
+                actions.append(open);
+                row.append(actions);
+                body.append(row);
+                continue;
+            }
 
             const edit = document.createElement('a');
             edit.className = 'button button--small button--secondary';
@@ -190,6 +199,23 @@ document.addEventListener('DOMContentLoaded', async () => {
             remove.textContent = 'Delete';
             remove.addEventListener('click', () => deletePatient(patient));
 
+            if (currentRole === 'Staff') {
+                const open = document.createElement('a');
+                open.className = 'button button--small button--primary';
+                open.href = `/pages/patient-profile.html?id=${encodeURIComponent(patient.patientId)}&page=${page}`;
+                open.textContent = 'Open';
+                actions.append(open, edit, remove);
+                row.append(actions);
+                body.append(row);
+                continue;
+            }
+
+            const view = document.createElement('button');
+            view.className = 'button button--small button--secondary';
+            view.type = 'button';
+            view.textContent = 'View';
+            view.addEventListener('click', () => openViewPatient(patient.patientId));
+
             // Profile = photo, details and visit history (opens the page that has the visits)
             const profile = document.createElement('a');
             profile.className = 'button button--small button--primary';
@@ -198,7 +224,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             actions.append(profile, view, edit);
 
-            if (currentRole === 'Doctor' || currentRole === 'Admin') {
+            if (currentRole === 'Admin') {
                 const newVisit = document.createElement('a');
                 newVisit.className = 'button button--small button--secondary';
                 newVisit.href = `/pages/visit.html?patientId=${encodeURIComponent(patient.patientId)}`;

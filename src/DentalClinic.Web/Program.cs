@@ -57,6 +57,7 @@ builder.Services.AddScoped<IPatientPortalService, PatientPortalService>();
 builder.Services.AddScoped<FileService>(); // P4
 builder.Services.AddScoped<DoctorPatientAccessService>();
 builder.Services.AddScoped<VisitService>(); // P3
+builder.Services.AddScoped<FollowUpService>();
 builder.Services.AddScoped<StatsService>(); // P5
 builder.Services.AddScoped<ContactService>(); // P5
 builder.Services.AddScoped<AppointmentService>();

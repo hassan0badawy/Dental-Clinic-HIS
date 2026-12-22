@@ -94,7 +94,9 @@
                     </div>
                 </header>
 
-                <div class="tabs" role="tablist" aria-label="Patient sections">
+                <p id="patient-locked-notice" class="status-message" role="status" hidden>This record opens once the patient books with you.</p>
+
+                <div class="tabs" id="patient-tabs" role="tablist" aria-label="Patient sections">
                     <button class="tabs__tab is-active" type="button" role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true" data-tab="overview">Overview</button>
                     <button class="tabs__tab" type="button" role="tab" id="tab-appointments" aria-controls="panel-appointments" aria-selected="false" data-tab="appointments" tabindex="-1">
                         Appointments <span class="tabs__count" id="appointment-count" hidden></span>
@@ -152,7 +154,7 @@
                     <p id="patient-appointments-empty" class="empty-state" hidden>No appointments for this patient yet.</p>
                     <div class="table-wrap">
                         <table class="data-table">
-                            <thead><tr><th>Date and time</th><th>Doctor</th><th>Status</th><th>Calendar sync</th><th scope="col">Visit</th></tr></thead>
+                            <thead><tr><th>Date and time</th><th>Doctor</th><th>Status</th><th id="patient-appt-sync-col">Calendar sync</th><th scope="col">Visit</th></tr></thead>
                             <tbody id="patient-appointments"></tbody>
                         </table>
                     </div>
@@ -176,9 +178,9 @@
         </div>
     </div>
 </div>
-<script src="/js/common.js?v=phase2-staff-home"></script>
-<script src="/js/patient-profile.js?v=visit-source"></script>
+<script src="/js/common.js?v=staff-v1"></script>
+<script src="/js/patient-profile.js?v=staff-v1"></script>
 <script src="/js/visits.js?v=visit-source"></script>
-<script src="/js/patient-files.js?v=1"></script>
+<script src="/js/patient-files.js?v=staff-v1"></script>
 </body>
 </html>

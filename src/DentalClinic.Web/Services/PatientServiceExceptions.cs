@@ -20,3 +20,11 @@ public sealed class PatientEmailConflictException : Exception
     {
     }
 }
+
+public sealed class PatientPhoneConflictException : Exception
+{
+    public PatientPhoneConflictException()
+        : base("A patient with this phone number already exists.")
+    {
+    }
+}

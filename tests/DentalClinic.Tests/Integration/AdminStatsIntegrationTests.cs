@@ -97,9 +97,9 @@ public sealed class AdminStatsIntegrationTests
             var doc2 = new Doctor { UserId = docUser2.UserId, Specialty = "Implantology" };
             db.Doctors.AddRange(doc1, doc2);
 
-            var p1 = new Patient { FullName = "Patient One", DateOfBirth = new DateOnly(1990, 1, 1), Gender = "Male", Phone = "01000000001" };
-            var p2 = new Patient { FullName = "Patient Two", DateOfBirth = new DateOnly(1992, 5, 10), Gender = "Female", Phone = "01000000002" };
-            var p3 = new Patient { FullName = "Patient Three", DateOfBirth = new DateOnly(1985, 8, 20), Gender = "Male", Phone = "01000000003" };
+            var p1 = new Patient { FullName = "Patient One", DateOfBirth = new DateOnly(1990, 1, 1), Gender = "Male", Phone = "01000000001", Email = "p1@example.test" };
+            var p2 = new Patient { FullName = "Patient Two", DateOfBirth = new DateOnly(1992, 5, 10), Gender = "Female", Phone = "01000000002", Email = "p2@example.test" };
+            var p3 = new Patient { FullName = "Patient Three", DateOfBirth = new DateOnly(1985, 8, 20), Gender = "Male", Phone = "01000000003", Email = "p3@example.test" };
             db.Patients.AddRange(p1, p2, p3);
             await db.SaveChangesAsync();
 

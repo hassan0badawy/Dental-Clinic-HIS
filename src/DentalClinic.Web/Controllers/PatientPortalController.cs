@@ -13,11 +13,19 @@ namespace DentalClinic.Web.Controllers;
 [Route("api/patient-portal")]
 public sealed class PatientPortalController : ControllerBase
 {
+    private const int FixedDurationMinutes = 30;
     private readonly IPatientPortalService _portal;
+    private readonly FollowUpService _followUps;
+    private readonly IWebHostEnvironment _env;
 
-    public PatientPortalController(IPatientPortalService portal)
+    public PatientPortalController(
+        IPatientPortalService portal,
+        FollowUpService followUps,
+        IWebHostEnvironment env)
     {
         _portal = portal;
+        _followUps = followUps;
+        _env = env;
     }
 
     [HttpGet("me")]
@@ -25,7 +33,38 @@ public sealed class PatientPortalController : ControllerBase
     {
         if (!TryGetPatientId(out var patientId)) return InvalidSession();
         var profile = await _portal.GetProfileAsync(patientId, cancellationToken);
-        return profile is null ? NotFound(new { message = "Patient profile not found." }) : Ok(profile);
+        return profile is null ? NotFound(new { message = "Patient profile not found." }) : Ok(WithPortalPhotoUrl(profile));
+    }
+
+    [HttpGet("me/photo")]
+    public async Task<IActionResult> GetMyPhoto(CancellationToken cancellationToken)
+    {
+        if (!TryGetPatientId(out var patientId)) return InvalidSession();
+        var profile = await _portal.GetProfileAsync(patientId, cancellationToken);
+        if (profile is null || string.IsNullOrWhiteSpace(profile.PhotoUrl))
+        {
+            return NotFound(new { message = "Photo not found." });
+        }
+
+        var relative = profile.PhotoUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar);
+        var webRoot = Path.GetFullPath(_env.WebRootPath);
+        var fullPath = Path.GetFullPath(Path.Combine(webRoot, relative));
+        if (!fullPath.StartsWith(webRoot, StringComparison.OrdinalIgnoreCase) || !System.IO.File.Exists(fullPath))
+        {
+            return NotFound(new { message = "Photo not found." });
+        }
+
+        var ext = Path.GetExtension(fullPath).ToLowerInvariant();
+        var contentType = ext switch
+        {
+            ".png" => "image/png",
+            ".webp" => "image/webp",
+            _ => "image/jpeg"
+        };
+
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+        Response.Headers["Cache-Control"] = "private, no-store";
+        return PhysicalFile(fullPath, contentType);
     }
 
     [HttpPut("me")]
@@ -47,13 +86,13 @@ public sealed class PatientPortalController : ControllerBase
             }
 
             await RefreshPatientCookieAsync(profile);
-            return Ok(profile);
+            return Ok(WithPortalPhotoUrl(profile));
         }
         catch (PatientValidationException exception)
         {
             return BadRequest(new { message = exception.Message, errors = exception.Errors });
         }
-        catch (PatientEmailConflictException)
+        catch (Exception exception) when (exception is PatientEmailConflictException or PatientPhoneConflictException)
         {
             return Conflict(new
             {
@@ -104,6 +143,21 @@ public sealed class PatientPortalController : ControllerBase
         return File(file.Content, file.ContentType, file.FileName, enableRangeProcessing: true);
     }
 
+    [HttpGet("follow-ups")]
+    public async Task<IActionResult> GetFollowUps(CancellationToken cancellationToken)
+    {
+        if (!TryGetPatientId(out var patientId)) return InvalidSession();
+        var items = await _followUps.GetPendingFollowUpsAsync(patientId, cancellationToken);
+        var result = items.Select(item => new
+        {
+            item.DoctorId,
+            item.DoctorName,
+            item.FollowUpDate,
+            item.FollowUpNotes
+        });
+        return Ok(result);
+    }
+
     [HttpGet("doctors")]
     public async Task<IActionResult> GetDoctors(CancellationToken cancellationToken) =>
         Ok(await _portal.GetDoctorsAsync(cancellationToken));
@@ -123,11 +177,15 @@ public sealed class PatientPortalController : ControllerBase
                 errors = new Dictionary<string, string[]> { ["date"] = ["Date must use yyyy-MM-dd."] }
             });
         }
+        if (durationMinutes.HasValue && durationMinutes.Value != FixedDurationMinutes)
+        {
+            return InvalidFixedDuration();
+        }
 
         try
         {
             var slots = await _portal.GetAvailabilityAsync(
-                doctorId, parsed, durationMinutes, cancellationToken);
+                doctorId, parsed, FixedDurationMinutes, cancellationToken);
             return Ok(slots);
         }
         catch (AppointmentValidationException exception)
@@ -157,9 +215,14 @@ public sealed class PatientPortalController : ControllerBase
         CancellationToken cancellationToken)
     {
         if (!TryGetPatientId(out var patientId)) return InvalidSession();
+        if (request.DurationMinutes.HasValue && request.DurationMinutes.Value != FixedDurationMinutes)
+        {
+            return InvalidFixedDuration();
+        }
         try
         {
-            var appointment = await _portal.BookAsync(patientId, request, cancellationToken);
+            var fixedRequest = request with { DurationMinutes = FixedDurationMinutes };
+            var appointment = await _portal.BookAsync(patientId, fixedRequest, cancellationToken);
             return CreatedAtAction(nameof(GetAppointment),
                 new { appointmentId = appointment.AppointmentId }, appointment);
         }
@@ -180,10 +243,15 @@ public sealed class PatientPortalController : ControllerBase
         CancellationToken cancellationToken)
     {
         if (!TryGetPatientId(out var patientId)) return InvalidSession();
+        if (request.DurationMinutes.HasValue && request.DurationMinutes.Value != FixedDurationMinutes)
+        {
+            return InvalidFixedDuration();
+        }
         try
         {
+            var fixedRequest = request with { DurationMinutes = FixedDurationMinutes };
             var appointment = await _portal.RescheduleAsync(
-                patientId, appointmentId, request, cancellationToken);
+                patientId, appointmentId, fixedRequest, cancellationToken);
             return appointment is null
                 ? NotFound(new { message = "Appointment not found." })
                 : Ok(appointment);
@@ -236,6 +304,20 @@ public sealed class PatientPortalController : ControllerBase
 
     private UnauthorizedObjectResult InvalidSession() =>
         Unauthorized(new { message = "Invalid patient session." });
+
+    private static PatientResponse WithPortalPhotoUrl(PatientResponse profile) =>
+        string.IsNullOrWhiteSpace(profile.PhotoUrl)
+            ? profile
+            : profile with { PhotoUrl = "/api/patient-portal/me/photo" };
+
+    private static IActionResult InvalidFixedDuration() => new BadRequestObjectResult(new
+    {
+        message = "Please correct the submitted fields.",
+        errors = new Dictionary<string, string[]>
+        {
+            ["DurationMinutes"] = [$"Appointment duration is fixed at {FixedDurationMinutes} minutes."]
+        }
+    });
 
     private static object ConflictEnvelope(string message) =>
         new { message, errors = new Dictionary<string, string[]>() };

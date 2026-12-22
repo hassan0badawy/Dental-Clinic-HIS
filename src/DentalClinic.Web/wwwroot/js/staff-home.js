@@ -1,4 +1,5 @@
 document.addEventListener('DOMContentLoaded', async () => {
+    const FIXED_DURATION_MINUTES = 30;
     const $ = id => document.getElementById(id);
     const statusMsg = $('staff-home-status');
     const content = $('staff-home-content');
@@ -6,12 +7,32 @@ document.addEventListener('DOMContentLoaded', async () => {
     const appointmentsStatus = $('today-appointments-status');
     const appointmentsEmpty = $('today-appointments-empty');
     const appointmentsSummary = $('today-appointments-summary');
+    const followUpsBody = $('followups-body');
+    const followUpsStatus = $('followups-status');
+    const followUpsEmpty = $('followups-empty');
+    const followUpsSummary = $('followups-summary');
+
+    let pendingFollowUps = [];
+    let rescheduleTarget = null;
+    let selectedRescheduleSlot = null;
 
     function formatTime(value) {
         const date = new Date(value);
         return Number.isNaN(date.getTime())
             ? '—'
-            : new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(date);
+            : new Intl.DateTimeFormat('en-GB', {
+                hour: '2-digit',
+                minute: '2-digit',
+                timeZone: 'Africa/Cairo'
+            }).format(date);
+    }
+
+    function formatDate(value) {
+        if (!value) return '—';
+        const date = new Date(`${value}T00:00:00`);
+        return Number.isNaN(date.getTime())
+            ? value
+            : new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
     }
 
     function formatTodayHeading() {
@@ -20,16 +41,82 @@ document.addEventListener('DOMContentLoaded', async () => {
             weekday: 'long',
             day: '2-digit',
             month: 'short',
-            year: 'numeric'
+            year: 'numeric',
+            timeZone: 'Africa/Cairo'
         }).format(now);
-        return `${formatted} — Today's clinic overview and front-desk shortcuts.`;
+        return `${formatted} — Today's clinic overview.`;
     }
 
-    function todayBoundsUtc() {
-        const now = new Date();
-        const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-        const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-        return { from: start.toISOString(), to: end.toISOString() };
+    function getCairoDateKey(value) {
+        const date = value instanceof Date ? value : new Date(value);
+        if (Number.isNaN(date.getTime())) return '';
+        return new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Africa/Cairo',
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit'
+        }).format(date);
+    }
+
+    function renderFollowUps(items) {
+        followUpsBody.replaceChildren();
+        const todayKey = window.getCairoTodayKey();
+        followUpsSummary.textContent = items.length === 0
+            ? 'No pending follow-ups to book.'
+            : `${items.length} pending follow-up${items.length === 1 ? '' : 's'}.`;
+        followUpsEmpty.hidden = items.length > 0;
+        followUpsStatus.textContent = '';
+
+        items.forEach(item => {
+            const isOverdue = item.followUpDate < todayKey;
+            const row = document.createElement('tr');
+            if (isOverdue) {
+                row.classList.add('is-overdue');
+                row.style.backgroundColor = '#fff4f2';
+            }
+
+            const dateCell = document.createElement('td');
+            dateCell.textContent = formatDate(item.followUpDate);
+            if (isOverdue) {
+                const badge = document.createElement('span');
+                badge.className = 'badge badge--cancelled';
+                badge.style.marginLeft = '8px';
+                badge.textContent = 'Overdue';
+                dateCell.append(badge);
+            }
+            row.append(dateCell);
+
+            const patientCell = document.createElement('td');
+            const patientLink = document.createElement('a');
+            patientLink.className = 'patient-name';
+            patientLink.href = `/pages/patient-profile.html?id=${encodeURIComponent(item.patientId)}`;
+            patientLink.textContent = item.patientName || `Patient #${item.patientId}`;
+            patientCell.append(patientLink);
+            row.append(patientCell);
+
+            const phoneCell = document.createElement('td');
+            phoneCell.textContent = item.patientPhone || '—';
+            row.append(phoneCell);
+
+            const doctorCell = document.createElement('td');
+            doctorCell.textContent = item.doctorName || '—';
+            row.append(doctorCell);
+
+            const notesCell = document.createElement('td');
+            notesCell.textContent = item.followUpNotes || '—';
+            row.append(notesCell);
+
+            const actionsCell = document.createElement('td');
+            actionsCell.className = 'row-actions';
+            const bookBtn = document.createElement('a');
+            bookBtn.className = 'button button--primary button--small';
+            bookBtn.href = window.getFollowUpBookingUrl(item);
+            bookBtn.textContent = 'Book follow-up';
+            actionsCell.append(bookBtn);
+            row.append(actionsCell);
+
+            followUpsBody.append(row);
+        });
     }
 
     function renderAppointments(items, totalCount) {
@@ -37,9 +124,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const scheduledCount = items.filter(a => a.status === 'Booked').length;
         const completedCount = items.filter(a => a.status === 'Completed').length;
         const cancelledCount = items.filter(a => a.status === 'Cancelled').length;
-
-        $('stat-today-total').textContent = String(totalCount);
-        $('stat-today-scheduled').textContent = String(scheduledCount);
 
         appointmentsSummary.textContent = totalCount === 0
             ? 'No appointments scheduled for today.'
@@ -77,17 +161,14 @@ document.addEventListener('DOMContentLoaded', async () => {
             const actionsCell = document.createElement('td');
             actionsCell.className = 'row-actions';
 
-            const manageLink = document.createElement('a');
-            manageLink.className = 'button button--secondary button--small';
-            const query = new URLSearchParams({
-                patientId: String(appointment.patientId),
-                doctorId: String(appointment.doctorId)
-            });
-            manageLink.href = `/pages/appointments.html?${query.toString()}`;
-            manageLink.textContent = 'Manage';
-            actionsCell.append(manageLink);
-
             if (appointment.status === 'Booked' && !appointment.visitId) {
+                const rescheduleBtn = document.createElement('button');
+                rescheduleBtn.type = 'button';
+                rescheduleBtn.className = 'button button--secondary button--small';
+                rescheduleBtn.textContent = 'Reschedule';
+                rescheduleBtn.addEventListener('click', () => openReschedule(appointment));
+                actionsCell.append(rescheduleBtn);
+
                 const cancelBtn = document.createElement('button');
                 cancelBtn.type = 'button';
                 cancelBtn.className = 'button button--danger button--small';
@@ -96,19 +177,103 @@ document.addEventListener('DOMContentLoaded', async () => {
                 actionsCell.append(cancelBtn);
             }
 
+            const matchingFollowUp = pendingFollowUps.find(
+                f => f.sourceAppointmentId === appointment.appointmentId
+            );
+            if (matchingFollowUp) {
+                const followUpBtn = document.createElement('a');
+                followUpBtn.className = 'button button--primary button--small';
+                followUpBtn.href = window.getFollowUpBookingUrl(matchingFollowUp);
+                followUpBtn.textContent = 'Book follow-up';
+                actionsCell.append(followUpBtn);
+            }
+
             row.append(actionsCell);
             appointmentsBody.append(row);
         });
     }
 
+    async function loadFollowUps() {
+        followUpsStatus.textContent = 'Loading follow-ups...';
+        followUpsStatus.classList.remove('status-message--error');
+        const items = await window.apiFetch('/api/follow-ups');
+        pendingFollowUps = Array.isArray(items) ? items : [];
+        renderFollowUps(pendingFollowUps);
+    }
+
     async function loadTodayAppointments() {
         appointmentsStatus.textContent = 'Loading today\'s appointments...';
         appointmentsStatus.classList.remove('status-message--error');
-        const { from, to } = todayBoundsUtc();
-        const query = new URLSearchParams({ from, to, page: '1', pageSize: '50' });
+        const today = window.getCairoTodayKey();
+        const query = new URLSearchParams({ date: today, page: '1', pageSize: '50' });
         const result = await window.apiFetch(`/api/appointments?${query.toString()}`);
         const items = result.items || [];
         renderAppointments(items, result.totalCount ?? items.length);
+    }
+
+    async function openReschedule(appointment) {
+        rescheduleTarget = appointment;
+        selectedRescheduleSlot = null;
+        $('reschedule-date').value = getCairoDateKey(appointment.startTime);
+        $('save-reschedule').disabled = true;
+        $('reschedule-dialog').showModal();
+        await loadRescheduleSlots();
+    }
+
+    async function loadRescheduleSlots() {
+        if (!rescheduleTarget) return;
+        selectedRescheduleSlot = null;
+        const saveButton = $('save-reschedule');
+        const list = $('reschedule-slots');
+        const date = $('reschedule-date').value;
+        list.textContent = '';
+        saveButton.disabled = true;
+        if (!date) return;
+
+        try {
+            const slots = await window.apiFetch(
+                `/api/doctors/${rescheduleTarget.doctorId}/availability?date=${encodeURIComponent(date)}&durationMinutes=${FIXED_DURATION_MINUTES}`
+            );
+            if (!slots || slots.length === 0) {
+                list.textContent = 'No available slots on this date.';
+                return;
+            }
+            slots.forEach(slot => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'slot-button';
+                button.textContent = `${formatTime(slot.start)} – ${formatTime(slot.end)}`;
+                button.addEventListener('click', () => {
+                    list.querySelectorAll('.slot-button').forEach(b => b.classList.remove('is-selected'));
+                    button.classList.add('is-selected');
+                    selectedRescheduleSlot = slot;
+                    saveButton.disabled = false;
+                });
+                list.append(button);
+            });
+        } catch (error) {
+            window.showToast(error.message || 'Unable to load available slots.', 'error');
+        }
+    }
+
+    async function saveReschedule() {
+        if (!rescheduleTarget || !selectedRescheduleSlot) return;
+        try {
+            await window.apiFetch(`/api/appointments/${rescheduleTarget.appointmentId}/reschedule`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    startTime: selectedRescheduleSlot.start,
+                    durationMinutes: FIXED_DURATION_MINUTES
+                })
+            });
+            $('reschedule-dialog').close();
+            window.showToast('Appointment rescheduled.');
+            rescheduleTarget = null;
+            await loadTodayAppointments();
+        } catch (error) {
+            window.showToast(error.message || 'Unable to reschedule appointment.', 'error');
+        }
     }
 
     async function cancelAppointment(appointment) {
@@ -128,6 +293,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
+    $('reschedule-date').addEventListener('change', loadRescheduleSlots);
+    $('close-reschedule').addEventListener('click', () => $('reschedule-dialog').close());
+    $('save-reschedule').addEventListener('click', saveReschedule);
+
     try {
         const user = await window.requireRole(['Staff']);
         $('staff-welcome').textContent = `Welcome, ${user.fullName || 'Staff'}`;
@@ -136,32 +305,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         statusMsg.hidden = true;
         content.hidden = false;
 
-        const [appointmentsResult, patientsResult, doctorsResult] = await Promise.allSettled([
-            loadTodayAppointments(),
-            window.apiFetch('/api/patients?page=1&pageSize=1'),
-            window.apiFetch('/api/doctors')
-        ]);
+        try {
+            await loadFollowUps();
+        } catch (err) {
+            followUpsBody.replaceChildren();
+            followUpsEmpty.hidden = true;
+            followUpsStatus.textContent = err?.message || 'Unable to load pending follow-ups.';
+            followUpsStatus.classList.add('status-message--error');
+        }
 
-        if (appointmentsResult.status === 'rejected') {
+        try {
+            await loadTodayAppointments();
+        } catch (err) {
             appointmentsBody.replaceChildren();
             appointmentsEmpty.hidden = true;
-            appointmentsStatus.textContent = appointmentsResult.reason?.message || 'Unable to load today\'s appointments.';
+            appointmentsStatus.textContent = err?.message || 'Unable to load today\'s appointments.';
             appointmentsStatus.classList.add('status-message--error');
-            $('stat-today-total').textContent = '—';
-            $('stat-today-scheduled').textContent = '—';
-        }
-
-        if (patientsResult.status === 'fulfilled') {
-            $('stat-total-patients').textContent = String(patientsResult.value.totalCount ?? 0);
-        } else {
-            $('stat-total-patients').textContent = '—';
-        }
-
-        if (doctorsResult.status === 'fulfilled') {
-            const list = Array.isArray(doctorsResult.value) ? doctorsResult.value : [];
-            $('stat-active-doctors').textContent = String(list.length);
-        } else {
-            $('stat-active-doctors').textContent = '—';
         }
     } catch (error) {
         if (error.status === 403 || error.status === 401) return;

@@ -10,7 +10,7 @@ namespace DentalClinic.Web.Controllers;
 
 // Thin controller: validates the HTTP side (roles, routes) and delegates everything else to VisitService.
 [ApiController]
-[Authorize(Roles = "Admin,Doctor,Staff")]   // Reading: everyone except patients
+[Authorize(Roles = "Admin,Doctor")]   // Medical privacy: Staff cannot access visit details
 public class VisitsController : ControllerBase
 {
     private readonly VisitService _visitService;
@@ -47,11 +47,6 @@ public class VisitsController : ControllerBase
     {
         if (!await _access.CanAccessPatientAsync(User, patientId, ct)) return Forbid();
         var visits = await _visitService.GetByPatientAsync(patientId, ct);
-        if (visits is not null && User.IsInRole("Doctor"))
-        {
-            var doctorId = await _access.GetDoctorIdAsync(User, ct);
-            visits = visits.Where(v => v.DoctorId == doctorId).ToList();
-        }
         return visits is null ? NotFound(new { message = "Patient not found." }) : Ok(visits);
     }
 
@@ -74,9 +69,10 @@ public class VisitsController : ControllerBase
     public async Task<ActionResult<VisitResponse>> GetById(int id, CancellationToken ct)
     {
         var visit = await _visitService.GetByIdAsync(id, ct);
-        if (visit is not null && User.IsInRole("Doctor") &&
-            visit.DoctorId != await _access.GetDoctorIdAsync(User, ct)) return Forbid();
-        return visit is null ? NotFound(new { message = "Visit not found." }) : Ok(visit);
+        if (visit is null) return NotFound(new { message = "Visit not found." });
+        if (User.IsInRole("Doctor") && !await _access.CanAccessPatientAsync(User, visit.PatientId, ct))
+            return Forbid();
+        return Ok(visit);
     }
 
     // POST /api/visits  -> writing is limited to Doctor and Admin
@@ -91,8 +87,6 @@ public class VisitsController : ControllerBase
             if (myDoctorId is null)
                 return StatusCode(StatusCodes.Status403Forbidden, new { message = "No doctor profile is linked to this account." });
             if (!await _access.CanAccessPatientAsync(User, request.PatientId, ct))
-                return Forbid();
-            if (request.AppointmentId is null && !await _access.HasPriorVisitAsync(request.PatientId, myDoctorId.Value, ct))
                 return Forbid();
             request.DoctorId = myDoctorId.Value;
         }

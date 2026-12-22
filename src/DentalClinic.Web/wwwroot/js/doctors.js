@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     let editingDoctor = null;
 
     try {
-        const user = await window.requireRole(['Admin', 'Doctor', 'Staff']);
+        const user = await window.requireRole(['Admin', 'Staff']);
         isAdmin = user.role === 'Admin';
         configureRoleUi(user.role);
         await loadDoctors();

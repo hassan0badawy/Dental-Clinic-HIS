@@ -19,9 +19,10 @@ public class UpdatePatientRequest
     [RegularExpression(@"^[0-9+() -]+$", ErrorMessage = "Phone may contain only digits, spaces, +, -, ( and ).")]
     public string Phone { get; set; } = string.Empty;
 
+    [Required]
     [StringLength(100)]
     [EmailAddress]
-    public string? Email { get; set; }
+    public string Email { get; set; } = string.Empty;
 
     [StringLength(10)]
     public string? Gender { get; set; }

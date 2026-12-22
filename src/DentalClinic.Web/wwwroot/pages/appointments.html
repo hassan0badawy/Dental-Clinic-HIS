@@ -6,7 +6,7 @@
     <title>Appointments — Denta Care HIS</title>
     <link rel="stylesheet" href="/css/layout.css?v=phase1-dash" />
     <link rel="stylesheet" href="/css/dashboard.css?v=phase1-dash" />
-    <link rel="stylesheet" href="/css/appointments.css?v=phase2-filters" />
+    <link rel="stylesheet" href="/css/appointments.css?v=staff-v1" />
 </head>
 <body>
 <div class="protected-content" hidden>
@@ -39,10 +39,6 @@
                 <a class="sidebar__link" data-staff-only-nav href="/pages/doctors.html">
                     <svg viewBox="0 0 24 24"><path d="M12 2a5 5 0 0 1 5 5v2a5 5 0 0 1-10 0V7a5 5 0 0 1 5-5z" /><path d="M4 21v-1a7 7 0 0 1 14 0v1" /></svg>
                     <span>Doctors Directory</span>
-                </a>
-                <a class="sidebar__link" data-doctor-only-nav href="/pages/doctor-profile.html" hidden>
-                    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg>
-                    <span>Doctor Profile</span>
                 </a>
                 <a class="sidebar__link" href="/pages/profile.html">
                     <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
@@ -83,7 +79,12 @@
                 <section class="panel" id="booking-panel">
                     <h2>Book appointment</h2>
                     <form id="booking-form" class="appointment-grid">
-                        <label>Patient<select id="patient-select" required></select></label>
+                        <div class="patient-picker">
+                            <label for="patient-search-input">Patient (search by name or phone)</label>
+                            <input id="patient-search-input" type="search" placeholder="Type name or phone..." autocomplete="off" />
+                            <input id="patient-select" type="hidden" />
+                            <div id="booking-patient-results" class="picker-results" hidden></div>
+                        </div>
                         <label>Doctor<select id="doctor-select" required></select></label>
                         <label>Date<input id="appointment-date" type="date" required></label>
                         <label>Duration<input id="duration-display" type="text" value="30 minutes" readonly disabled /></label>
@@ -97,21 +98,32 @@
                     <div class="panel__heading">
                         <div>
                             <h2 id="appointments-list-title">Appointments list</h2>
-                            <p class="muted">Filter by doctor or patient and browse pages.</p>
+                            <p class="muted">Filter by view, date, doctor, or patient.</p>
                         </div>
                         <div class="appointments-filters">
+                            <label id="filter-view-wrap">
+                                <span>View</span>
+                                <select id="filter-view" class="filter-select">
+                                    <option value="upcoming">Today &amp; Upcoming</option>
+                                    <option value="past">Past</option>
+                                </select>
+                            </label>
+                            <label id="filter-date-wrap">
+                                <span>Date</span>
+                                <input id="filter-date" type="date" class="filter-select" />
+                            </label>
                             <label id="filter-doctor-wrap">
                                 <span>Doctor</span>
                                 <select id="filter-doctor" class="filter-select">
                                     <option value="">All Doctors</option>
                                 </select>
                             </label>
-                            <label id="filter-patient-wrap">
-                                <span>Patient</span>
-                                <select id="filter-patient" class="filter-select">
-                                    <option value="">All Patients</option>
-                                </select>
-                            </label>
+                            <div id="filter-patient-wrap" class="patient-picker">
+                                <label for="filter-patient-search">Patient</label>
+                                <input id="filter-patient-search" type="search" class="filter-select" placeholder="Search name or phone..." autocomplete="off" />
+                                <input id="filter-patient" type="hidden" />
+                                <div id="filter-patient-results" class="picker-results" hidden></div>
+                            </div>
                             <button id="clear-filters-btn" class="button button--secondary button--small" type="button">Clear filters</button>
                         </div>
                     </div>
@@ -148,7 +160,7 @@
         </div>
     </div>
 </dialog>
-<script src="/js/common.js?v=phase2-staff-home"></script>
-<script src="/js/appointments.js?v=phase2-filters"></script>
+<script src="/js/common.js?v=staff-v1"></script>
+<script src="/js/appointments.js?v=staff-v1"></script>
 </body>
 </html>
