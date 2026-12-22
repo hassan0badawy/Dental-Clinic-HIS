@@ -175,15 +175,21 @@ img {
     gap: 10px;
     min-height: 50px;
     padding: 0 20px;
-    border: 1.5px dashed #cbdce8;
+    border: 1.5px solid #087bc1;
     border-radius: 14px;
-    background: #f4f8fb;
-    color: #6b859a;
+    background: #087bc1;
+    color: #fff;
     font-family: inherit;
     font-size: 15px;
     font-weight: 700;
-    cursor: not-allowed;
-    opacity: 0.9;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 150ms ease, transform 150ms ease;
+}
+
+.book-btn:hover {
+    transform: translateY(-2px);
+    background: #0568a9;
 }
 
 .coming-soon-pill {

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en" class="auth-pending">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Patient Portal — Denta Care</title>
+    <link rel="stylesheet" href="/css/layout.css?v=patient-portal-2" />
+    <link rel="stylesheet" href="/css/dashboard.css?v=patient-portal-2" />
+    <link rel="stylesheet" href="/css/register.css?v=patient-portal-2" />
+    <link rel="stylesheet" href="/css/visits.css?v=phase2-5" />
+    <link rel="stylesheet" href="/css/patient-files.css?v=1" />
+    <link rel="stylesheet" href="/css/patient-portal.css?v=patient-portal-4" />
+</head>
+<body class="patient-portal-page">
+<div class="protected-content" hidden>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <a class="sidebar__brand" href="/">
+                <img src="/img/tooth-logo.svg" alt="" />
+                <span class="sidebar__brand-text">
+                    <strong>Denta Care</strong>
+                    <small>Patient Portal</small>
+                </span>
+            </a>
+            <nav class="sidebar__nav" aria-label="Patient navigation">
+                <a class="sidebar__link is-active" data-dashboard-link href="/pages/patient-portal.html">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="5" rx="2" /><rect x="13" y="10" width="8" height="11" rx="2" /><rect x="3" y="13" width="8" height="8" rx="2" /></svg>
+                    <span>Overview</span>
+                </a>
+                <a class="sidebar__link" href="#patient-profile">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+                    <span>My profile</span>
+                </a>
+                <a class="sidebar__link" href="#patient-visits">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z" /><path d="M8 8h8M8 12h8M8 16h5" /></svg>
+                    <span>Visit history</span>
+                </a>
+                <a class="sidebar__link" href="#patient-files">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6l2 2h8v14H4z" /><path d="M8 12h8M8 16h6" /></svg>
+                    <span>Important files</span>
+                </a>
+            </nav>
+            <div class="sidebar__footer">
+                <div class="sidebar__user">
+                    <strong data-user-name>Patient</strong>
+                    <span data-user-role>Patient</span>
+                </div>
+                <button type="button" class="sidebar__link sidebar__logout" data-logout>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3" /><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" /></svg>
+                    <span>Sign out</span>
+                </button>
+            </div>
+        </aside>
+        <div class="sidebar-backdrop" data-sidebar-close></div>
+
+        <div class="app-main">
+            <header class="topbar">
+                <div class="topbar__left">
+                    <button class="sidebar-toggle" type="button" data-sidebar-toggle aria-label="Open navigation">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="18" x2="20" y2="18" /></svg>
+                    </button>
+                    <span class="topbar__title">Patient Portal</span>
+                </div>
+                <div class="topbar__actions">
+                    <span class="staff-greeting">Welcome, <strong data-user-name>Patient</strong></span>
+                    <span class="role-pill">Patient</span>
+                </div>
+            </header>
+
+            <main class="page-container">
+                <section class="page-heading page-heading--compact">
+                    <div>
+                        <p class="eyebrow">YOUR CLINIC ACCOUNT</p>
+                        <h1>Hello, <span id="patient-name">Patient</span></h1>
+                        <p class="muted">View your details and manage your appointments.</p>
+                    </div>
+                    <a class="button button--primary" href="#patient-booking">Book appointment</a>
+                </section>
+
+                <div id="portal-toast" class="portal-alert" role="alert" hidden></div>
+
+                <section id="patient-profile" class="panel patient-profile-panel">
+                    <div class="panel__heading">
+                        <div>
+                            <h2>My profile</h2>
+                            <p class="muted">Your personal and contact details.</p>
+                        </div>
+                        <button id="edit-profile" type="button" class="button button--secondary">Edit profile</button>
+                    </div>
+                    <div class="patient-profile-summary">
+                        <div class="patient-profile-avatar">
+                            <img id="patient-photo" alt="Your profile photo" hidden />
+                            <span id="patient-photo-placeholder" aria-hidden="true">DC</span>
+                        </div>
+                        <div class="profile-grid">
+                            <div class="profile-field"><span>Full name</span><strong id="profile-full-name">—</strong></div>
+                            <div class="profile-field"><span>Email</span><strong id="profile-email">—</strong></div>
+                            <div class="profile-field"><span>Phone</span><strong id="profile-phone">—</strong></div>
+                            <div class="profile-field"><span>Date of birth</span><strong id="profile-dob">—</strong></div>
+                            <div class="profile-field"><span>Gender</span><strong id="profile-gender">—</strong></div>
+                            <div class="profile-field"><span>Address</span><strong id="profile-address">—</strong></div>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="patient-dashboard-grid">
+                    <section id="patient-booking" class="panel">
+                        <div class="panel__heading">
+                            <div>
+                                <p class="eyebrow">SCHEDULE A VISIT</p>
+                                <h2>Book an appointment</h2>
+                            </div>
+                        </div>
+                        <div class="portal-form-grid">
+                            <div class="form-group">
+                                <label for="doctor-select">Doctor</label>
+                                <select id="doctor-select" required>
+                                    <option value="">Choose a doctor</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="appointment-date">Date</label>
+                                <input id="appointment-date" type="date" required />
+                            </div>
+                            <div class="form-group">
+                                <label for="duration-select">Duration</label>
+                                <select id="duration-select">
+                                    <option value="15">15 minutes</option>
+                                    <option value="30" selected>30 minutes</option>
+                                    <option value="45">45 minutes</option>
+                                    <option value="60">60 minutes</option>
+                                </select>
+                            </div>
+                        </div>
+                        <h3 class="portal-slots-title">Available times</h3>
+                        <div id="slot-list" class="portal-slots" aria-live="polite">
+                            <p class="portal-muted">Choose a doctor and date to see available times.</p>
+                        </div>
+                        <button type="button" id="book-button" class="button button--primary" disabled>Book appointment</button>
+                    </section>
+
+                    <section id="patient-appointments" class="panel">
+                        <div class="panel__heading">
+                            <div>
+                                <p class="eyebrow">YOUR SCHEDULE</p>
+                                <h2>My appointments</h2>
+                            </div>
+                        </div>
+                        <div id="appointments-list" class="portal-appointment-list" aria-live="polite"></div>
+                    </section>
+                </div>
+
+                <div class="patient-records-grid">
+                    <section id="patient-visits" class="panel patient-record-panel">
+                        <div class="panel__heading">
+                            <div>
+                                <p class="eyebrow">YOUR CARE HISTORY</p>
+                                <h2>Visit history <span id="visits-count" class="tabs__count" hidden></span></h2>
+                                <p class="muted">Your diagnoses, procedures and follow-up dates.</p>
+                            </div>
+                        </div>
+                        <div id="patient-visits-list" class="patient-visits-list" aria-live="polite">
+                            <p class="portal-muted">Loading visits...</p>
+                        </div>
+                    </section>
+
+                    <section id="patient-files" class="panel patient-record-panel">
+                        <div class="panel__heading">
+                            <div>
+                                <p class="eyebrow">YOUR DOCUMENTS</p>
+                                <h2>Important files <span id="files-count" class="tabs__count" hidden></span></h2>
+                                <p class="muted">Scans, reports and other files shared with you.</p>
+                            </div>
+                        </div>
+                        <div id="patient-files-list" class="patient-files__list" aria-live="polite">
+                            <p class="portal-muted">Loading files...</p>
+                        </div>
+                    </section>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <dialog id="profile-dialog" class="staff-modal patient-profile-dialog">
+        <form id="profile-form" class="staff-modal__body" enctype="multipart/form-data" novalidate>
+            <header class="staff-modal__header">
+                <div>
+                    <p class="eyebrow">ACCOUNT DETAILS</p>
+                    <h2>Edit profile</h2>
+                </div>
+                <button id="close-profile-dialog" class="button button--secondary" type="button">Close</button>
+            </header>
+            <p class="muted patient-signin-hint">Your email and phone are used to sign in to the patient portal.</p>
+            <div id="profile-form-message" class="form-message form-message--error" role="alert" hidden></div>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label for="edit-profile-fullname">Full name <span aria-hidden="true">*</span></label>
+                    <input id="edit-profile-fullname" name="FullName" type="text" minlength="2" maxlength="100" required />
+                    <small class="field-error" data-profile-error="FullName"></small>
+                </div>
+                <div class="form-field">
+                    <label for="edit-profile-dob">Date of birth <span aria-hidden="true">*</span></label>
+                    <input id="edit-profile-dob" name="DateOfBirth" type="date" required />
+                    <small class="field-error" data-profile-error="DateOfBirth"></small>
+                </div>
+                <div class="form-field">
+                    <label for="edit-profile-email">Email <span aria-hidden="true">*</span></label>
+                    <input id="edit-profile-email" name="Email" type="email" maxlength="100" required />
+                    <small class="field-error" data-profile-error="Email"></small>
+                </div>
+                <div class="form-field">
+                    <label for="edit-profile-phone">Phone <span aria-hidden="true">*</span></label>
+                    <input id="edit-profile-phone" name="Phone" type="tel" maxlength="20" pattern="[0-9+\(\)\- ]+" required />
+                    <small class="field-error" data-profile-error="Phone"></small>
+                </div>
+                <div class="form-field">
+                    <label for="edit-profile-gender">Gender <span aria-hidden="true">*</span></label>
+                    <select id="edit-profile-gender" name="Gender" required>
+                        <option value="">Choose</option>
+                        <option value="Female">Female</option>
+                        <option value="Male">Male</option>
+                        <option value="Other">Other</option>
+                    </select>
+                    <small class="field-error" data-profile-error="Gender"></small>
+                </div>
+                <div class="form-field">
+                    <label for="edit-profile-address">Address</label>
+                    <input id="edit-profile-address" name="Address" type="text" maxlength="255" />
+                    <small class="field-error" data-profile-error="Address"></small>
+                </div>
+                <div class="form-field form-field--wide photo-field">
+                    <div>
+                        <label for="edit-profile-photo">Profile photo</label>
+                        <p class="field-hint">JPG, PNG or WebP, up to 2 MB.</p>
+                        <input id="edit-profile-photo" class="photo-input" name="Photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                        <label class="photo-upload" for="edit-profile-photo">
+                            <span class="photo-upload__icon" aria-hidden="true">+</span>
+                            <span><strong>Choose a photo</strong><small>Upload a new profile photo</small></span>
+                        </label>
+                        <small class="field-error" data-profile-error="Photo"></small>
+                        <button id="remove-profile-photo" type="button" class="button button--secondary button--small">Remove photo</button>
+                    </div>
+                    <div class="photo-preview-wrap">
+                        <img id="profile-photo-preview" class="photo-preview" alt="Profile photo preview" hidden />
+                        <div id="profile-photo-preview-placeholder" class="photo-preview photo-preview--placeholder">No photo</div>
+                    </div>
+                    <input id="remove-photo-value" name="RemovePhoto" type="hidden" value="false" />
+                </div>
+            </div>
+            <div class="form-actions">
+                <button id="cancel-profile-edit" class="button button--secondary" type="button">Cancel</button>
+                <button id="save-profile" class="button button--primary" type="submit">Save changes</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="reschedule-dialog" class="staff-modal patient-reschedule-dialog">
+        <form method="dialog" class="staff-modal__body">
+            <header class="staff-modal__header">
+                <div>
+                    <p class="eyebrow">CHANGE YOUR VISIT</p>
+                    <h2>Reschedule appointment</h2>
+                </div>
+                <button type="button" id="close-reschedule" class="button button--secondary">Close</button>
+            </header>
+            <div class="portal-form-grid">
+                <div class="form-group">
+                    <label for="reschedule-date">New date</label>
+                    <input id="reschedule-date" type="date" required />
+                </div>
+                <div class="form-group">
+                    <label for="reschedule-duration">Duration</label>
+                    <select id="reschedule-duration">
+                        <option value="15">15 minutes</option>
+                        <option value="30">30 minutes</option>
+                        <option value="45">45 minutes</option>
+                        <option value="60">60 minutes</option>
+                    </select>
+                </div>
+            </div>
+            <h3 class="portal-slots-title">Available times with this doctor</h3>
+            <div id="reschedule-slots" class="portal-slots" aria-live="polite"></div>
+            <button type="button" id="save-reschedule" class="button button--primary" disabled>Save new time</button>
+        </form>
+    </dialog>
+</div>
+<script src="/js/common.js?v=patient-portal-2"></script>
+<script src="/js/patient-portal.js?v=patient-portal-3"></script>
+</body>
+</html>

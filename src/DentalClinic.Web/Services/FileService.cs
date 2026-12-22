@@ -89,6 +89,24 @@ public sealed class FileService
         var record = await _db.PatientFiles
             .AsNoTracking()
             .FirstOrDefaultAsync(f => f.PatientFileId == fileId, ct);
+        return OpenRecord(record);
+    }
+
+    public async Task<StoredFileContent?> OpenForPatientAsync(
+        int patientId,
+        int fileId,
+        CancellationToken ct = default)
+    {
+        var record = await _db.PatientFiles
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                file => file.PatientFileId == fileId && file.PatientId == patientId,
+                ct);
+        return OpenRecord(record);
+    }
+
+    private StoredFileContent? OpenRecord(PatientFile? record)
+    {
         if (record is null) return null;
 
         var path = ResolvePath(record.StoredFileName);

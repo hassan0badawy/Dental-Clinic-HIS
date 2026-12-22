@@ -1,0 +1,79 @@
+@baseUrl = http://localhost:5288
+@doctorId = 1
+@appointmentId = 1
+
+### Patient sign-in
+POST {{baseUrl}}/api/patient-auth/login
+Content-Type: application/json
+
+{
+  "email": "patient@example.test",
+  "phone": "+20 10 1234 5678",
+  "website": ""
+}
+
+### Patient sign-up (successful registration signs in)
+POST {{baseUrl}}/api/patient-auth/register
+Content-Type: multipart/form-data; boundary=PatientPortalBoundary
+
+--PatientPortalBoundary
+Content-Disposition: form-data; name="FullName"
+
+Example Patient
+--PatientPortalBoundary
+Content-Disposition: form-data; name="DateOfBirth"
+
+1990-04-12
+--PatientPortalBoundary
+Content-Disposition: form-data; name="Phone"
+
+01012345678
+--PatientPortalBoundary
+Content-Disposition: form-data; name="Email"
+
+patient@example.test
+--PatientPortalBoundary
+Content-Disposition: form-data; name="Gender"
+
+Other
+--PatientPortalBoundary
+Content-Disposition: form-data; name="Website"
+
+--PatientPortalBoundary--
+
+### Own profile
+GET {{baseUrl}}/api/patient-portal/me
+
+### Safe doctor list
+GET {{baseUrl}}/api/patient-portal/doctors
+
+### Available slots
+GET {{baseUrl}}/api/patient-portal/doctors/{{doctorId}}/availability?date=2027-01-02&durationMinutes=30
+
+### Own appointment list
+GET {{baseUrl}}/api/patient-portal/appointments
+
+### Book appointment (patient ID is taken from the cookie)
+POST {{baseUrl}}/api/patient-portal/appointments
+Content-Type: application/json
+
+{
+  "doctorId": {{doctorId}},
+  "startTime": "2027-01-02T08:00:00Z",
+  "durationMinutes": 30
+}
+
+### Read an owned appointment
+GET {{baseUrl}}/api/patient-portal/appointments/{{appointmentId}}
+
+### Reschedule an owned appointment
+PUT {{baseUrl}}/api/patient-portal/appointments/{{appointmentId}}/reschedule
+Content-Type: application/json
+
+{
+  "startTime": "2027-01-02T09:00:00Z",
+  "durationMinutes": 30
+}
+
+### Cancel an owned appointment
+POST {{baseUrl}}/api/patient-portal/appointments/{{appointmentId}}/cancel

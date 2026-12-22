@@ -33,7 +33,10 @@
         }
 
         if (response.status === 401) {
-            window.location.assign('/pages/login.html');
+            const signInPage = window.location.pathname.endsWith('/patient-portal.html')
+                ? '/pages/register-account.html'
+                : '/pages/login.html';
+            window.location.assign(signInPage);
             throw new ApiError('Your session has expired. Please sign in again.', 401, data);
         }
 
@@ -57,6 +60,9 @@
         }
         if (role === 'Staff') {
             return '/pages/patients.html';
+        }
+        if (role === 'Patient') {
+            return '/pages/patient-portal.html';
         }
         return '/pages/login.html';
     }
@@ -85,7 +91,7 @@
         const staffIconSvg = '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />';
         const docProfileIconSvg = '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" />';
 
-        if (nav) {
+        if (nav && user.role !== 'Patient') {
             let appointmentsLink = nav.querySelector('a[href="/pages/appointments.html"]');
             if (!appointmentsLink) {
                 appointmentsLink = createSidebarLink(
@@ -230,7 +236,10 @@
         try {
             await apiFetch('/api/auth/logout', { method: 'POST' });
         } finally {
-            window.location.assign('/pages/login.html');
+            const signInPage = window.location.pathname.endsWith('/patient-portal.html')
+                ? '/pages/register-account.html'
+                : '/pages/login.html';
+            window.location.assign(signInPage);
         }
     }
 
@@ -289,7 +298,12 @@
         const logoutBtn = event.target.closest('[data-logout]');
         if (logoutBtn) {
             logoutBtn.disabled = true;
-            logout().catch(() => window.location.assign('/pages/login.html'));
+            logout().catch(() => {
+                const signInPage = window.location.pathname.endsWith('/patient-portal.html')
+                    ? '/pages/register-account.html'
+                    : '/pages/login.html';
+                window.location.assign(signInPage);
+            });
             return;
         }
 
