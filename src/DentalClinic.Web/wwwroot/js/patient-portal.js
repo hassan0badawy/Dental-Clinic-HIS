@@ -47,10 +47,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('profile-dialog').addEventListener('close', clearPhotoPreviewUrl);
 
         setDateMinimums();
-        const initialSection = ['home', 'appointments', 'records', 'profile'].includes(location.hash.slice(1))
+        const sectionFromHash = () => ['home', 'appointments', 'records', 'profile'].includes(location.hash.slice(1))
             ? location.hash.slice(1)
             : 'home';
-        showSection(initialSection, false);
+        showSection(sectionFromHash(), false);
+        window.addEventListener('hashchange', () => {
+            showSection(sectionFromHash(), false);
+        });
 
         await Promise.all([
             loadProfile(),
@@ -67,15 +70,30 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 });
 
+const SECTION_TITLES = {
+    home: 'Home',
+    appointments: 'Appointments',
+    records: 'My Records',
+    profile: 'My Profile'
+};
+
 function showSection(name, updateHash = true) {
+    const safeName = SECTION_TITLES[name] ? name : 'home';
     document.querySelectorAll('[data-portal-panel]').forEach(panel => {
-        panel.hidden = panel.dataset.portalPanel !== name;
+        panel.hidden = panel.dataset.portalPanel !== safeName;
     });
     document.querySelectorAll('[data-portal-section]').forEach(link => {
-        link.classList.toggle('is-active', link.dataset.portalSection === name);
+        link.classList.toggle('is-active', link.dataset.portalSection === safeName);
     });
+    const topbarTitle = document.querySelector('.topbar__title');
+    if (topbarTitle) {
+        topbarTitle.textContent = SECTION_TITLES[safeName];
+    }
+    if (updateHash && location.hash !== `#${safeName}`) {
+        history.pushState(null, '', `#${safeName}`);
+    }
     if (updateHash) {
-        history.replaceState(null, '', `#${name}`);
+        window.scrollTo({ top: 0, behavior: 'instant' });
     }
 }
 

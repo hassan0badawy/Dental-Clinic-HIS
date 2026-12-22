@@ -29,7 +29,8 @@
     resize: vertical;
 }
 
-.patient-auth-container .tabs {
+.patient-auth-container .tabs,
+.patient-portal-page .tabs {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 6px;
@@ -40,7 +41,14 @@
     background: #e7f4fb;
 }
 
-.patient-auth-container .tabs__tab {
+.patient-portal-page .tabs {
+    display: inline-grid;
+    grid-template-columns: repeat(2, minmax(120px, 1fr));
+    margin-bottom: 14px;
+}
+
+.patient-auth-container .tabs__tab,
+.patient-portal-page .tabs__tab {
     appearance: none;
     min-height: 42px;
     padding: 10px 14px;
@@ -55,17 +63,26 @@
     transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
 }
 
-.patient-auth-container .tabs__tab:hover:not(.is-active) {
+.patient-portal-page .tabs__tab {
+    min-height: 36px;
+    padding: 7px 14px;
+    font-size: 13px;
+}
+
+.patient-auth-container .tabs__tab:hover:not(.is-active),
+.patient-portal-page .tabs__tab:hover:not(.is-active) {
     color: #0c4875;
     background: rgba(255, 255, 255, 0.55);
 }
 
-.patient-auth-container .tabs__tab:focus-visible {
+.patient-auth-container .tabs__tab:focus-visible,
+.patient-portal-page .tabs__tab:focus-visible {
     outline: none;
     box-shadow: 0 0 0 3px rgba(8, 123, 193, 0.22);
 }
 
-.patient-auth-container .tabs__tab.is-active {
+.patient-auth-container .tabs__tab.is-active,
+.patient-portal-page .tabs__tab.is-active {
     color: #086cae;
     background: #ffffff;
     font-weight: 750;
