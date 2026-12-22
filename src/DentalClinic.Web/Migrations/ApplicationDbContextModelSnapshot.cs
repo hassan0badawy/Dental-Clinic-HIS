@@ -446,6 +446,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime>("VisitDate")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<string>("VisitSource")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)");
+
                 b.Property<string>("VisitType")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -453,7 +458,9 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("VisitId");
 
-                b.HasIndex("AppointmentId");
+                b.HasIndex("AppointmentId")
+                    .IsUnique()
+                    .HasFilter("\"AppointmentID\" IS NOT NULL AND \"PreviousVisitID\" IS NULL AND \"Status\" <> 'Cancelled'");
 
                 b.HasIndex("DoctorId");
 
@@ -464,6 +471,10 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("Visit", t =>
                     {
+                        t.HasCheckConstraint("CK_Visit_Source", "\"VisitSource\" IN ('Scheduled','WalkIn')");
+
+                        t.HasCheckConstraint("CK_Visit_SourceAppointment", "(\"VisitSource\" = 'Scheduled' AND \"AppointmentID\" IS NOT NULL) OR (\"VisitSource\" = 'WalkIn' AND \"AppointmentID\" IS NULL)");
+
                         t.HasCheckConstraint("CK_Visit_Status", "\"Status\" IN ('InProgress','Completed','Cancelled')");
 
                         t.HasCheckConstraint("CK_Visit_Type", "\"VisitType\" IN ('Consultation','Treatment','FollowUp')");
@@ -541,7 +552,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("DentalClinic.Web.Models.Appointment", "Appointment")
                     .WithMany()
                     .HasForeignKey("AppointmentId")
-                    .OnDelete(DeleteBehavior.SetNull);
+                    .OnDelete(DeleteBehavior.NoAction);
 
                 b.HasOne("DentalClinic.Web.Models.Doctor", "Doctor")
                     .WithMany()

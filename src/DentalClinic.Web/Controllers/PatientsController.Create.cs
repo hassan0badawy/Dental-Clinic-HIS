@@ -9,6 +9,7 @@ namespace DentalClinic.Web.Controllers;
 public partial class PatientsController
 {
     [HttpPost]
+    [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin,Staff")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(5 * 1024 * 1024)]
     [RequestFormLimits(MultipartBodyLengthLimit = 5 * 1024 * 1024)]

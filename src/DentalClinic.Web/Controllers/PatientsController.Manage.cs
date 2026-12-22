@@ -15,22 +15,30 @@ public partial class PatientsController
         [FromQuery] string? search = null,
         CancellationToken cancellationToken = default)
     {
+        int? doctorId = null;
+        if (User.IsInRole("Doctor"))
+        {
+            doctorId = await _access.GetDoctorIdAsync(User, cancellationToken);
+            if (doctorId is null) return Forbid();
+        }
         var result = await _managementService.GetPagedAsync(
             Math.Max(page, 1),
             Math.Clamp(pageSize, 1, 50),
             search,
-            cancellationToken);
+            cancellationToken, doctorId);
         return Ok(result);
     }
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<PatientResponse>> GetById(int id, CancellationToken cancellationToken)
     {
+        if (!await _access.CanAccessPatientAsync(User, id, cancellationToken)) return Forbid();
         var patient = await _managementService.GetByIdAsync(id, cancellationToken);
         return patient is null ? NotFound() : Ok(patient);
     }
 
     [HttpPut("{id:int}")]
+    [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin,Staff")]
     [Consumes("multipart/form-data")]
     [RequestSizeLimit(5 * 1024 * 1024)]
     [RequestFormLimits(MultipartBodyLengthLimit = 5 * 1024 * 1024)]
@@ -55,6 +63,7 @@ public partial class PatientsController
     }
 
     [HttpDelete("{id:int}")]
+    [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin,Staff")]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         var deleted = await _managementService.DeleteAsync(id, cancellationToken);

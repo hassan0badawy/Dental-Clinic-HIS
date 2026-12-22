@@ -85,6 +85,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const newVisit = document.getElementById('new-visit');
         if (WRITE_ROLES.includes(user.role)) {
             newVisit.href = `/pages/visit.html?patientId=${encodeURIComponent(patient.patientId)}`;
+            newVisit.textContent = '+ Walk-in visit';
             newVisit.hidden = false;
         }
         document.getElementById('edit-patient').href =
@@ -130,10 +131,21 @@ document.addEventListener('DOMContentLoaded', async () => {
             const doctorCell = document.createElement('td');
             doctorCell.textContent = appointment.doctorName || '—';
             const statusCell = document.createElement('td');
-            statusCell.textContent = appointment.status;
+            statusCell.textContent = appointment.status === 'Booked' ? 'Scheduled' : appointment.status;
             const syncCell = document.createElement('td');
             syncCell.textContent = appointment.calendarSyncStatus;
-            row.append(dateCell, doctorCell, statusCell, syncCell);
+            const visitCell = document.createElement('td');
+            const usable = appointment.status === 'Booked' || appointment.status === 'Completed';
+            if (appointment.visitId || (usable && WRITE_ROLES.includes(user?.role))) {
+                const link = document.createElement('a');
+                link.className = 'button button--secondary button--small';
+                link.textContent = appointment.visitId ? 'Open visit' : 'Start Diagnosis';
+                link.href = appointment.visitId
+                    ? `/pages/visit.html?id=${appointment.visitId}`
+                    : `/pages/visit.html?patientId=${appointment.patientId}&appointmentId=${appointment.appointmentId}`;
+                visitCell.append(link);
+            }
+            row.append(dateCell, doctorCell, statusCell, syncCell, visitCell);
             body.append(row);
         });
     }

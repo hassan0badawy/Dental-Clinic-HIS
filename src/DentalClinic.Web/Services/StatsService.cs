@@ -28,6 +28,11 @@ public sealed class StatsService
         var totalStaff = await _db.Users.AsNoTracking()
             .CountAsync(u => u.Role == Role.Staff, ct);
         var totalAppointments = await _db.Appointments.AsNoTracking().CountAsync(ct);
+        var now = DateTime.UtcNow;
+        var upcomingAppointments = await _db.Appointments.AsNoTracking()
+            .CountAsync(a => a.Status == AppointmentStatus.Booked && a.StartTime >= now, ct);
+        var cancelledAppointments = await _db.Appointments.AsNoTracking()
+            .CountAsync(a => a.Status == AppointmentStatus.Cancelled, ct);
         var totalCompletedVisits = await _db.Visits.AsNoTracking()
             .CountAsync(
                 v => v.Status == VisitStatus.Completed
@@ -47,6 +52,8 @@ public sealed class StatsService
             ActiveDoctors = activeDoctors,
             TotalStaff = totalStaff,
             TotalAppointments = totalAppointments,
+            UpcomingAppointments = upcomingAppointments,
+            CancelledAppointments = cancelledAppointments,
             TotalCompletedVisits = totalCompletedVisits,
             UnreadContactMessages = unreadContactMessages,
             AppointmentsByStatus = appointmentsByStatus,

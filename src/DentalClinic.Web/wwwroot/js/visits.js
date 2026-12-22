@@ -148,6 +148,7 @@
                 el('p', 'visit-card__doctor', `${visit.doctorName ? `Dr. ${visit.doctorName.replace(/^Dr\.?\s*/i, '')}` : `Doctor #${visit.doctorId}`}${mine ? ' (you)' : ''}`));
             const badges = el('div', 'visit-card__badges');
             badges.append(
+                el('span', 'badge badge--type', visit.visitSource === 'Scheduled' ? 'Scheduled' : 'Walk-in'),
                 el('span', 'badge badge--type', TYPE_LABELS[visit.visitType] || visit.visitType),
                 el('span', `badge badge--${status.toLowerCase()}`, STATUS_LABELS[status] || status));
             if (visit.version > 1) badges.append(el('span', 'badge badge--amended', `Amended · v${visit.version}`));

@@ -423,6 +423,8 @@ async function initAdminDashboardPage() {
             setStat('stat-completed-visits', stats.totalCompletedVisits);
             setStat('stat-unread-messages', stats.unreadContactMessages);
             setStat('stat-appointments', stats.totalAppointments);
+            setStat('stat-upcoming', stats.upcomingAppointments);
+            setStat('stat-cancelled', stats.cancelledAppointments);
             setStat('stat-staff', stats.totalStaff);
 
             const doctorsSubEl = document.getElementById('stat-doctors-sub');

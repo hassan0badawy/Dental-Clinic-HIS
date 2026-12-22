@@ -14,6 +14,8 @@ namespace DentalClinic.Web.Services;
 //   2. Only an InProgress visit can be edited.
 //   3. Status can only go InProgress -> Completed / Cancelled (then it is locked).
 //   4. Completing a visit also completes its linked appointment.
+//   5. A Scheduled visit needs a matching appointment (same patient and doctor, not cancelled / no-show);
+//      a WalkIn visit has none. One visit per appointment.
 public sealed class VisitService
 {
     // EF Core database context (injected by ASP.NET - registered in Program.cs)
@@ -82,6 +84,7 @@ public sealed class VisitService
                 VisitId = v.VisitId,
                 PatientId = v.PatientId,
                 PatientName = v.Patient!.FullName,
+                VisitSource = v.VisitSource,
                 VisitType = v.VisitType,
                 Status = v.Status,
                 VisitDate = v.VisitDate,
@@ -150,23 +153,38 @@ public sealed class VisitService
 
         await EnsureDoctorExistsAsync(request.DoctorId, ct);
 
-        // If the visit comes from an appointment, that appointment must exist and belong to the same patient
-        if (request.AppointmentId is int apptId &&
-            !await _db.Appointments.AnyAsync(a => a.AppointmentId == apptId && a.PatientId == request.PatientId, ct))
+        var source = request.VisitSource
+            ?? (request.AppointmentId is null ? VisitSource.WalkIn : VisitSource.Scheduled);
+
+        if (source == VisitSource.WalkIn && request.AppointmentId is not null)
+            throw Invalid("AppointmentId", "A walk-in visit cannot be linked to an appointment.");
+
+        if (source == VisitSource.Scheduled)
         {
-            throw Invalid("AppointmentId", "Appointment not found for this patient.");
+            if (request.AppointmentId is not int apptId)
+                throw Invalid("AppointmentId", "A scheduled visit must be linked to an appointment.");
+            await EnsureAppointmentUsableAsync(apptId, request.PatientId, request.DoctorId, ct);
         }
 
         var visit = new Visit
         {
             PatientId = request.PatientId,
             AppointmentId = request.AppointmentId,
+            VisitSource = source,
             Status = VisitStatus.InProgress
         };
 
         ApplyFields(visit, request);
         _db.Visits.Add(visit);
-        await _db.SaveChangesAsync(ct);
+        try
+        {
+            await _db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException) when (visit.AppointmentId is not null)
+        {
+            // two requests at the same moment: the unique index rejects the second one
+            throw Invalid("AppointmentId", "This appointment already has a visit.");
+        }
         return ToResponse(visit, await GetDoctorNamesAsync(new[] { visit.DoctorId }, ct));
     }
 
@@ -182,6 +200,7 @@ public sealed class VisitService
             throw new VisitLockedException($"This visit is {visit.Status.ToString().ToLower()} and can no longer be edited.");
 
         await EnsureDoctorExistsAsync(request.DoctorId, ct);
+        EnsureScheduledDoctorUnchanged(visit, request.DoctorId);
         ApplyFields(visit, request);
         await _db.SaveChangesAsync(ct);
         return ToResponse(visit, await GetDoctorNamesAsync(new[] { visit.DoctorId }, ct));
@@ -209,10 +228,17 @@ public sealed class VisitService
 
         await EnsureDoctorExistsAsync(request.DoctorId, ct);
 
+        EnsureScheduledDoctorUnchanged(original, request.DoctorId);
+
+        // Amending a cancelled scheduled visit re-activates it: the appointment must still be free.
+        if (original.Status == VisitStatus.Cancelled && original.AppointmentId is int linkedId)
+            await EnsureAppointmentUsableAsync(linkedId, original.PatientId, request.DoctorId, ct);
+
         var amended = new Visit
         {
             PatientId = original.PatientId,
             AppointmentId = original.AppointmentId,
+            VisitSource = original.VisitSource,
             PreviousVisitId = original.VisitId,
             Version = original.Version + 1,
             AmendmentReason = reason,
@@ -318,6 +344,27 @@ public sealed class VisitService
 
     private static VisitValidationException Invalid(string field, string message) =>
         new(new Dictionary<string, string[]> { [field] = new[] { message } });
+
+    private async Task EnsureAppointmentUsableAsync(int appointmentId, int patientId, int doctorId, CancellationToken ct)
+    {
+        var appointment = await _db.Appointments.AsNoTracking()
+            .FirstOrDefaultAsync(a => a.AppointmentId == appointmentId, ct);
+
+        if (appointment is null || appointment.PatientId != patientId)
+            throw Invalid("AppointmentId", "Appointment not found for this patient.");
+        if (appointment.DoctorId != doctorId)
+            throw Invalid("DoctorId", "The visit doctor must be the doctor assigned to the appointment.");
+        if (appointment.Status is AppointmentStatus.Cancelled or AppointmentStatus.NoShow)
+            throw Invalid("AppointmentId", "A visit cannot be created from a cancelled or no-show appointment.");
+        if (await _db.Visits.AnyAsync(v => v.AppointmentId == appointmentId && v.Status != VisitStatus.Cancelled, ct))
+            throw Invalid("AppointmentId", "This appointment already has a visit.");
+    }
+
+    private static void EnsureScheduledDoctorUnchanged(Visit visit, int doctorId)
+    {
+        if (visit.AppointmentId is not null && visit.DoctorId != doctorId)
+            throw Invalid("DoctorId", "The doctor of a scheduled visit is fixed by its appointment.");
+    }
 
     private async Task EnsureDoctorExistsAsync(int doctorId, CancellationToken ct)
     {

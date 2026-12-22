@@ -31,7 +31,7 @@ public partial class _20261220215957_RealAppointmentScheduling : Migration
             type: "character varying(20)",
             maxLength: 20,
             nullable: false,
-            defaultValue: "");
+            defaultValue: "NotSynced");
 
         migrationBuilder.AddColumn<string>(
             name: "Notes",

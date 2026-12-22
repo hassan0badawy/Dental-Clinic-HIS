@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Data;
+using System.Data.Common;
 using DentalClinic.Web.Data;
 using DentalClinic.Web.DTOs;
 using DentalClinic.Web.Models;
@@ -53,8 +54,10 @@ public sealed class AppointmentService
 
         var total = await query.CountAsync(ct);
         var items = await query.OrderBy(a => a.StartTime).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+        var responses = items.Select(ToResponse).ToList();
+        await AttachVisitIdsAsync(responses, ct);
         return new PagedResult<AppointmentResponse>(
-            items.Select(ToResponse).ToList(),
+            responses,
             page,
             pageSize,
             total,
@@ -66,7 +69,10 @@ public sealed class AppointmentService
         var appointment = await _db.Appointments.AsNoTracking()
             .Include(a => a.Patient).Include(a => a.Doctor).ThenInclude(d => d.User)
             .FirstOrDefaultAsync(a => a.AppointmentId == id, ct);
-        return appointment is null ? null : ToResponse(appointment);
+        if (appointment is null) return null;
+        var response = ToResponse(appointment);
+        await AttachVisitIdsAsync([response], ct);
+        return response;
     }
 
     public async Task<List<AppointmentResponse>> GetByPatientAsync(int patientId, CancellationToken ct)
@@ -79,7 +85,9 @@ public sealed class AppointmentService
             .ThenByDescending(a => a.AppointmentId)
             .ToListAsync(ct);
 
-        return appointments.Select(ToResponse).ToList();
+        var responses = appointments.Select(ToResponse).ToList();
+        await AttachVisitIdsAsync(responses, ct);
+        return responses;
     }
 
     public async Task<int?> GetDoctorIdForUserAsync(int userId, CancellationToken ct)
@@ -126,7 +134,7 @@ public sealed class AppointmentService
             appointment.Doctor = doctor;
             return ToResponse(appointment);
         }
-        catch (DbUpdateException)
+        catch (Exception ex) when (IsWriteConflict(ex))
         {
             throw new AppointmentConflictException("The appointment could not be booked because of a scheduling conflict.");
         }
@@ -143,6 +151,7 @@ public sealed class AppointmentService
         if (appointment is null) return null;
         if (appointment.Status != AppointmentStatus.Booked)
             throw new AppointmentConflictException("Only booked appointments can be rescheduled.");
+        await EnsureNoActiveVisitAsync(id, ct);
 
         var duration = request.DurationMinutes ?? (int)(appointment.EndTime - appointment.StartTime).TotalMinutes;
         ValidateDuration(duration);
@@ -166,7 +175,7 @@ public sealed class AppointmentService
             appointment.Patient ??= await _db.Patients.FindAsync([appointment.PatientId], ct);
             return ToResponse(appointment);
         }
-        catch (DbUpdateException)
+        catch (Exception ex) when (IsWriteConflict(ex))
         {
             throw new AppointmentConflictException("The appointment could not be rescheduled because of a scheduling conflict.");
         }
@@ -183,26 +192,11 @@ public sealed class AppointmentService
         if (appointment is null) return null;
         if (appointment.Status != AppointmentStatus.Booked)
             throw new AppointmentConflictException("Only booked appointments can be cancelled.");
+        await EnsureNoActiveVisitAsync(id, ct);
 
         appointment.Status = AppointmentStatus.Cancelled;
         await _db.SaveChangesAsync(ct);
-        if (!string.IsNullOrWhiteSpace(appointment.Doctor?.CalendarId) && !string.IsNullOrWhiteSpace(appointment.GoogleEventId))
-        {
-            var result = await CalendarWithRetryAsync(() =>
-                _calendar.DeleteEventAsync(appointment.Doctor.CalendarId, appointment.GoogleEventId, ct));
-            if (!result.Success)
-            {
-                appointment.CalendarSyncStatus = CalendarSyncStatus.Failed;
-                appointment.CalendarSyncError = "Calendar cancellation failed.";
-            }
-            else
-            {
-                appointment.GoogleEventId = null;
-                appointment.CalendarSyncStatus = CalendarSyncStatus.Synced;
-                appointment.CalendarSyncError = null;
-            }
-            await _db.SaveChangesAsync(ct);
-        }
+        await SyncDeleteAsync(appointment, ct);
         return ToResponse(appointment);
     }
 
@@ -218,6 +212,9 @@ public sealed class AppointmentService
         if (ToUtc(DateTime.UtcNow) < appointment.StartTime)
             throw new AppointmentConflictException("The appointment cannot be completed or marked as no-show before its start time.");
 
+        if (request.Status == AppointmentStatus.NoShow)
+            await EnsureNoActiveVisitAsync(id, ct);
+
         appointment.Status = request.Status;
         await _db.SaveChangesAsync(ct);
         return ToResponse(appointment);
@@ -230,7 +227,11 @@ public sealed class AppointmentService
         if (appointment is null) return null;
         if (string.IsNullOrWhiteSpace(appointment.Doctor.CalendarId))
             throw Invalid("CalendarId", "The doctor does not have a calendar configured.");
-        await SyncUpdateAsync(appointment, ct);
+        // A cancelled appointment must never get its event back.
+        if (appointment.Status == AppointmentStatus.Cancelled)
+            await SyncDeleteAsync(appointment, ct);
+        else
+            await SyncUpdateAsync(appointment, ct);
         await _db.Entry(appointment).ReloadAsync(ct);
         return ToResponse(appointment);
     }
@@ -359,10 +360,66 @@ public sealed class AppointmentService
             return;
         }
         var title = $"Appointment - {patientName}";
-        var result = await CalendarWithRetryAsync(() =>
-            _calendar.CreateEventAsync(doctor.CalendarId, title, appointment.StartTime, appointment.EndTime, ct));
+        var result = await CalendarWithRetryAsync(token =>
+            _calendar.CreateEventAsync(doctor.CalendarId, title, appointment.StartTime, appointment.EndTime, token), ct);
         ApplyCalendarResult(appointment, result);
         await _db.SaveChangesAsync(ct);
+    }
+
+    private async Task SyncDeleteAsync(Appointment appointment, CancellationToken ct)
+    {
+        var calendarId = appointment.Doctor?.CalendarId;
+        if (!string.IsNullOrWhiteSpace(appointment.GoogleEventId))
+        {
+            if (string.IsNullOrWhiteSpace(calendarId)) return;
+            var eventId = appointment.GoogleEventId;
+            var result = await CalendarWithRetryAsync(token => _calendar.DeleteEventAsync(calendarId, eventId, token), ct);
+            if (!result.Success)
+            {
+                appointment.CalendarSyncStatus = CalendarSyncStatus.Failed;
+                appointment.CalendarSyncError = "Calendar cancellation failed.";
+                await _db.SaveChangesAsync(ct);
+                return;
+            }
+            appointment.GoogleEventId = null;
+            appointment.CalendarSyncStatus = CalendarSyncStatus.Synced;
+        }
+        else
+        {
+            // no event was ever created: nothing to delete
+            appointment.CalendarSyncStatus = CalendarSyncStatus.NotSynced;
+        }
+        appointment.CalendarSyncError = null;
+        await _db.SaveChangesAsync(ct);
+    }
+
+    private async Task EnsureNoActiveVisitAsync(int appointmentId, CancellationToken ct)
+    {
+        if (await _db.Visits.AnyAsync(v => v.AppointmentId == appointmentId && v.Status != VisitStatus.Cancelled, ct))
+            throw new AppointmentConflictException("This appointment already has a visit and can no longer be changed.");
+    }
+
+    private async Task AttachVisitIdsAsync(IReadOnlyCollection<AppointmentResponse> responses, CancellationToken ct)
+    {
+        var ids = responses.Select(r => r.AppointmentId).ToList();
+        var visits = await _db.Visits.AsNoTracking()
+            .Where(v => v.AppointmentId != null && ids.Contains(v.AppointmentId.Value)
+                        && v.Status != VisitStatus.Cancelled
+                        && !_db.Visits.Any(newer => newer.PreviousVisitId == v.VisitId))
+            .Select(v => new { AppointmentId = v.AppointmentId!.Value, v.VisitId })
+            .ToListAsync(ct);
+        foreach (var response in responses)
+            response.VisitId = visits.FirstOrDefault(v => v.AppointmentId == response.AppointmentId)?.VisitId;
+    }
+
+    private static bool IsWriteConflict(Exception exception)
+    {
+        for (Exception? e = exception; e is not null; e = e.InnerException)
+        {
+            // 40001 = PostgreSQL serialization failure (two bookings at the same moment)
+            if (e is DbUpdateException || e is DbException { SqlState: "40001" }) return true;
+        }
+        return false;
     }
 
     private async Task SyncUpdateAsync(Appointment appointment, CancellationToken ct)
@@ -378,40 +435,38 @@ public sealed class AppointmentService
         CalendarResult result;
         if (!string.IsNullOrWhiteSpace(appointment.GoogleEventId))
         {
-            result = await CalendarWithRetryAsync(() =>
-                _calendar.UpdateEventAsync(appointment.Doctor.CalendarId, appointment.GoogleEventId, title, appointment.StartTime, appointment.EndTime, ct));
+            result = await CalendarWithRetryAsync(token =>
+                _calendar.UpdateEventAsync(appointment.Doctor.CalendarId!, appointment.GoogleEventId!, title, appointment.StartTime, appointment.EndTime, token), ct);
         }
         else
         {
-            result = await CalendarWithRetryAsync(() =>
-                _calendar.CreateEventAsync(appointment.Doctor.CalendarId, title, appointment.StartTime, appointment.EndTime, ct));
+            result = await CalendarWithRetryAsync(token =>
+                _calendar.CreateEventAsync(appointment.Doctor.CalendarId!, title, appointment.StartTime, appointment.EndTime, token), ct);
         }
         ApplyCalendarResult(appointment, result);
         await _db.SaveChangesAsync(ct);
     }
 
-    private async Task<CalendarResult> CalendarWithRetryAsync(Func<Task<CalendarResult>> action)
+    // Two attempts, 10 seconds each.
+    private async Task<CalendarResult> CalendarWithRetryAsync(
+        Func<CancellationToken, Task<CalendarResult>> action, CancellationToken ct)
     {
-        try
+        var last = CalendarResult.Fail("Calendar service unavailable.");
+        for (var attempt = 1; attempt <= 2; attempt++)
         {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            var result = await action();
-            if (result.Success) return result;
+            try
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                timeout.CancelAfter(TimeSpan.FromSeconds(10));
+                last = await action(timeout.Token);
+                if (last.Success) return last;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Calendar operation failed on attempt {Attempt}.", attempt);
+            }
         }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Calendar operation failed on first attempt.");
-        }
-        try
-        {
-            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            return await action();
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Calendar operation failed after retry.");
-            return CalendarResult.Fail("Calendar service unavailable.");
-        }
+        return last;
     }
 
     private static void ApplyCalendarResult(Appointment appointment, CalendarResult result)

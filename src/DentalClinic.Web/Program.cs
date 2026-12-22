@@ -55,6 +55,7 @@ builder.Services.AddScoped<PatientRegistrationService>();
 builder.Services.AddScoped<PatientManagementService>();
 builder.Services.AddScoped<IPatientPortalService, PatientPortalService>();
 builder.Services.AddScoped<FileService>(); // P4
+builder.Services.AddScoped<DoctorPatientAccessService>();
 builder.Services.AddScoped<VisitService>(); // P3
 builder.Services.AddScoped<StatsService>(); // P5
 builder.Services.AddScoped<ContactService>(); // P5
@@ -185,6 +186,27 @@ app.Use(async (context, next) =>
             : "/pages/login.html";
         context.Response.Redirect(loginPage);
         return;
+    }
+
+    await next();
+});
+
+// Patient photos are medical data: only signed-in clinic staff may open them.
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/uploads"))
+    {
+        var user = context.User;
+        if (user.Identity?.IsAuthenticated != true)
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+        if (!user.IsInRole(nameof(Role.Admin)) && !user.IsInRole(nameof(Role.Doctor)) && !user.IsInRole(nameof(Role.Staff)))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
     }
 
     await next();

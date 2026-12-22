@@ -70,6 +70,11 @@ public sealed class GoogleCalendarService : ICalendarService
             await _service.Events.Delete(calendarId, eventId).ExecuteAsync(ct);
             return CalendarResult.Ok();
         }
+        catch (Google.GoogleApiException ex) when (ex.HttpStatusCode is System.Net.HttpStatusCode.NotFound
+                                                   or System.Net.HttpStatusCode.Gone)
+        {
+            return CalendarResult.Ok();   // already deleted: the goal is reached
+        }
         catch (Exception)
         {
             return CalendarResult.Fail("Google Calendar event could not be deleted.");

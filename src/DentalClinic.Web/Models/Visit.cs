@@ -21,6 +21,7 @@ namespace DentalClinic.Web.Models
         public int? AppointmentId { get; set; }
         public Appointment? Appointment { get; set; }
 
+        public VisitSource VisitSource { get; set; } = VisitSource.WalkIn;
         public VisitType VisitType { get; set; }
         public VisitStatus Status { get; set; } = VisitStatus.InProgress;
         public DateTime VisitDate { get; set; } = DateTime.UtcNow;

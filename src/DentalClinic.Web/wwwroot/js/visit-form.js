@@ -104,6 +104,20 @@ document.addEventListener('DOMContentLoaded', async () => {
             source = await window.apiFetch(`/api/visits/${amendId}`);
             patientId = source.patientId;
         }
+        // Scheduled visit: the appointment decides the patient and the doctor (no manual typing)
+        let appointment = null;
+        if (!visitId && !amendId && appointmentId) {
+            appointment = await window.apiFetch(`/api/appointments/${appointmentId}`);
+            if (appointment.visitId) {
+                window.location.replace(`/pages/visit.html?id=${appointment.visitId}`);
+                return;
+            }
+            if (appointment.status === 'Cancelled' || appointment.status === 'NoShow') {
+                showError('A visit cannot be created from a cancelled or no-show appointment.');
+                return;
+            }
+            patientId = appointment.patientId;
+        }
         if (!patientId) {
             showError('A valid patient or visit is required.');
             return;
@@ -120,7 +134,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         $('visit-subtitle').textContent = `Patient: ${patient.fullName} (#${patient.patientId})`;
 
         const subject = visit || source;
-        await loadDoctors(subject ? subject.doctorId : myDoctorId);
+        await loadDoctors(subject ? subject.doctorId : appointment ? appointment.doctorId : myDoctorId);
 
         // Admin can edit/amend any visit; a doctor only their own
         const ownsSubject = !subject
@@ -132,6 +146,16 @@ document.addEventListener('DOMContentLoaded', async () => {
             $('doctor-hint').textContent = 'Visits are recorded under your name.';
             $('doctor-hint').hidden = false;
         }
+
+        if (subject?.appointmentId || appointment) {
+            $('doctor').disabled = true;
+            $('doctor-hint').textContent = 'Set by the appointment.';
+            $('doctor-hint').hidden = false;
+        }
+        const visitSource = subject ? subject.visitSource : appointment ? 'Scheduled' : 'WalkIn';
+        const sourceBadge = document.createElement('span');
+        sourceBadge.className = 'badge badge--type';
+        sourceBadge.textContent = visitSource === 'Scheduled' ? 'Scheduled' : 'Walk-in';
 
         if (source) {
             if (!ownsSubject) {
@@ -233,6 +257,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             $('cancel-link').textContent = 'Back';
         }
 
+        $('visit-badges').prepend(sourceBadge);
         $('save-btn').textContent = amending ? 'Save new version' : 'Save visit';
         $('complete-btn').textContent = amending ? 'Save version & complete' : 'Save & complete';
         $('visit-flow-hint').hidden = readOnly;
@@ -338,6 +363,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         } else if (!visitId) {
             payload.patientId = patientId;
             payload.appointmentId = appointmentId;
+            payload.visitSource = appointmentId ? 'Scheduled' : 'WalkIn';
         }
 
         const buttons = [$('save-btn'), $('complete-btn')];

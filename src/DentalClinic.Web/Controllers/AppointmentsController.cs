@@ -106,9 +106,13 @@ public sealed class AppointmentsController : ControllerBase
     }
 
     [HttpPost("{id:int}/resync")]
-    [Authorize(Roles = "Admin,Staff")]
+    [Authorize(Roles = "Admin,Doctor,Staff")]
     public async Task<IActionResult> Resync(int id, CancellationToken ct)
     {
+        var existing = await _appointments.GetByIdAsync(id, ct);
+        if (existing is null) return NotFound(new { message = "Appointment not found." });
+        var denied = await EnsureDoctorAccessAsync(existing, ct);
+        if (denied is not null) return denied;
         try
         {
             var result = await _appointments.ReSyncAsync(id, ct);

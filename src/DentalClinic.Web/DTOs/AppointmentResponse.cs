@@ -17,6 +17,8 @@ public sealed class AppointmentResponse
     public CalendarSyncStatus CalendarSyncStatus { get; init; }
     public string? CalendarSyncError { get; init; }
     public DateTime CreatedAt { get; init; }
+    // The visit recorded for this appointment (latest non-cancelled version), if any.
+    public int? VisitId { get; set; }
 }
 
 public sealed class UpdateAppointmentStatusRequest
