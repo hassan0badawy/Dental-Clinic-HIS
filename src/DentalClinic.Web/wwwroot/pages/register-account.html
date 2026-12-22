@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Patient Portal — Denta Care</title>
+    <link rel="stylesheet" href="/css/login.css?v=patient-portal-1" />
+    <link rel="stylesheet" href="/css/patient-portal.css?v=patient-portal-3" />
+</head>
+<body class="patient-auth-body">
+<div class="login-orb login-orb--top" aria-hidden="true"></div>
+<div class="login-orb login-orb--bottom" aria-hidden="true"></div>
+<a class="login-brand" href="/" aria-label="Denta Care home">
+    <img src="/img/tooth-logo.svg" alt="" />
+    <span>Denta Care <small>PATIENT PORTAL</small></span>
+</a>
+<main class="login-container patient-auth-container">
+    <section class="login-card">
+        <a class="login-back" href="/">← Back to home</a>
+        <header class="login-header">
+            <img class="login-tooth" src="/img/tooth-logo.svg" alt="" />
+            <span class="clinic-badge">PATIENT PORTAL</span>
+            <h1 id="portal-title">Welcome back</h1>
+            <p id="portal-description">Sign in with the email and phone number registered with the clinic.</p>
+        </header>
+
+        <div id="portal-message" class="error-message" role="alert" hidden></div>
+
+        <form id="patient-login-form" novalidate>
+            <div class="form-group">
+                <label for="login-email">Email</label>
+                <input id="login-email" name="Email" type="email" required maxlength="100"
+                       autocomplete="email" placeholder="you@example.com" />
+            </div>
+            <div class="form-group">
+                <label for="login-phone">Phone</label>
+                <input id="login-phone" name="Phone" type="tel" required maxlength="20"
+                       autocomplete="tel" pattern="[0-9+\(\)\- ]+" placeholder="01012345678" />
+            </div>
+            <div class="portal-honeypot" aria-hidden="true">
+                <label for="login-website">Leave this field empty</label>
+                <input id="login-website" name="Website" type="text" tabindex="-1" autocomplete="off" />
+            </div>
+            <button type="submit" id="patient-login-submit" class="btn-primary">Sign in</button>
+        </form>
+
+        <form id="patient-signup-form" hidden novalidate>
+            <div class="portal-form-grid">
+                <div class="form-group">
+                    <label for="signup-name">Full name *</label>
+                    <input id="signup-name" name="FullName" type="text" required minlength="2" maxlength="100"
+                           autocomplete="name" />
+                </div>
+                <div class="form-group">
+                    <label for="signup-date">Date of birth *</label>
+                    <input id="signup-date" name="DateOfBirth" type="date" required min="1900-01-01" />
+                </div>
+                <div class="form-group">
+                    <label for="signup-phone">Phone *</label>
+                    <input id="signup-phone" name="Phone" type="tel" required maxlength="20"
+                           pattern="[0-9+\(\)\- ]+" autocomplete="tel" />
+                </div>
+                <div class="form-group">
+                    <label for="signup-email">Email *</label>
+                    <input id="signup-email" name="Email" type="email" required maxlength="100" autocomplete="email" />
+                </div>
+                <div class="form-group">
+                    <label for="signup-gender">Gender *</label>
+                    <select id="signup-gender" name="Gender" required>
+                        <option value="">Select gender</option>
+                        <option value="Female">Female</option>
+                        <option value="Male">Male</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="signup-photo">Photo (optional)</label>
+                    <input id="signup-photo" name="Photo" type="file"
+                           accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" />
+                </div>
+                <div class="form-group portal-form-wide">
+                    <label for="signup-address">Address (optional)</label>
+                    <textarea id="signup-address" name="Address" rows="2" maxlength="255"
+                              autocomplete="street-address"></textarea>
+                </div>
+                <div class="portal-honeypot" aria-hidden="true">
+                    <label for="signup-website">Leave this field empty</label>
+                    <input id="signup-website" name="Website" type="text" tabindex="-1" autocomplete="off" />
+                </div>
+            </div>
+            <button type="submit" id="patient-signup-submit" class="btn-primary">Create account</button>
+        </form>
+
+        <p class="login-footnote" id="portal-footnote">
+            Email and phone sign-in is a simplified option. For production, the clinic should use email verification or an OTP.
+        </p>
+    </section>
+</main>
+<script src="/js/patient-auth.js?v=patient-portal-1"></script>
+</body>
+</html>

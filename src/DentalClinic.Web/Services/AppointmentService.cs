@@ -8,14 +8,15 @@ using DentalClinic.Web.Models.Enums;
 using DentalClinic.Web.Services.Calendar;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
 
 namespace DentalClinic.Web.Services;
 
 public sealed class SchedulingOptions
 {
     public string WorkingHoursStart { get; set; } = "09:00";
-    public string WorkingHoursEnd { get; set; } = "17:00";
-    public int SlotLengthMinutes { get; set; } = 30;
+    public string WorkingHoursEnd { get; set; } = "16:30";
+    public int SlotLengthMinutes { get; set; } = 15;
     public string[] WorkingDays { get; set; } =
         [nameof(DayOfWeek.Saturday), nameof(DayOfWeek.Sunday), nameof(DayOfWeek.Monday),
          nameof(DayOfWeek.Tuesday), nameof(DayOfWeek.Wednesday), nameof(DayOfWeek.Thursday)];
@@ -108,6 +109,8 @@ public sealed class AppointmentService
         await using var transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         try
         {
+            await EnsureDailyAppointmentLimitAsync(
+                request.PatientId, request.DoctorId, startUtc, null, ct);
             await EnsureNoConflictsAsync(request.PatientId, request.DoctorId, startUtc, startUtc.AddMinutes(duration), null, ct);
             var appointment = new Appointment
             {
@@ -135,6 +138,10 @@ public sealed class AppointmentService
         {
             throw new AppointmentConflictException("The appointment could not be booked because of a scheduling conflict.");
         }
+        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.SerializationFailure)
+        {
+            throw new AppointmentConflictException("The appointment could not be booked because of a scheduling conflict.");
+        }
     }
 
     public async Task<AppointmentResponse?> RescheduleAsync(int id, RescheduleRequest request, CancellationToken ct = default)
@@ -154,6 +161,8 @@ public sealed class AppointmentService
         await using var transaction = await _db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         try
         {
+            await EnsureDailyAppointmentLimitAsync(
+                appointment.PatientId, appointment.DoctorId, startUtc, appointment.AppointmentId, ct);
             await EnsureNoConflictsAsync(appointment.PatientId, appointment.DoctorId, startUtc,
                 startUtc.AddMinutes(duration), appointment.AppointmentId, ct);
             appointment.StartTime = startUtc;
@@ -167,6 +176,10 @@ public sealed class AppointmentService
             return ToResponse(appointment);
         }
         catch (Exception ex) when (IsWriteConflict(ex))
+        {
+            throw new AppointmentConflictException("The appointment could not be rescheduled because of a scheduling conflict.");
+        }
+        catch (PostgresException exception) when (exception.SqlState == PostgresErrorCodes.SerializationFailure)
         {
             throw new AppointmentConflictException("The appointment could not be rescheduled because of a scheduling conflict.");
         }
@@ -242,7 +255,7 @@ public sealed class AppointmentService
         var endUtc = TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(localDate.Add(endTime), DateTimeKind.Unspecified), localZone);
         if (!IsWorkingDay(localDate.DayOfWeek)) return [];
 
-        var slotLength = _options.SlotLengthMinutes > 0 ? _options.SlotLengthMinutes : 30;
+        var slotLength = _options.SlotLengthMinutes > 0 ? _options.SlotLengthMinutes : 15;
         var duration = durationMinutes ?? slotLength;
         ValidateDuration(duration);
         var booked = await _db.Appointments.AsNoTracking()
@@ -280,7 +293,7 @@ public sealed class AppointmentService
         if (start < workStart || end > workEnd)
             throw Invalid("StartTime", "Appointment is outside working hours.");
         var offsetFromStart = start - workStart;
-        var slotLength = _options.SlotLengthMinutes > 0 ? _options.SlotLengthMinutes : 30;
+        var slotLength = _options.SlotLengthMinutes > 0 ? _options.SlotLengthMinutes : 15;
         if (slotLength <= 0 || offsetFromStart.Ticks % TimeSpan.FromMinutes(slotLength).Ticks != 0)
             throw Invalid("StartTime", "Start time must align to the scheduling slot grid.");
     }
@@ -298,6 +311,43 @@ public sealed class AppointmentService
                         && a.StartTime < end && start < a.EndTime)
             .AnyAsync(ct);
         if (patientConflict) throw new AppointmentConflictException("The patient already has an overlapping appointment.");
+    }
+
+    private async Task EnsureDailyAppointmentLimitAsync(
+        int patientId,
+        int doctorId,
+        DateTime startUtc,
+        int? excludeId,
+        CancellationToken ct)
+    {
+        var zone = GetTimeZone();
+        var localDate = TimeZoneInfo.ConvertTimeFromUtc(
+            DateTime.SpecifyKind(startUtc, DateTimeKind.Utc), zone).Date;
+        var localStart = DateTime.SpecifyKind(localDate, DateTimeKind.Unspecified);
+        var utcStart = TimeZoneInfo.ConvertTimeToUtc(localStart, zone);
+        var utcEnd = TimeZoneInfo.ConvertTimeToUtc(localStart.AddDays(1), zone);
+
+        var appointments = await _db.Appointments.AsNoTracking()
+            .Where(appointment =>
+                appointment.PatientId == patientId &&
+                appointment.Status == AppointmentStatus.Booked &&
+                appointment.StartTime >= utcStart &&
+                appointment.StartTime < utcEnd &&
+                (excludeId == null || appointment.AppointmentId != excludeId.Value))
+            .Select(appointment => new { appointment.AppointmentId, appointment.DoctorId })
+            .ToListAsync(ct);
+
+        if (appointments.Count >= 2)
+        {
+            throw new AppointmentConflictException(
+                "A patient may have at most two booked appointments per Cairo day.");
+        }
+
+        if (appointments.Any(appointment => appointment.DoctorId == doctorId))
+        {
+            throw new AppointmentConflictException(
+                "A patient's booked appointments on the same Cairo day must be with different doctors.");
+        }
     }
 
     private async Task SyncCreateAsync(Appointment appointment, string patientName, Doctor doctor, CancellationToken ct)

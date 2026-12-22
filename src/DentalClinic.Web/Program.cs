@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
+using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -52,6 +53,7 @@ builder.Services.AddScoped<UserManagementService>();
 builder.Services.AddScoped<PhotoStorageService>();
 builder.Services.AddScoped<PatientRegistrationService>();
 builder.Services.AddScoped<PatientManagementService>();
+builder.Services.AddScoped<IPatientPortalService, PatientPortalService>();
 builder.Services.AddScoped<FileService>(); // P4
 builder.Services.AddScoped<DoctorPatientAccessService>();
 builder.Services.AddScoped<VisitService>(); // P3
@@ -122,6 +124,28 @@ builder.Services.AddAuthorization(options =>
         policy.RequireRole(nameof(Role.Patient)));
 });
 
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        context.HttpContext.Response.ContentType = "application/json";
+        await context.HttpContext.Response.WriteAsJsonAsync(
+            new { message = "Too many requests. Please try again later.", errors = new { } },
+            cancellationToken);
+    };
+    options.AddPolicy("PatientPortalAuth", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true
+            }));
+});
+
 builder.Services.AddOpenApi();
 
 var app = builder.Build();
@@ -140,6 +164,9 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseRouting();
+app.UseRateLimiter();
+
 // Authentication must run BEFORE static files so we can check the user for /pages/* requests
 app.UseAuthentication();
 app.UseAuthorization();
@@ -154,7 +181,10 @@ app.Use(async (context, next) =>
         && !publicPages.Contains(path, StringComparer.OrdinalIgnoreCase)
         && context.User.Identity?.IsAuthenticated != true)
     {
-        context.Response.Redirect("/pages/login.html");
+        var loginPage = path.Equals("/pages/patient-portal.html", StringComparison.OrdinalIgnoreCase)
+            ? "/pages/register-account.html"
+            : "/pages/login.html";
+        context.Response.Redirect(loginPage);
         return;
     }
 

@@ -36,10 +36,28 @@ public sealed class AppointmentTests
     }
 
     [Fact]
-    public async Task AdjacentSlotsAreAllowedAndOverlapIsRejected()
+    public async Task AdjacentSlotsForDifferentPatientsAreAllowedAndDoctorOverlapIsRejected()
     {
         await using var db = await CreateDbAsync();
         var (patient, doctor) = await SeedEntitiesAsync(db);
+        var adjacentPatient = new Patient
+        {
+            FullName = "Adjacent Patient",
+            DateOfBirth = new DateOnly(1985, 5, 5),
+            Gender = "Other",
+            Phone = "556",
+            Email = $"adjacent-{Guid.NewGuid():N}@test.local"
+        };
+        var overlappingPatient = new Patient
+        {
+            FullName = "Overlapping Patient",
+            DateOfBirth = new DateOnly(1980, 5, 5),
+            Gender = "Other",
+            Phone = "557",
+            Email = $"overlap-{Guid.NewGuid():N}@test.local"
+        };
+        db.Patients.AddRange(adjacentPatient, overlappingPatient);
+        await db.SaveChangesAsync();
         var service = CreateService(db);
         var start = FutureWorkingTime();
 
@@ -52,7 +70,7 @@ public sealed class AppointmentTests
 
         var adjacent = await service.BookAsync(new BookAppointmentRequest
         {
-            PatientId = patient.PatientId, DoctorId = doctor.DoctorId,
+            PatientId = adjacentPatient.PatientId, DoctorId = doctor.DoctorId,
             StartTime = start.AddMinutes(30), DurationMinutes = 30
         });
         Assert.Equal(AppointmentStatus.Booked, adjacent.Status);
@@ -60,8 +78,8 @@ public sealed class AppointmentTests
         await Assert.ThrowsAsync<AppointmentConflictException>(() =>
             service.BookAsync(new BookAppointmentRequest
             {
-                PatientId = patient.PatientId, DoctorId = doctor.DoctorId,
-                StartTime = start, DurationMinutes = 45
+                PatientId = overlappingPatient.PatientId, DoctorId = doctor.DoctorId,
+                StartTime = start, DurationMinutes = 30
             }));
     }
 
@@ -84,6 +102,146 @@ public sealed class AppointmentTests
                 DoctorId = secondDoctor.DoctorId,
                 StartTime = start.AddMinutes(30),
                 DurationMinutes = 30
+            }));
+    }
+
+    [Fact]
+    public async Task CairoDayAllowsAtMostTwoBookedAppointmentsWithDifferentDoctorsAndIgnoresCancelled()
+    {
+        await using var db = await CreateDbAsync();
+        var (patient, firstDoctor) = await SeedEntitiesAsync(db);
+        var secondDoctor = await AddDoctorAsync(db, "Second Cairo Doctor");
+        var thirdDoctor = await AddDoctorAsync(db, "Third Cairo Doctor");
+        var service = CreateService(db, timezone: "Africa/Cairo");
+        var start = FutureCairoWorkingTime();
+
+        var first = await service.BookAsync(new BookAppointmentRequest
+        {
+            PatientId = patient.PatientId,
+            DoctorId = firstDoctor.DoctorId,
+            StartTime = start,
+            DurationMinutes = 30
+        });
+
+        await Assert.ThrowsAsync<AppointmentConflictException>(() =>
+            service.BookAsync(new BookAppointmentRequest
+            {
+                PatientId = patient.PatientId,
+                DoctorId = firstDoctor.DoctorId,
+                StartTime = start.AddHours(1),
+                DurationMinutes = 30
+            }));
+
+        await service.BookAsync(new BookAppointmentRequest
+        {
+            PatientId = patient.PatientId,
+            DoctorId = secondDoctor.DoctorId,
+            StartTime = start.AddHours(1),
+            DurationMinutes = 30
+        });
+
+        await Assert.ThrowsAsync<AppointmentConflictException>(() =>
+            service.BookAsync(new BookAppointmentRequest
+            {
+                PatientId = patient.PatientId,
+                DoctorId = thirdDoctor.DoctorId,
+                StartTime = start.AddHours(2),
+                DurationMinutes = 30
+            }));
+
+        await service.CancelAsync(first.AppointmentId);
+        var replacement = await service.BookAsync(new BookAppointmentRequest
+        {
+            PatientId = patient.PatientId,
+            DoctorId = thirdDoctor.DoctorId,
+            StartTime = start.AddHours(2),
+            DurationMinutes = 30
+        });
+
+        Assert.Equal(AppointmentStatus.Booked, replacement.Status);
+    }
+
+    [Fact]
+    public async Task RescheduleCannotMoveAppointmentIntoAFullCairoDay()
+    {
+        await using var db = await CreateDbAsync();
+        var (patient, firstDoctor) = await SeedEntitiesAsync(db);
+        var secondDoctor = await AddDoctorAsync(db, "Reschedule Doctor Two");
+        var thirdDoctor = await AddDoctorAsync(db, "Reschedule Doctor Three");
+        var service = CreateService(db, timezone: "Africa/Cairo");
+        var firstDayStart = FutureCairoWorkingTime();
+        var nextDayStart = firstDayStart.AddDays(1);
+        var nextDayLocal = TimeZoneInfo.ConvertTimeFromUtc(
+            nextDayStart, TimeZoneInfo.FindSystemTimeZoneById("Africa/Cairo"));
+        if (nextDayLocal.DayOfWeek == DayOfWeek.Friday)
+        {
+            nextDayStart = nextDayStart.AddDays(1);
+        }
+
+        var first = await service.BookAsync(new BookAppointmentRequest
+        {
+            PatientId = patient.PatientId,
+            DoctorId = firstDoctor.DoctorId,
+            StartTime = firstDayStart,
+            DurationMinutes = 30
+        });
+        await service.BookAsync(new BookAppointmentRequest
+        {
+            PatientId = patient.PatientId,
+            DoctorId = secondDoctor.DoctorId,
+            StartTime = firstDayStart.AddHours(1),
+            DurationMinutes = 30
+        });
+        var toMove = await service.BookAsync(new BookAppointmentRequest
+        {
+            PatientId = patient.PatientId,
+            DoctorId = thirdDoctor.DoctorId,
+            StartTime = nextDayStart,
+            DurationMinutes = 30
+        });
+
+        await Assert.ThrowsAsync<AppointmentConflictException>(() =>
+            service.RescheduleAsync(toMove.AppointmentId, new RescheduleRequest
+            {
+                StartTime = firstDayStart.AddHours(2),
+                DurationMinutes = 30
+            }));
+
+        Assert.Equal(AppointmentStatus.Booked, (await service.GetByIdAsync(first.AppointmentId, CancellationToken.None))!.Status);
+    }
+
+    [Fact]
+    public async Task AvailabilityAndBookingRespectClinicClosingTimeForEachDuration()
+    {
+        await using var db = await CreateDbAsync();
+        var (patient, doctor) = await SeedEntitiesAsync(db);
+        var service = CreateService(db);
+        var date = DateOnly.FromDateTime(FutureWorkingTime());
+
+        var fifteenMinuteSlots = await service.GetAvailabilityAsync(doctor.DoctorId, date, 15);
+        var thirtyMinuteSlots = await service.GetAvailabilityAsync(doctor.DoctorId, date, 30);
+        var sixtyMinuteSlots = await service.GetAvailabilityAsync(doctor.DoctorId, date, 60);
+
+        Assert.Equal(new TimeSpan(16, 15, 0), fifteenMinuteSlots[^1].Start.TimeOfDay);
+        Assert.Equal(new TimeSpan(16, 0, 0), thirtyMinuteSlots[^1].Start.TimeOfDay);
+        Assert.Equal(new TimeSpan(15, 30, 0), sixtyMinuteSlots[^1].Start.TimeOfDay);
+        Assert.Equal(new TimeSpan(9, 0, 0), fifteenMinuteSlots[0].Start.TimeOfDay);
+
+        await service.BookAsync(new BookAppointmentRequest
+        {
+            PatientId = patient.PatientId,
+            DoctorId = doctor.DoctorId,
+            StartTime = date.ToDateTime(new TimeOnly(16, 0)),
+            DurationMinutes = 30
+        });
+
+        await Assert.ThrowsAsync<AppointmentValidationException>(() =>
+            service.BookAsync(new BookAppointmentRequest
+            {
+                PatientId = patient.PatientId,
+                DoctorId = doctor.DoctorId,
+                StartTime = date.ToDateTime(new TimeOnly(16, 30)),
+                DurationMinutes = 15
             }));
     }
 
@@ -194,22 +352,58 @@ public sealed class AppointmentTests
         return (patient, doctor);
     }
 
-    private static AppointmentService CreateService(ApplicationDbContext db, ICalendarService? calendar = null)
+    private static AppointmentService CreateService(
+        ApplicationDbContext db,
+        ICalendarService? calendar = null,
+        string timezone = "UTC")
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
             ["Scheduling:WorkingHoursStart"] = "09:00",
-            ["Scheduling:WorkingHoursEnd"] = "17:00",
-            ["Scheduling:SlotLengthMinutes"] = "30",
+            ["Scheduling:WorkingHoursEnd"] = "16:30",
+            ["Scheduling:SlotLengthMinutes"] = "15",
             ["Scheduling:WorkingDays:0"] = "Saturday",
             ["Scheduling:WorkingDays:1"] = "Sunday",
             ["Scheduling:WorkingDays:2"] = "Monday",
             ["Scheduling:WorkingDays:3"] = "Tuesday",
             ["Scheduling:WorkingDays:4"] = "Wednesday",
             ["Scheduling:WorkingDays:5"] = "Thursday",
-            ["Scheduling:TimeZone"] = "UTC"
+            ["Scheduling:TimeZone"] = timezone
         }).Build();
         return new AppointmentService(db, calendar ?? new FakeCalendarService(), config, NullLogger<AppointmentService>.Instance);
+    }
+
+    private static async Task<Doctor> AddDoctorAsync(ApplicationDbContext db, string name)
+    {
+        var doctor = new Doctor
+        {
+            User = new User
+            {
+                FullName = name,
+                Email = $"{Guid.NewGuid():N}@test.local",
+                Role = Role.Doctor,
+                IsActive = true,
+                PasswordHash = "x"
+            },
+            Specialty = "General"
+        };
+        db.Doctors.Add(doctor);
+        await db.SaveChangesAsync();
+        return doctor;
+    }
+
+    private static DateTime FutureCairoWorkingTime()
+    {
+        var zone = TimeZoneInfo.FindSystemTimeZoneById("Africa/Cairo");
+        var localDate = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, zone).Date.AddDays(7);
+        while (localDate.DayOfWeek == DayOfWeek.Friday)
+        {
+            localDate = localDate.AddDays(1);
+        }
+
+        return TimeZoneInfo.ConvertTimeToUtc(
+            DateTime.SpecifyKind(localDate.AddHours(10), DateTimeKind.Unspecified),
+            zone);
     }
 
     private static DateTime FutureWorkingTime()

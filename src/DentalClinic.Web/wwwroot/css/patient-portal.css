@@ -1,0 +1,388 @@
+.patient-auth-body {
+    overflow: auto;
+}
+
+.patient-auth-container {
+    width: min(100%, 560px);
+    margin: auto;
+}
+
+.patient-auth-container .login-card {
+    max-height: calc(100vh - 120px);
+    overflow-y: auto;
+}
+
+.patient-auth-container select,
+.patient-auth-container textarea,
+.patient-auth-container input:not([type="checkbox"]) {
+    width: 100%;
+    min-height: 45px;
+    padding: 10px 12px;
+    border: 1px solid #cee2eb;
+    border-radius: 9px;
+    color: #103c61;
+    background: #fff;
+    font: inherit;
+}
+
+.patient-auth-container textarea {
+    resize: vertical;
+}
+
+.portal-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 16px;
+}
+
+.portal-honeypot {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.portal-info {
+    margin-bottom: 18px;
+    padding: 12px 14px;
+    border: 1px solid #b6dce9;
+    border-radius: 9px;
+    color: #145474;
+    background: #e8f8fc;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.patient-profile-panel {
+    margin-bottom: 22px;
+}
+
+.patient-profile-summary {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    align-items: center;
+    gap: 22px;
+}
+
+.patient-profile-avatar {
+    display: grid;
+    width: 104px;
+    height: 104px;
+    overflow: hidden;
+    place-items: center;
+    border-radius: 18px;
+    color: #fff;
+    background: linear-gradient(135deg, #087bc1, #0ea5e9);
+    font-size: 24px;
+    font-weight: 800;
+}
+
+.patient-profile-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.profile-grid {
+    gap: 12px;
+}
+
+.profile-field {
+    min-width: 0;
+}
+
+.profile-field strong {
+    overflow-wrap: anywhere;
+}
+
+.patient-dashboard-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: start;
+    gap: 22px;
+}
+
+.patient-dashboard-grid > .panel {
+    min-width: 0;
+}
+
+.patient-records-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    align-items: start;
+    gap: 22px;
+    margin-top: 22px;
+}
+
+.patient-record-panel {
+    min-width: 0;
+}
+
+.patient-record-panel .panel__heading {
+    align-items: flex-start;
+}
+
+.patient-record-panel .panel__heading h2 {
+    margin: 0 0 4px;
+}
+
+.patient-record-panel .panel__heading .muted {
+    margin-top: 7px;
+}
+
+.patient-visits-list {
+    display: grid;
+    gap: 12px;
+}
+
+.patient-visits-list .visit-card {
+    min-width: 0;
+    padding: 16px;
+}
+
+.patient-files__item > div:first-child {
+    min-width: 0;
+}
+
+.patient-files__item .patient-files__actions {
+    flex-shrink: 0;
+}
+
+.patient-record-empty {
+    padding: 22px 16px;
+    border: 1px dashed var(--color-border);
+    border-radius: 12px;
+    color: var(--color-muted);
+    background: #fbfdfe;
+    text-align: center;
+}
+
+.patient-record-error {
+    color: var(--color-danger);
+}
+
+.patient-dashboard-grid .panel__heading {
+    align-items: flex-start;
+    margin-bottom: 18px;
+}
+
+.patient-dashboard-grid .panel__heading h2 {
+    margin: 0;
+}
+
+.patient-portal-page .form-group {
+    margin-bottom: 15px;
+}
+
+.patient-portal-page .form-group label {
+    display: block;
+    margin-bottom: 7px;
+    color: var(--color-ink);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.patient-portal-page .portal-form-grid input,
+.patient-portal-page .portal-form-grid select {
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 11px;
+    border: 1px solid var(--color-border);
+    border-radius: 9px;
+    color: var(--color-ink);
+    background: var(--color-surface);
+}
+
+.portal-slots-title {
+    margin: 8px 0 10px;
+    color: var(--color-ink);
+    font-size: 14px;
+}
+
+.portal-slots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 42px;
+    margin-bottom: 16px;
+}
+
+.portal-slot {
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--color-border);
+    border-radius: 9px;
+    color: var(--color-ink);
+    background: var(--color-surface);
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.portal-slot:hover,
+.portal-slot.is-selected {
+    border-color: var(--color-primary);
+    color: #fff;
+    background: var(--color-primary);
+}
+
+.portal-appointment-list {
+    display: grid;
+    gap: 12px;
+}
+
+.portal-appointment {
+    padding: 15px;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: #fbfdfe;
+}
+
+.portal-appointment__top {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.portal-appointment h3 {
+    margin: 0;
+    color: var(--color-ink);
+    font-size: 15px;
+}
+
+.portal-appointment p {
+    margin: 5px 0 0;
+}
+
+.portal-appointment__date {
+    color: var(--color-muted);
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.portal-appointment__actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.portal-status {
+    height: fit-content;
+    padding: 5px 9px;
+    border-radius: 999px;
+    color: #24668a;
+    background: #e5f4fb;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.portal-status--cancelled {
+    color: #8c5555;
+    background: #f9eaea;
+}
+
+.portal-muted {
+    margin: 0;
+    color: var(--color-muted);
+    font-size: 13px;
+}
+
+.portal-alert {
+    margin-bottom: 18px;
+    padding: 12px 15px;
+    border: 1px solid #f0c7c7;
+    border-radius: 10px;
+    color: #994040;
+    background: #fff3f2;
+}
+
+.patient-profile-dialog {
+    width: min(760px, calc(100% - 32px));
+    max-height: min(90vh, 900px);
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.patient-profile-dialog .staff-modal__body,
+.patient-reschedule-dialog .staff-modal__body {
+    padding: clamp(20px, 4vw, 30px);
+}
+
+.patient-profile-dialog .staff-modal__header,
+.patient-reschedule-dialog .staff-modal__header {
+    margin-bottom: 14px;
+}
+
+.patient-profile-dialog .staff-modal__header h2,
+.patient-reschedule-dialog .staff-modal__header h2 {
+    margin: 0;
+}
+
+.patient-signin-hint {
+    margin: 0 0 18px;
+    font-size: 13px;
+}
+
+.patient-profile-dialog .photo-field {
+    grid-template-columns: minmax(0, 1fr) 120px;
+}
+
+.patient-profile-dialog .photo-field .button {
+    margin-top: 10px;
+}
+
+.patient-profile-dialog .form-actions {
+    margin-top: 20px;
+}
+
+.patient-reschedule-dialog {
+    width: min(560px, calc(100% - 32px));
+    max-height: min(90vh, 760px);
+    overflow-y: auto;
+}
+
+@media (max-width: 900px) {
+    .patient-dashboard-grid,
+    .patient-records-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 620px) {
+    .patient-auth-container .login-card {
+        max-height: none;
+    }
+
+    .portal-form-grid,
+    .patient-profile-summary,
+    .patient-profile-dialog .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .patient-profile-summary {
+        justify-items: start;
+    }
+
+    .patient-profile-dialog .photo-field {
+        grid-template-columns: minmax(0, 1fr) 84px;
+        gap: 12px;
+        padding: 13px;
+    }
+
+    .patient-profile-dialog .photo-preview {
+        width: 76px;
+        height: 76px;
+    }
+
+    .patient-profile-dialog .form-actions .button {
+        flex: 1;
+    }
+
+    .patient-portal-page .page-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}

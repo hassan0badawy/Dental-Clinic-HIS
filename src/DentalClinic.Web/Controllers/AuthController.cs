@@ -14,10 +14,12 @@ namespace DentalClinic.Web.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly AuthService _authService;
+    private readonly IPatientPortalService _patientPortal;
 
-    public AuthController(AuthService authService)
+    public AuthController(AuthService authService, IPatientPortalService patientPortal)
     {
         _authService = authService;
+        _patientPortal = patientPortal;
     }
 
     [HttpPost("login")]
@@ -73,6 +75,30 @@ public class AuthController : ControllerBase
     [HttpGet("me")]
     public async Task<IActionResult> Me(CancellationToken cancellationToken)
     {
+        if (User.IsInRole("Patient"))
+        {
+            var rawPatientId = User.FindFirstValue("PatientId");
+            if (!int.TryParse(rawPatientId, out var patientId))
+            {
+                return Unauthorized(new { message = "Invalid authentication session." });
+            }
+
+            var patient = await _patientPortal.GetProfileAsync(patientId, cancellationToken);
+            if (patient is null)
+            {
+                return Unauthorized(new { message = "Patient account not found." });
+            }
+
+            return Ok(new
+            {
+                patientId = patient.PatientId,
+                patient.FullName,
+                patient.Email,
+                patient.Phone,
+                role = "Patient"
+            });
+        }
+
         var rawId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (!int.TryParse(rawId, out var userId))
         {
